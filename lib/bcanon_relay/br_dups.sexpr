@@ -1,0 +1,30 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; A set of channel ends for one more worker, or none: turn, job and reply ends, and the sender for its end.
+(program [sched] ((%tt (cap tx)) (%tr (cap rx)) (%jt (cap tx)) (%rr (cap rx)) (%dn (cap tx)))
+    -> ((cap tx) (cap rx) (cap tx) (cap rx) (cap tx) (sum ((cap tx) (cap rx) (cap tx) (cap rx) (cap tx)) (i64)))
+  ((%tt1 %tr1 %p) (call @br_dup_pair %tt %tr))
+  ((%jt1 %rr1 %dn1 %s)
+    (match %p
+      (arm 0 (%a %b)
+        ((%j1 %r1 %q) (call @br_dup_pair %jt %rr))
+        ((%d1 %x)
+          (match %q
+            (arm 0 (%c %d)
+              ((%d2 %w) (bedrock tx_dup %dn))
+              (%y
+                (match %w
+                  (arm 0 (%e) (%o (inject (sum ((cap tx) (cap rx) (cap tx) (cap rx) (cap tx)) (i64)) 0 %a %b %c %d %e)) (results %o))
+                  (arm 1 (%e)
+                    ((%k1 %e1) (bedrock tx_close/2 %a)) ((%k2 %e2) (bedrock rx_close/2 %b))
+                    ((%k3 %e3) (bedrock tx_close/2 %c)) ((%k4 %e4) (bedrock rx_close/2 %d))
+                    (%o (inject (sum ((cap tx) (cap rx) (cap tx) (cap rx) (cap tx)) (i64)) 1 %e))
+                    (results %o))))
+              (results %d2 %y))
+            (arm 1 (%e)
+              ((%k1 %e1) (bedrock tx_close/2 %a)) ((%k2 %e2) (bedrock rx_close/2 %b))
+              (%o (inject (sum ((cap tx) (cap rx) (cap tx) (cap rx) (cap tx)) (i64)) 1 %e))
+              (results %dn %o))))
+        (results %j1 %r1 %d1 %x))
+      (arm 1 (%e) (%o (inject (sum ((cap tx) (cap rx) (cap tx) (cap rx) (cap tx)) (i64)) 1 %e)) (results %jt %rr %dn %o))))
+  (results %tt1 %tr1 %jt1 %rr1 %dn1 %s))

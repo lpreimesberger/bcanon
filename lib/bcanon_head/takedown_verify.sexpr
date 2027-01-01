@@ -1,0 +1,12 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The seven checks of a takedown receipt against the pinned relay key %trust and the item asked for.
+(program [crypto] ((%trust bytes) (%kind i64) (%id bytes) (%doc bytes)) -> (bool)
+  ((%ok %pk %fp %k2 %id2 %at %reason %sha %sig) (call @takedown_parse %doc))
+  ((%kb %msg) (call @canonical_takedown_bytes %fp %k2 %id2 %at %reason))
+  (%fp2 (bedrock sha256 %pk))
+  (%sha2 (bedrock sha256 %msg))
+  (%same (prim and (prim and (prim eq %kind %k2) (prim bytes_eq %id %id2)) (prim and (prim bytes_eq %fp %fp2) (prim bytes_eq %pk %trust))))
+  (%pre (prim and (prim and %ok %kb) (prim and %same (prim bytes_eq %sha %sha2))))
+  (%good (if %pre (then (%g (bedrock verify_mldsa87_ctx %pk %msg (prim str_as_bytes "binaric-canon-takedown-v1") %sig)) (results %g)) (else (results false))))
+  (results %good))

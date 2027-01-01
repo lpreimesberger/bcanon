@@ -1,0 +1,16 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Writes a receipt, changes %from to %to, and reads it: "no", or kind, time and reason.
+(program [crypto] ((%kind str) (%at i64) (%reason bytes) (%from bytes) (%to bytes)) -> (str)
+  (%pk (call @t_pattern_key))
+  (%fp (bedrock sha256 %pk))
+  (%big (prim bytes_concat %pk %pk))
+  ((%k0 %sig) (prim bytes_slice %big 0 4627))
+  (%doc (call @takedown_to_json %pk %fp (prim str_as_bytes %kind) %fp %at %reason %fp %sig))
+  ((%hit %i) (prim bytes_find %doc 0 %from))
+  (%n (prim bytes_len %from))
+  ((%k1 %a) (prim bytes_slice %doc 0 %i))
+  ((%k2 %z) (prim bytes_slice %doc (prim add %i %n) (prim sub (prim sub (prim bytes_len %doc) %i) %n)))
+  ((%ok %pk2 %fp2 %kb %id %at2 %why %sha %sig2) (call @takedown_parse (select (prim and %hit (prim lt 0 %n)) (prim bytes_concat %a %to %z) %doc)))
+  ((%ks %text) (prim str_from_bytes %why))
+  (results (select %ok (prim str_concat (prim i64_to_str %kb) " " (prim i64_to_str %at2) " " %text) "no")))

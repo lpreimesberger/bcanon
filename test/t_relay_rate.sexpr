@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Runs the rate limiter, 2 requests a minute, over requests of 3 bytes: client, second, and 1 to count or 0 to look.
+; "+" allowed, "-" and the seconds to wait if not.
+(program [] ((%script bytes)) -> (str)
+  ((%i9 %t9 %s9 %o9)
+    (theta ((%i i64 0) (%t bytes #x"") (%s i64 0) (%o str ""))
+      ((%k0 %who) (prim bytes_at %script %i))
+      ((%k1 %sec) (prim bytes_at %script (prim add %i 1)))
+      ((%k2 %c) (prim bytes_at %script (prim add %i 2)))
+      ((%t2 %s2 %ok %w) (call @rl_step %t %s (prim add 5 (prim mul %sec 1000000000)) (prim bytes_of_u8 %who) (prim eq %c 1) 2))
+      (%i2 (prim add %i 3))
+      (results (prim lt %i2 (prim bytes_len %script)) %i2 %t2 %s2 (prim str_concat %o (select %ok "+" (prim str_concat "-" (prim i64_to_str %w)))))))
+  (results %o9))

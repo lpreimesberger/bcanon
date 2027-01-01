@@ -1,0 +1,9 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; A log line that @chunk_verify has accepted: (kind byte, id), or (0, empty) for a chunk header.
+(program [] ((%line bytes)) -> (i64 bytes)
+  ((%pk %e0) (call @tp_js_find %line 1 (prim str_as_bytes "kind")))
+  ((%pi %e1) (call @tp_js_find %line 1 (prim str_as_bytes "id")))
+  (%r (call @js_is %line %pk "record")) (%m (call @js_is %line %pk "msg")) (%b (call @js_is %line %pk "bundle"))
+  ((%k %id) (call @js_hash %line %pi))
+  (results (select %r 1 (select %m 2 (select %b 3 0))) %id))

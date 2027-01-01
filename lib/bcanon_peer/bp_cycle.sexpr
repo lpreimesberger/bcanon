@@ -1,0 +1,31 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; One sync with every peer: (net, fs, clock, key, log, 0 all good | 1 some failed or were skipped | 2 bad configuration).
+; Both files are read anew, so a change counts from the next cycle on.
+(program [net fs clock crypto io] ((%net (cap net)) (%fs (cap fs_root)) (%clk (cap clock)) (%key (cap key:ml_dsa_87)) (%out (cap stdout)) (%pk bytes) (%peers bytes) (%allow bytes) (%ed bool) (%legacy bool) (%maxb i64))
+    -> ((cap net) (cap fs_root) (cap clock) (cap key:ml_dsa_87) (cap stdout) i64)
+  ((%f1 %pe %doc) (call @bi_read %fs %peers 1048576))
+  ((%f2 %aok %table) (call @ad_allow_load %f1 %allow))
+  ((%cerr %j %lim %first) (call @bp_config %doc))
+  (%own (call @tp_hex %pk))
+  ((%self %sat) (prim bytes_find %j 0 (prim bytes_concat #x"22" %own #x"22")))
+  (%err (select (prim not (prim eq %pe 0)) (prim str_concat "cannot read the peers file: errno " (prim i64_to_str %pe)) (select (prim not %aok) "cannot use the allowlist: missing, unreadable or malformed"
+    (select (prim not (prim str_eq %cerr "")) %cerr (select %self "peers file lists this relay's own key" "")))))
+  ((%n9 %f9 %c9 %k9 %o9 %r9)
+    (if (prim str_eq %err "")
+      (then
+        ((%n8 %f8 %c8 %k8 %o8 %p8 %r8)
+          (theta ((%n (cap net) %net) (%f (cap fs_root) %f2) (%c (cap clock) %clk) (%k (cap key:ml_dsa_87) %key) (%o (cap stdout) %out) (%p i64 %first) (%r i64 0))
+            ((%n1 %f3 %c1 %k1 %o1 %ok %nx)
+              (if (prim lt 0 %p)
+                (then
+                  ((%g %url %peer %next) (call @bp_peer_item %j %p))
+                  ((%a %b %d %e %h %i) (call @bp_sync %n %f %c %k %o %pk %url %peer %table %ed %legacy %maxb %lim))
+                  (results %a %b %d %e %h %i %next))
+                (else (results %n %f %c %k %o true -1))))
+            (results (prim lt 0 %nx) %n1 %f3 %c1 %k1 %o1 %nx (select %ok %r 1))))
+        (results %n8 %f8 %c8 %k8 %o8 %r8))
+      (else
+        ((%o %k %e) (bedrock stream_write %out (prim str_as_bytes (prim str_concat "bcanon_peer: " %err "\n"))))
+        (results %net %f2 %clk %key %o 2))))
+  (results %n9 %f9 %c9 %k9 %o9 %r9))

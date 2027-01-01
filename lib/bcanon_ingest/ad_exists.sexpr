@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Whether anything is at this path. Any error but "no such file" counts as present, so that checks fail closed.
+(program [fs] ((%fs (cap fs_root)) (%path bytes)) -> ((cap fs_root) bool)
+  ((%fs1 %ok %size %kind %mt %e) (bedrock fs_stat/2 %fs %path))
+  (results %fs1 (prim or %ok (prim not (prim eq %e 2)))))

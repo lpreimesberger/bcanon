@@ -1,0 +1,29 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Reads a state file strictly, all 10 fields once:
+; (ok, last seq, last head hash, last timestamp, chunk index, chunk hash, errors, cooldown end, trip reason, unserved rows). Absent hashes are empty.
+(program [] ((%doc bytes)) -> (bool i64 bytes i64 i64 bytes i64 i64 bytes bytes)
+  ((%kj %j) (call @json_canonical_minify %doc))
+  (%count (call @js_count %j 0))
+  ((%p0 %e0) (call @tp_js_find %j 1 (prim str_as_bytes "format")))
+  ((%p1 %e1) (call @tp_js_find %j 1 (prim str_as_bytes "last_seq")))
+  ((%p2 %e2) (call @tp_js_find %j 1 (prim str_as_bytes "last_head_sha256")))
+  ((%p3 %e3) (call @tp_js_find %j 1 (prim str_as_bytes "last_timestamp_unix")))
+  ((%p4 %e4) (call @tp_js_find %j 1 (prim str_as_bytes "last_verified_chunk_index")))
+  ((%p5 %e5) (call @tp_js_find %j 1 (prim str_as_bytes "last_verified_chunk_sha256")))
+  ((%p6 %e6) (call @tp_js_find %j 1 (prim str_as_bytes "consecutive_errors")))
+  ((%p7 %e7) (call @tp_js_find %j 1 (prim str_as_bytes "cooldown_until_unix")))
+  ((%p8 %e8) (call @tp_js_find %j 1 (prim str_as_bytes "hard_trip_reason")))
+  ((%p9 %e9) (call @tp_js_find %j 1 (prim str_as_bytes "unserved")))
+  (%k0 (call @js_is %j %p0 "binaric-canon-peer-state/1"))
+  ((%k1 %seq %x1) (call @js_uint %j %p1)) ((%k2 %sha) (call @js_hash_or_null %j %p2)) ((%k3 %ts %x3) (call @js_uint %j %p3))
+  ((%k4 %idx %x4) (call @js_uint %j %p4)) ((%k5 %csha) (call @js_hash_or_null %j %p5)) ((%k6 %errs %x6) (call @js_uint %j %p6))
+  ((%k7 %cool %x7) (call @js_uint %j %p7)) ((%k8 %why) (call @tp_js_str %j %p8)) ((%k9 %uns) (call @bp_rows_parse %j %p9))
+  (%wt (call @bi_text_ok %why 0 64))
+  ((%kq %qi) (prim bytes_find_any %why 0 #x"225c"))
+  (%all (prim and (prim and (prim and %kj (prim eq %count 10)) (prim and %k0 (prim and %k1 %k2))) (prim and (prim and %k3 (prim and %k4 %k5)) (prim and (prim and %k6 %k7) (prim and %k8 %k9)))))
+  (%rng (prim and (prim and (prim lt -1 %seq) (prim lt -1 %ts)) (prim and (prim and (prim lt -1 %idx) (prim lt %idx 1000000)) (prim and (prim and (prim lt -1 %errs) (prim lt -1 %cool)) (prim and (prim lt 0 %p8) (prim lt 0 %p9))))))
+  ; A head hash exists iff there was a head, and a chunk index above 0 needs its hash.
+  (%rel (prim and (prim eq (select (prim lt 0 %seq) 32 0) (prim bytes_len %sha)) (prim or (prim eq %idx 0) (prim lt 0 (prim bytes_len %csha)))))
+  (%ok (prim and (prim and %all %rng) (prim and %rel (prim and %wt (prim not %kq)))))
+  (results %ok %seq %sha %ts %idx %csha %errs %cool %why %uns))

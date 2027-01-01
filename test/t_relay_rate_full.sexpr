@@ -1,0 +1,11 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; With 4096 clients in the table a known one still counts, a new one is refused, and the next window takes it.
+(program [] () -> (bool)
+  ((%n9 %row) (theta ((%n i64 0) (%b bytes #x"ffffffffffffffffffffffffffffffffffffffff")) (results (prim lt %n 11) (prim add %n 1) (prim bytes_concat %b %b))))
+  ((%k0 %most) (prim bytes_slice %row 0 81900))
+  ((%t1 %s1 %a %w1) (call @rl_step %most 1 2 #x"01" true 2))
+  ((%t2 %s2 %b %w2) (call @rl_step %t1 1 3 #x"02" true 2))
+  ((%t3 %s3 %c %w3) (call @rl_step %t2 1 4 #x"01" true 2))
+  ((%t4 %s4 %d %w4) (call @rl_step %t3 1 60000000001 #x"02" true 2))
+  (results (prim and (prim and %a (prim not %b)) (prim and (prim and %c %d) (prim and (prim eq %w2 60) (prim eq (prim bytes_len %t4) 20))))))

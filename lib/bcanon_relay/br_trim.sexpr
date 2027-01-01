@@ -1,0 +1,16 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Without the spaces and tabs at both ends.
+(program [] ((%b bytes)) -> (bytes)
+  ((%i9)
+    (theta ((%i i64 0))
+      ((%k %c) (prim bytes_at %b %i))
+      (%w (prim and %k (prim or (prim eq %c 32) (prim eq %c 9))))
+      (results %w (prim add %i (select %w 1 0)))))
+  ((%e9)
+    (theta ((%e i64 (prim bytes_len %b)))
+      ((%k %c) (prim bytes_at %b (prim sub %e 1)))
+      (%w (prim and (prim and %k (prim lt %i9 %e)) (prim or (prim eq %c 32) (prim eq %c 9))))
+      (results %w (prim sub %e (select %w 1 0)))))
+  ((%s %r) (prim bytes_slice %b %i9 (prim sub %e9 %i9)))
+  (results %r))

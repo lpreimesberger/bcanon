@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The size on a chunk line, 1 to 8 hex digits before an optional ";...": -1 when malformed.
+(program [] ((%l bytes)) -> (i64)
+  ((%i9 %v9 %ok9)
+    (theta ((%i i64 0) (%v i64 0) (%ok bool true))
+      ((%k %c) (prim bytes_at %l %i))
+      (%lo (prim bitor %c 32))
+      (%dig (prim and (prim lt 47 %c) (prim lt %c 58))) (%hex (prim and (prim lt 96 %lo) (prim lt %lo 103)))
+      (%d (prim and %k (prim or %dig %hex)))
+      (%end (prim or (prim not %k) (prim or (prim eq %c 59) (prim or (prim eq %c 32) (prim eq %c 9)))))
+      (%g (prim and (prim or %d %end) (prim not (prim and %d (prim eq %i 8)))))
+      (results (prim and %d %g) (select %d (prim add %i 1) %i) (select %d (prim add (prim shl %v 4) (select %dig (prim sub %c 48) (prim sub %lo 87))) %v) %g)))
+  (results (select (prim and %ok9 (prim lt 0 %i9)) %v9 -1)))

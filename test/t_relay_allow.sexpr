@@ -1,0 +1,8 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Whether an allowlist is valid and has the fingerprint of 32 bytes %b: "bad", "no" or "yes".
+(program [] ((%doc str) (%b i64)) -> (str)
+  ((%ok %t) (call @ad_allow_parse (prim str_as_bytes %doc)))
+  (%x (prim bytes_of_u8 %b)) (%x2 (prim bytes_concat %x %x)) (%x4 (prim bytes_concat %x2 %x2)) (%x8 (prim bytes_concat %x4 %x4))
+  (%in (call @ad_allow_has %t (prim bytes_concat %x8 %x8 %x8 %x8)))
+  (results (select %ok (select %in "yes" "no") "bad")))

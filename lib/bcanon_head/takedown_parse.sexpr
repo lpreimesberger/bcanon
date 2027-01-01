@@ -1,0 +1,32 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Reads a receipt strictly: exactly the 10 fields, each once, lowercase hex.
+; -> (ok, pubkey, fp, kind byte, id, removed_at, reason, receipt_sha256, signature). @takedown_verify checks the signature.
+(program [] ((%doc bytes)) -> (bool bytes bytes i64 bytes i64 bytes bytes bytes)
+  ((%kj %j) (call @json_canonical_minify %doc))
+  (%count (call @js_count %j 0))
+  ((%p0 %e0) (call @tp_js_find %j 1 (prim str_as_bytes "format")))
+  ((%p1 %e1) (call @tp_js_find %j 1 (prim str_as_bytes "relay_pubkey_alg")))
+  ((%p2 %e2) (call @tp_js_find %j 1 (prim str_as_bytes "relay_pubkey_hex")))
+  ((%p3 %e3) (call @tp_js_find %j 1 (prim str_as_bytes "relay_fp")))
+  ((%p4 %e4) (call @tp_js_find %j 1 (prim str_as_bytes "kind")))
+  ((%p5 %e5) (call @tp_js_find %j 1 (prim str_as_bytes "id")))
+  ((%p6 %e6) (call @tp_js_find %j 1 (prim str_as_bytes "removed_at")))
+  ((%p7 %e7) (call @tp_js_find %j 1 (prim str_as_bytes "reason")))
+  ((%p8 %e8) (call @tp_js_find %j 1 (prim str_as_bytes "receipt_sha256")))
+  ((%p9 %e9) (call @tp_js_find %j 1 (prim str_as_bytes "signature_hex")))
+  ; Every check below fails for a missing field, so 10 members leave no room for a repeated or unknown one.
+  (%k0 (call @js_is %j %p0 "binaric-canon-takedown/1")) (%k1 (call @js_is %j %p1 "ml-dsa-87"))
+  ((%k2 %pk) (call @tp_unhex_n %j %p2 2592))
+  ((%k3 %fp) (call @js_hash %j %p3))
+  (%r (call @js_is %j %p4 "record")) (%m (call @js_is %j %p4 "msg")) (%b (call @js_is %j %p4 "bundle"))
+  (%kind (select %r 1 (select %m 2 (select %b 3 0))))
+  ((%k5 %id) (call @js_hash %j %p5))
+  ((%k6 %at %x6) (call @js_uint %j %p6))
+  ((%k7 %reason) (call @tp_js_str %j %p7))
+  (%k7b (call @takedown_reason_ok %reason))
+  ((%k8 %sha) (call @js_hash %j %p8))
+  ((%k9 %sig) (call @tp_unhex_n %j %p9 4627))
+  (%ok (prim and (prim and (prim and (prim and %kj (prim eq %count 10)) (prim and %k0 %k1)) (prim and (prim and %k2 %k3) (prim and (prim lt 0 %kind) %k5)))
+    (prim and (prim and %k6 (prim and %k7 %k7b)) (prim and %k8 %k9))))
+  (results %ok %pk %fp %kind %id %at %reason %sha %sig))

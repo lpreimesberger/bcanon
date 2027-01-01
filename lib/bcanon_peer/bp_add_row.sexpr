@@ -1,0 +1,12 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Adds a row to the unserved list unless it is there: (fits, list). The list holds 256.
+(program [] ((%l bytes) (%row bytes)) -> (bool bytes)
+  ((%i9 %hit9)
+    (theta ((%i i64 0) (%hit bool false))
+      ((%k %r) (prim bytes_slice %l %i 33))
+      (%h (prim and %k (prim bytes_eq %r %row)))
+      (results (prim and %k (prim not %h)) (prim add %i 33) %h)))
+  (%old (prim or %hit9 (prim eq (prim bytes_len %row) 0)))
+  (%fit (prim or %old (prim lt (prim bytes_len %l) 8448)))
+  (results %fit (select (prim and %fit (prim not %old)) (prim bytes_concat %l %row) %l)))

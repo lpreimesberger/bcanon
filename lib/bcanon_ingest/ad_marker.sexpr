@@ -1,0 +1,9 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The marker that admitted records left for a bundle: (fs, 0 none | 1 good | 2 unreadable or damaged, text, rows).
+(program [fs] ((%fs (cap fs_root)) (%bid bytes)) -> ((cap fs_root) i64 bytes bytes)
+  (%p (call @ad_marker_path %bid))
+  ((%fs1 %e %d) (call @bi_read %fs %p 8320))
+  ((%k %rows) (call @ad_marker_rows %d))
+  (%good (prim and (prim eq %e 0) %k))
+  (results %fs1 (select %good 1 (select (prim eq %e 2) 0 2)) (select %good %d #x"") (select %good %rows #x"")))

@@ -1,0 +1,27 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Takes the exclusive lock of a data directory, v1/.lock, waiting for whoever has it: (fs, the locked file or an error).
+; Ingest, relay and peer all hold it while they write, so that no two sign a head with the same seq. Closing the file,
+; or dying, releases it.
+(program [fs] ((%fs (cap fs_root))) -> ((cap fs_root) (sum ((cap file)) (str)))
+  ((%a %mk %me) (bedrock fs_mkdir %fs (prim str_as_bytes "v1")))
+  ((%b %op) (bedrock fs_open %a (prim str_as_bytes "v1/.lock") 6))
+  ((%fs9 %r)
+    (match %op
+      (arm 0 (%f)
+        ((%f1 %ok %e) (bedrock fs_lock %f 2))
+        ((%f2 %c) (seq %f1 %b))
+        (%r1
+          (if %ok
+            (then (%x (inject (sum ((cap file)) (str)) 0 %f2)) (results %x))
+            (else
+              ((%ck %ce) (bedrock fs_close/2 %f2))
+              (%m (prim str_concat "cannot lock v1/.lock: errno " (prim i64_to_str %e)))
+              (%x (inject (sum ((cap file)) (str)) 1 %m))
+              (results %x))))
+        (results %c %r1))
+      (arm 1 (%oe)
+        (%m (prim str_concat "cannot open v1/.lock: errno " (prim i64_to_str %oe)))
+        (%x (inject (sum ((cap file)) (str)) 1 %m))
+        (results %b %x))))
+  (results %fs9 %r))

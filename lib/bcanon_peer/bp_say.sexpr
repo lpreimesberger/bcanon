@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Writes one line to the log: the peer, then what happened.
+(program [io] ((%out (cap stdout)) (%url bytes) (%what str)) -> ((cap stdout))
+  ((%o %k %e) (bedrock stream_write %out (prim bytes_concat (prim str_as_bytes "peer ") %url #x"20" (prim str_as_bytes %what) #x"0a")))
+  (results %o))

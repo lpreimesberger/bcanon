@@ -1,0 +1,36 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Native only (needs a key): a receipt verifies for its key, kind and id, and for nothing else; the same bytes signed
+; under the context of heads do not verify, nor does a takedown signature as a head's.
+(program [crypto io] ((%rng (cap key_rng)) (%exit (cap exit))) -> ((cap key_rng) (cap exit) bool)
+  ((%rng1 %made) (bedrock keygen_mldsa87 %rng))
+  (%all
+    (match %made
+      (arm 0 (%key %pk)
+        (%id (bedrock sha256 #x"01")) (%id2 (bedrock sha256 #x"02"))
+        (%kind (prim str_as_bytes "msg"))
+        (%why (prim str_as_bytes "a \"quoted\" \\ é"))
+        ((%key1 %ok %doc) (call @takedown_sign %key %pk %kind %id 1767225600 %why))
+        ((%key2 %empty %x1) (call @takedown_sign %key1 %pk %kind %id 1767225600 #x""))
+        (%fp (bedrock sha256 %pk))
+        ((%kb %msg) (call @canonical_takedown_bytes %fp 2 %id 1767225600 %why))
+        ((%key3 %ks %sig %e) (bedrock sign_mldsa87 %key2 %msg))
+        ((%rk %re) (bedrock key_release_ml_dsa_87/2 %key3))
+        (%sha (bedrock sha256 %msg))
+        (%wrong (call @takedown_to_json %pk %fp %kind %id 1767225600 %why %sha %sig))
+        (%later (call @t_replace %doc (prim str_as_bytes ":1767225600,") (prim str_as_bytes ":1767225601,")))
+        (%other (call @t_pattern_key))
+        (%v0 (call @takedown_verify %pk 2 %id %doc))
+        (%v1 (call @takedown_verify %other 2 %id %doc))
+        (%v2 (call @takedown_verify %pk 1 %id %doc))
+        (%v3 (call @takedown_verify %pk 2 %id2 %doc))
+        (%v4 (call @takedown_verify %pk 2 %id %wrong))
+        (%v5 (call @takedown_verify %pk 2 %id %later))
+        ((%p0 %p1 %p2 %p3 %p4 %p5 %p6 %p7 %good_sig) (call @takedown_parse %doc))
+        (%head_ctx (bedrock verify_mldsa87 %pk %msg %sig))
+        (%cross (bedrock verify_mldsa87 %pk %msg %good_sig))
+        (%no (prim or (prim or (prim or %v1 %v2) (prim or %v3 %v4)) (prim or (prim or %v5 %cross) %empty)))
+        (results (prim and (prim and (prim and %ok %kb) (prim and %v0 %ks)) (prim and %head_ctx (prim not %no)))))
+      (arm 1 (%err) (results false))))
+  ((%exit1 %xk %xe) (bedrock exit_set %exit (select %all 0 1)))
+  (results %rng1 %exit1 %all))

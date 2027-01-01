@@ -1,0 +1,10 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The state file of a peer.
+(program [] ((%seq i64) (%sha bytes) (%ts i64) (%idx i64) (%csha bytes) (%errs i64) (%cool i64) (%why bytes) (%uns bytes)) -> (bytes)
+  (%a (call @hash_or_null %sha)) (%b (call @hash_or_null %csha)) (%u (call @bp_rows_json %uns))
+  (results (prim bytes_concat (prim str_as_bytes "{\"format\":\"binaric-canon-peer-state/1\",\"last_seq\":") (prim str_as_bytes (prim i64_to_str %seq))
+    (prim str_as_bytes ",\"last_head_sha256\":") %a (prim str_as_bytes ",\"last_timestamp_unix\":") (prim str_as_bytes (prim i64_to_str %ts))
+    (prim str_as_bytes ",\"last_verified_chunk_index\":") (prim str_as_bytes (prim i64_to_str %idx)) (prim str_as_bytes ",\"last_verified_chunk_sha256\":") %b
+    (prim str_as_bytes ",\"consecutive_errors\":") (prim str_as_bytes (prim i64_to_str %errs)) (prim str_as_bytes ",\"cooldown_until_unix\":") (prim str_as_bytes (prim i64_to_str %cool))
+    (prim str_as_bytes ",\"hard_trip_reason\":\"") %why (prim str_as_bytes "\",\"unserved\":[") %u (prim str_as_bytes "]}\n"))))

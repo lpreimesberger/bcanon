@@ -1,0 +1,18 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; True for a host name or IPv4 address, 1 to 253 of [A-Za-z0-9.-] starting with a letter or digit, or, with %six, the inside of an
+; IPv6 literal.
+(program [] ((%h bytes) (%six bool)) -> (bool)
+  (%n (prim bytes_len %h))
+  ((%i9 %ok9)
+    (theta ((%i i64 0) (%ok bool (prim and (prim lt 0 %n) (prim lt %n 254))))
+      ((%k %c) (prim bytes_at %h %i))
+      (%lo (prim bitor %c 32))
+      (%dig (prim and (prim lt 47 %c) (prim lt %c 58)))
+      (%name (prim or (prim and (prim lt 96 %lo) (prim lt %lo 123)) (prim and (prim lt 0 %i) (prim eq %c 45))))
+      (%hex (prim or (prim and (prim lt 96 %lo) (prim lt %lo 103)) (prim eq %c 58)))
+      (%dot (prim and (prim lt 0 %i) (prim eq %c 46)))
+      (%g (prim and %ok (prim or (prim or %dig %dot) (select %six %hex %name))))
+      (%i2 (prim add %i 1))
+      (results (prim and %g (prim lt %i2 %n)) %i2 %g)))
+  (results %ok9))

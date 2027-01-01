@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
 // SPDX-License-Identifier: MIT
 use super::*;
+use crate::takedown::{canonical_takedown_bytes, TakedownFields, TAKEDOWN_CTX};
 use ml_dsa::signature::Keypair;
 use ml_dsa::{Seed, SigningKey};
 use serde_json::{json, Value};
@@ -180,5 +181,150 @@ fn chain_walk_finds_a_broken_link() {
     assert!(verify_relay(&tree, &pk)
         .unwrap_err()
         .contains("not covered"));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+fn receipt(kind: &str, id: Hash, reason: &str, ctx: &[u8]) -> (Value, Vec<u8>) {
+    let (sk, pk) = key();
+    let fields = TakedownFields {
+        relay_fp: sha256(&pk),
+        kind,
+        id,
+        removed_at: 1_767_225_600,
+        reason,
+    };
+    let pre = canonical_takedown_bytes(&fields).unwrap();
+    let doc = json!({
+        "format": "binaric-canon-takedown/1", "relay_pubkey_alg": "ml-dsa-87", "relay_pubkey_hex": hex(&pk),
+        "relay_fp": hex(&fields.relay_fp), "kind": kind, "id": hex(&id), "removed_at": fields.removed_at,
+        "reason": reason, "receipt_sha256": hex(&sha256(&pre)), "signature_hex": sign(&sk, &pre, ctx),
+    });
+    (doc, pk)
+}
+
+fn check_receipt(doc: &Value, pk: &[u8]) -> Res<Hash> {
+    verify_takedown(doc.to_string().as_bytes(), pk, "msg", &hex(&[5; 32]))
+}
+
+#[test]
+fn takedown_layout() {
+    let bytes = canonical_takedown_bytes(&TakedownFields {
+        relay_fp: [1; 32],
+        kind: "bundle",
+        id: [2; 32],
+        removed_at: 0x0807_0605_0403_0201,
+        reason: "\u{e9}!",
+    })
+    .unwrap();
+    let mut want = b"binaric-canon-takedown-v1\0".to_vec();
+    assert_eq!(want.len(), 26);
+    want.extend([1; 32]);
+    want.push(3);
+    want.extend([2; 32]);
+    want.extend([1, 2, 3, 4, 5, 6, 7, 8]);
+    want.extend([3, 0, 0, 0, 0xc3, 0xa9, b'!']);
+    assert_eq!(bytes, want);
+}
+
+#[test]
+fn takedown_contexts_are_separate() {
+    let (doc, pk) = receipt("msg", [5; 32], "spam", TAKEDOWN_CTX);
+    check_receipt(&doc, &pk).unwrap();
+    for ctx in [HEAD_CTX, b"binaric-msg-v1", b""] {
+        let (doc, pk) = receipt("msg", [5; 32], "spam", ctx);
+        assert!(check_receipt(&doc, &pk).unwrap_err().contains("signature"));
+    }
+}
+
+#[test]
+fn every_changed_takedown_field_is_refused() {
+    let (doc, pk) = receipt("msg", [5; 32], "spam", TAKEDOWN_CTX);
+    let other = hex(&[9; 32]);
+    let upper = |f: &str| json!(doc[f].as_str().unwrap().to_uppercase());
+    for (field, value) in [
+        ("format", json!("binaric-canon-takedown/2")),
+        ("relay_pubkey_alg", json!("ed25519")),
+        ("relay_pubkey_hex", upper("relay_pubkey_hex")),
+        ("relay_fp", json!(other)),
+        ("relay_fp", upper("relay_fp")),
+        ("kind", json!("record")),
+        ("id", json!(other)),
+        ("id", json!("05".repeat(31))),
+        ("removed_at", json!(1)),
+        ("removed_at", json!(-1)),
+        ("reason", json!("Spam")),
+        ("receipt_sha256", json!(other)),
+        ("receipt_sha256", upper("receipt_sha256")),
+        ("signature_hex", upper("signature_hex")),
+        ("surplus", json!(1)),
+    ] {
+        let mut bad = doc.clone();
+        bad[field] = value;
+        assert!(check_receipt(&bad, &pk).is_err(), "{field}");
+    }
+    for field in doc.as_object().unwrap().keys() {
+        let mut bad = doc.clone();
+        bad.as_object_mut().unwrap().remove(field);
+        assert!(check_receipt(&bad, &pk).is_err(), "missing {field}");
+    }
+    let mut pinned = pk;
+    pinned[0] ^= 1;
+    assert!(check_receipt(&doc, &pinned).unwrap_err().contains("pinned"));
+}
+
+#[test]
+fn takedown_reason_limits() {
+    // Correctly signed, so only the reason can be the cause.
+    let try_reason = |r: &str| {
+        let (doc, pk) = receipt("msg", [5; 32], r, TAKEDOWN_CTX);
+        check_receipt(&doc, &pk)
+    };
+    try_reason(&"x".repeat(512)).unwrap();
+    for bad in [
+        "",
+        &"x".repeat(513),
+        &"\u{e9}".repeat(257),
+        "a\nb",
+        "a\u{7f}",
+    ] {
+        assert!(try_reason(bad).unwrap_err().contains("reason"));
+    }
+}
+
+#[test]
+fn a_taken_down_entry_needs_a_valid_receipt_and_no_object() {
+    let dir = std::env::temp_dir().join(format!("bcanon-verifier-gone-{}", std::process::id()));
+    for d in [
+        "log",
+        "msg",
+        "takedown/msg",
+        "expected-bundle",
+        "peer-state",
+    ] {
+        std::fs::create_dir_all(dir.join("v1").join(d)).unwrap();
+    }
+    std::fs::write(dir.join("v1/.lock"), "").unwrap();
+    let id = hex(&[5; 32]);
+    let log = String::from_utf8(chunk(0, None, 0..1))
+        .unwrap()
+        .replace(&format!("{:064x}", 0), &id);
+    let (doc, pk) = head(1, Some(sha256(log.as_bytes())), None);
+    std::fs::write(dir.join("v1/log/head.json"), doc.to_string()).unwrap();
+    std::fs::write(dir.join("v1/log/000000.jsonl"), log).unwrap();
+    let tree = Source::Tree(dir.clone());
+    assert!(verify_relay(&tree, &pk).is_err());
+
+    let file = dir.join(format!("v1/takedown/msg/{id}.json"));
+    let (good, _) = receipt("msg", [5; 32], "spam", TAKEDOWN_CTX);
+    std::fs::write(&file, good.to_string()).unwrap();
+    assert_eq!(verify_relay(&tree, &pk).unwrap().gone, 1);
+    std::fs::write(dir.join("v1/msg").join(&id), "x").unwrap();
+    assert!(verify_relay(&tree, &pk)
+        .unwrap_err()
+        .contains("still there"));
+    std::fs::remove_file(dir.join("v1/msg").join(&id)).unwrap();
+    let (forged, _) = receipt("msg", [5; 32], "spam", HEAD_CTX);
+    std::fs::write(&file, forged.to_string()).unwrap();
+    assert!(verify_relay(&tree, &pk).unwrap_err().contains("signature"));
     std::fs::remove_dir_all(dir).unwrap();
 }

@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; v1/expected-bundle/<64 hex>: an admitted record names this bundle. See @ad_marker_rows for what is in it.
+(program [] ((%bid bytes)) -> (bytes)
+  (%h (call @tp_hex %bid))
+  (results (prim bytes_concat (prim str_as_bytes "v1/expected-bundle/") %h)))

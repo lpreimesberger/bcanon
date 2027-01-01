@@ -1,0 +1,13 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Signs a receipt: (key, ok, document). It is verified before it is given out.
+(program [crypto] ((%key (cap key:ml_dsa_87)) (%pk bytes) (%kind bytes) (%id bytes) (%at i64) (%reason bytes)) -> ((cap key:ml_dsa_87) bool bytes)
+  (%fp (bedrock sha256 %pk))
+  (%kb (call @takedown_kind %kind))
+  ((%k0 %msg) (call @canonical_takedown_bytes %fp %kb %id %at %reason))
+  ((%key1 %ks %sig %se) (bedrock sign_mldsa87_ctx %key %msg (prim str_as_bytes "binaric-canon-takedown-v1")))
+  (%sha (bedrock sha256 %msg))
+  (%doc (call @takedown_to_json %pk %fp %kind %id %at %reason %sha %sig))
+  (%good (call @takedown_verify %pk %kb %id %doc))
+  (%ok (prim and (prim and %k0 %ks) %good))
+  (results %key1 %ok (select %ok %doc #x"")))

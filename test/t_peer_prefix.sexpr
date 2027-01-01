@@ -1,0 +1,10 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Entries in the part of a chunk of header and 3 entries that hashes to the first %n lines and %extra: -1 when none does.
+(program [crypto] ((%n i64) (%extra str)) -> (i64)
+  (%c (prim str_as_bytes "head\none\ntwo\nthree\n"))
+  ((%k %at) (call @chunk_prefix %c (prim sub %n 1)))
+  ((%ks %p) (prim bytes_slice %c 0 (select (prim eq %n 0) 0 %at)))
+  (%sha (bedrock sha256 (prim bytes_concat %p (prim str_as_bytes %extra))))
+  ((%hit %end %e) (call @bp_prefix %c %sha))
+  (results (select %hit %e -1)))

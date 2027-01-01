@@ -1,0 +1,15 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The receipt document, compact, fields in the order of the specification. %kind is record, msg or bundle.
+(program [] ((%pk bytes) (%fp bytes) (%kind bytes) (%id bytes) (%at i64) (%reason bytes) (%sha bytes) (%sig bytes)) -> (bytes)
+  (%xpk (call @tp_hex %pk)) (%xfp (call @tp_hex %fp)) (%xid (call @tp_hex %id)) (%xsha (call @tp_hex %sha)) (%xsig (call @tp_hex %sig))
+  ; Only the quote and the backslash need an escape: a reason has no control characters.
+  ((%i9 %esc)
+    (theta ((%i i64 0) (%o bytes #x""))
+      ((%k %c) (prim bytes_at %reason %i))
+      (%ch (select (prim or (prim eq %c 34) (prim eq %c 92)) (prim bytes_concat #x"5c" (prim bytes_of_u8 %c)) (prim bytes_of_u8 %c)))
+      (results %k (prim add %i 1) (select %k (prim bytes_concat %o %ch) %o))))
+  (results (prim bytes_concat (prim str_as_bytes "{\"format\":\"binaric-canon-takedown/1\",\"relay_pubkey_alg\":\"ml-dsa-87\",\"relay_pubkey_hex\":\"") %xpk
+    (prim str_as_bytes "\",\"relay_fp\":\"") %xfp (prim str_as_bytes "\",\"kind\":\"") %kind (prim str_as_bytes "\",\"id\":\"") %xid
+    (prim str_as_bytes "\",\"removed_at\":") (prim str_as_bytes (prim i64_to_str %at)) (prim str_as_bytes ",\"reason\":\"") %esc
+    (prim str_as_bytes "\",\"receipt_sha256\":\"") %xsha (prim str_as_bytes "\",\"signature_hex\":\"") %xsig (prim str_as_bytes "\"}"))))

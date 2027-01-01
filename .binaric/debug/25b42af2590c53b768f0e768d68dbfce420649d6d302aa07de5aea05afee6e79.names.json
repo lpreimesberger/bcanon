@@ -1,0 +1,9 @@
+{
+  "region_args": {
+    "0:0": "%kind",
+    "0:1": "%id"
+  },
+  "node_outputs": {
+    "7:0": "%h"
+  }
+}

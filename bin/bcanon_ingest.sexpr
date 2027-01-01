@@ -1,15 +1,21 @@
 ; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
 ; SPDX-License-Identifier: MIT
 ; Offline admin tool of a Canon relay: checks one record, message or bundle, adds it to the log and signs the new head.
-; The data directory is the file system root, the relay key is keystore slot "relay". A second run waits for the first.
+; With --takedown it signs a receipt for an item of the log and deletes the item instead. The data directory is the file
+; system root, the relay key is keystore slot "relay". It takes turns with every other writer, by the lock v1/.lock.
 ; Exit status 0 on success and when the item was already there, 1 on any error.
 (program [fs clock crypto io] ((%fs (cap fs_root)) (%clk (cap clock)) (%ks (cap keystore)) (%args (cap args)) (%out (cap stdout)) (%serr (cap stderr)) (%exit (cap exit)))
     -> ((cap fs_root) (cap clock) (cap keystore) (cap args) (cap stdout) (cap stderr) (cap exit))
-  ((%args1 %e0 %kind %file %max) (call @bi_args %args))
-  ((%fs1 %e1 %id %data)
-    (if (prim and (prim str_eq %e0 "") (prim lt 0 (prim bytes_len %kind)))
-      (then ((%a %b %c %d) (call @bi_load %fs %kind %file %max)) (results %a %b %c %d))
-      (else (results %fs %e0 #x"" #x""))))
+  ((%args1 %e0 %kind %file %max %td %tid %why %ed %legacy) (call @bi_args %args))
+  ((%fs1 %e1 %id %data %bid)
+    (if (prim and (prim and (prim str_eq %e0 "") (prim not %td)) (prim lt 0 (prim bytes_len %kind)))
+      (then ((%a %b %c %d %b2) (call @bi_load %fs %kind %file %max %ed))
+        ((%a2 %x)
+          (if (prim and (prim str_eq %b "") (prim bytes_eq %kind (prim str_as_bytes "bundle")))
+            (then ((%p %q) (call @bi_bundle_author %a %c %d %ed %legacy)) (results %p %q))
+            (else (results %a %b))))
+        (results %a2 %x %c %d %b2))
+      (else (results %fs %e0 #x"" #x"" #x""))))
   ((%fs9 %clk9 %ks9 %err9 %say9)
     (if (prim str_eq %e1 "")
       (then
@@ -17,7 +23,10 @@
         ((%fs2 %clk2 %err2 %say2)
           (match %opened
             (arm 0 (%key %pk)
-              ((%fs3 %clk3 %key3 %err3 %say3) (call @bi_locked %fs1 %clk %key %pk %kind %id %data))
+              ((%fs3 %clk3 %key3 %err3 %say3)
+                (if %td
+                  (then ((%a %b %c %d %e) (call @bi_takedown %fs1 %clk %key %pk %kind %tid %why)) (results %a %b %c %d %e))
+                  (else ((%a %b %c %st %d %e %ls %hs %sha) (call @bi_locked %fs1 %clk %key %pk %kind %id %data %bid)) (results %a %b %c %d %e))))
               ((%rk %re) (bedrock key_release_ml_dsa_87/2 %key3))
               (results %fs3 %clk3 %err3 %say3))
             (arm 1 (%ke) (results %fs1 %clk (prim str_concat "cannot open key slot relay: errno " (prim i64_to_str %ke)) ""))))

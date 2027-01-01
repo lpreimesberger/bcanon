@@ -1,0 +1,24 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The head of a peer and, when there are entries to process, the verified chunks that hold them:
+; (net, 0 good | 1 soft error | 2 hard trip, words or the reason of the trip, seq, head hash, timestamp, total, chunks, offset).
+(program [net crypto] ((%net (cap net)) (%tls bool) (%host bytes) (%port i64) (%auth bytes) (%base bytes) (%peer bytes) (%lseq i64) (%lsha bytes) (%fidx i64) (%fsha bytes) (%lim i64))
+    -> ((cap net) i64 str i64 bytes i64 i64 bytes i64)
+  ; A chunk that does not match the head may only mean that the peer added an entry in between, so look a second time.
+  ((%n9 %try9 %r9 %w9 %seq9 %sha9 %ts9 %tot9 %keep9 %from9)
+    (theta ((%n (cap net) %net) (%try i64 0) (%r i64 0) (%w str "") (%sq i64 0) (%sh bytes #x"") (%tm i64 0) (%tt i64 0) (%kp bytes #x"") (%fr i64 0))
+      ((%n1 %err %seq %ts %total %idx %chunk %prev %sha) (call @bp_get_head %n %tls %host %port %auth %base %peer))
+      ((%n2 %r2 %w2 %k2 %f2)
+        (if (prim str_eq %err "")
+          (then
+            (%why (call @bp_head_check %lseq %lsha %fidx %fsha %seq %sha %prev %total %idx))
+            ((%n3 %r3 %w3 %k3 %f3)
+              (if (prim and (prim eq (prim bytes_len %why) 0) (prim and (prim lt 0 %total) (prim not (prim and (prim eq %idx %fidx) (prim bytes_eq %chunk %fsha)))))
+                (then ((%a %b %c %d %e) (call @bp_walk %n1 %tls %host %port %auth %base %fidx %fsha %total %idx %chunk %lim)) (results %a %b (select (prim eq %b 2) "rewritten-chunk" %c) %d %e))
+                (else
+                  ((%sk %s) (prim str_from_bytes %why))
+                  (results %n1 (select (prim eq (prim bytes_len %why) 0) 0 2) %s #x"" 0))))
+            (results %n3 %r3 %w3 %k3 %f3))
+          (else (results %n1 1 %err #x"" 0))))
+      (results (prim and (prim eq %r2 3) (prim lt %try 1)) %n2 (prim add %try 1) %r2 %w2 %seq %sha %ts %total %k2 %f2)))
+  (results %n9 (select (prim eq %r9 3) 1 %r9) %w9 %seq9 %sha9 %ts9 %tot9 %keep9 %from9))

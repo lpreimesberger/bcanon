@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; What @bp_response makes of the bytes so far: "state status body".
+(program [] ((%raw str) (%eof bool) (%max i64)) -> (str)
+  ((%r %st %b) (call @bp_response (prim str_as_bytes %raw) %eof %max))
+  ((%k %s) (prim str_from_bytes %b))
+  (results (prim str_concat (prim i64_to_str %r) " " (prim i64_to_str %st) " " %s)))

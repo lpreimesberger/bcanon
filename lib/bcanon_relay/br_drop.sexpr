@@ -1,0 +1,10 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Closes what the gate would have owned, and gives back what cannot be closed.
+(program [io fs net crypto] ((%gf (cap fs_root)) (%gm (cap mono)) (%gc (cap clock)) (%out (cap stdout)) (%key (cap key:ml_dsa_87)) (%l (cap listener))) -> ((sum () ((cap clock) (cap mono))))
+  ((%k0 %e0) (bedrock fs_root_close/2 %gf))
+  ((%k1 %e1) (bedrock stream_close/2 %out))
+  ((%k2 %e2) (bedrock key_release_ml_dsa_87/2 %key))
+  ((%k3 %e3) (bedrock listener_close/2 %l))
+  (%z (inject (sum () ((cap clock) (cap mono))) 1 %gc %gm))
+  (results %z))

@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The verdict of @bp_head_check. Hashes are given as any text; "" is none.
+(program [] ((%lseq i64) (%lsha str) (%fidx i64) (%fsha str) (%seq i64) (%sha str) (%prev str) (%total i64) (%idx i64)) -> (str)
+  (%r (call @bp_head_check %lseq (prim str_as_bytes %lsha) %fidx (prim str_as_bytes %fsha) %seq (prim str_as_bytes %sha) (prim str_as_bytes %prev) %total %idx))
+  ((%k %s) (prim str_from_bytes %r))
+  (results %s))

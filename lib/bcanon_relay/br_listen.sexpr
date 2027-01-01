@@ -1,0 +1,20 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Splits ip:port or [ipv6]:port: (ok, ip, port).
+(program [] ((%v bytes)) -> (bool bytes i64)
+  ((%at9)
+    (theta ((%at i64 -1))
+      ((%k %c) (prim bytes_find %v (prim add %at 1) #x"3a"))
+      (results %k (select %k %c %at))))
+  ((%k0 %h) (prim bytes_slice %v 0 %at9))
+  (%from (prim add %at9 1))
+  ((%k1 %p) (prim bytes_slice %v %from (prim sub (prim bytes_len %v) %from)))
+  (%port (call @br_clen %p))
+  (%n (prim bytes_len %h))
+  ((%kb %b) (prim bytes_at %h 0))
+  (%six (prim eq %b 91))
+  ((%kc %e) (prim bytes_at %h (prim sub %n 1)))
+  ((%kd %in) (prim bytes_slice %h 1 (prim sub %n 2)))
+  ((%ki %ix) (prim bytes_find %h 0 #x"3a"))
+  (%hok (prim and (prim and %k0 (prim lt 0 %n)) (select %six (prim and (prim eq %e 93) (prim lt 2 %n)) (prim not %ki))))
+  (results (prim and (prim and %hok %k1) (prim and (prim lt 0 %port) (prim lt %port 65536))) (select %six %in %h) %port))

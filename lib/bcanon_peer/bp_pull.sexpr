@@ -1,0 +1,50 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Gets one item of a peer's log and adds it here if this relay's own rules admit it:
+; (net, fs, clock, key, 0 done or not wanted | 1 soft error | 2 forged takedown | 3 not served, words for the log or "", bundle_id of a record added).
+; An answer of 410 never removes anything here.
+(program [net fs clock crypto] ((%net (cap net)) (%fs (cap fs_root)) (%clk (cap clock)) (%key (cap key:ml_dsa_87)) (%pk bytes) (%tls bool) (%host bytes) (%port i64) (%auth bytes) (%base bytes)
+      (%peer bytes) (%table bytes) (%ed bool) (%legacy bool) (%maxb i64) (%kb i64) (%id bytes))
+    -> ((cap net) (cap fs_root) (cap clock) (cap key:ml_dsa_87) i64 str bytes)
+  (%kind (call @bp_kind_name %kb))
+  (%hex (call @tp_hex %id))
+  (%obj (call @ad_obj_path %kind %id)) (%gone (call @ad_gone_path %kind %id))
+  ((%f1 %has) (call @ad_exists %fs %obj))
+  ((%f2 %down) (call @ad_exists %f1 %gone))
+  ((%f3 %want %rows) (if (prim eq %kb 3) (then ((%a %m %t %b) (call @ad_marker %f2 %id)) (results %a (prim lt 0 (prim bytes_len %b)) %b)) (else (results %f2 true #x""))))
+  ; A file without its log entry was left by a crash, so the item still has to be added.
+  ((%f4 %have) (if (prim and %has (prim and %want (prim not %down))) (then ((%a %b) (call @bp_logged %f3 %kind %id)) (results %a %b)) (else (results %f3 false))))
+  ((%ks %ktext) (prim str_from_bytes (prim bytes_concat %kind #x"20" %hex #x"20")))
+  ((%n9 %f9 %c9 %k9 %r9 %w9 %b9)
+    (if (prim or %down (prim or %have (prim not %want)))
+      (then (results %net %f4 %clk %key 0 "" #x""))
+      (else
+        (%max (select (prim eq %kb 1) 262144 (select (prim eq %kb 2) 1048576 %maxb)))
+        ((%n1 %gr %ge %st %body) (call @bp_get %net %tls %host %port %auth %base (prim bytes_concat (prim str_as_bytes "v1/") %kind #x"2f" %hex) %max))
+        ((%f5 %c5 %k5 %r5 %w5 %b5)
+          (cond
+            ((prim eq %gr 3) (results %f4 %clk %key 0 (prim str_concat %ktext "refused: too large") #x""))
+            ((prim not (prim eq %gr 0)) (%x (call @bp_get_error %gr %ge %st)) (results %f4 %clk %key 1 (prim str_concat %ktext "not fetched: " %x) #x""))
+            ((prim eq %st 200)
+              ((%as %ae %aid %abid %out) (call @ad_admit %kind %body %table %ed %legacy %rows))
+              ; JSON of a kind not accepted here has no id and is refused for good. Other damage is not what the log promised.
+              (%other (if (prim and (prim eq %as 400) (prim eq (prim bytes_len %aid) 0)) (then ((%a %b) (call @json_canonical_minify %body)) (results %a)) (else (results false))))
+              ((%f6 %c6 %k6 %r6 %w6 %b6)
+                (cond
+                  ((prim and (prim lt 0 (prim bytes_len %aid)) (prim not (prim bytes_eq %aid %id))) (results %f4 %clk %key 3 "the peer serves something else under this id" #x""))
+                  ((prim and (prim eq %as 400) (prim not %other)) (results %f4 %clk %key 3 (prim str_concat "is served damaged: " %ae) #x""))
+                  ((prim not (prim eq %as 0)) (results %f4 %clk %key 0 (prim str_concat "refused: " %ae) #x""))
+                  (else
+                    ((%a %b %c %cs %ce %ls %hs %hh %rc) (call @ad_commit %f4 %clk %key %pk %kind %id %out %abid))
+                    ((%kq %rbid) (prim bytes_slice %abid 32 32))
+                    (%good (prim or (prim eq %cs 201) (prim or (prim eq %cs 200) (prim eq %cs 410))))
+                    (results %a %b %c (select %good 0 1) (select (prim eq %cs 201) (prim str_concat "added log_seq " (prim i64_to_str %ls)) (select %good "" (prim str_concat "not stored: " %ce)))
+                      (select (prim eq %cs 201) %rbid #x"")))))
+              (results %f6 %c6 %k6 %r6 (select (prim str_eq %w6 "") "" (prim str_concat %ktext %w6)) (select (prim eq %kb 1) %b6 #x"")))
+            ((prim eq %st 410)
+              (%ok (call @takedown_verify %peer %kb %id %body))
+              (results %f4 %clk %key (select %ok 0 2) (prim str_concat %ktext (select %ok "was taken down by the peer" "came with a forged or invalid 410 takedown receipt")) #x""))
+            ((prim eq %st 404) (results %f4 %clk %key 3 (prim str_concat %ktext "is in the log but not served") #x""))
+            (else (%x (call @bp_get_error 0 0 %st)) (results %f4 %clk %key 1 (prim str_concat %ktext "not fetched: " %x) #x""))))
+        (results %n1 %f5 %c5 %k5 %r5 %w5 %b5))))
+  (results %n9 %f9 %c9 %k9 %r9 %w9 %b9))

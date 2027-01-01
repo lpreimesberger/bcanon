@@ -1,0 +1,11 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The rows of @ad_marker whose author is on the allowlist.
+(program [] ((%rows bytes) (%table bytes)) -> (bytes)
+  ((%at9 %out9)
+    (theta ((%at i64 0) (%out bytes #x""))
+      ((%k %row) (prim bytes_slice %rows %at 65))
+      ((%k2 %fp) (prim bytes_slice %row 0 32))
+      (%in (if %k (then (%h (call @ad_allow_has %table %fp)) (results %h)) (else (results false))))
+      (results %k (prim add %at 65) (select %in (prim bytes_concat %out %row) %out))))
+  (results %out9))

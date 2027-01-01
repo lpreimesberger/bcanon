@@ -1,0 +1,45 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Steps 4 to 7 for a submitted body: strict parse, allowlist, takedown, duplicate. No signature is looked at yet.
+; -> (fs, status, error, id, a record's bundle_id, signer fingerprint (of a bundle: the rows of its marker), algorithm, public key, signed bytes, signature,
+; stored form, head seq, head_sha256, receipt). Status 0 means go on; 200 is a duplicate.
+(program [fs crypto] ((%fs (cap fs_root)) (%apath bytes) (%kind bytes) (%body bytes) (%ed bool))
+    -> ((cap fs_root) i64 str bytes bytes bytes i64 bytes bytes bytes bytes i64 bytes bytes)
+  (%bundle (prim bytes_eq %kind (prim str_as_bytes "bundle")))
+  ((%st1 %err1 %id %fp %bid %alg %pk %msg %sig %out)
+    (if %bundle
+      (then
+        ((%k %h) (call @bi_bundle_id %body))
+        (results (select %k 0 400) (select %k "" "body is not a valid .bnr bundle") %h #x"" #x"" 0 #x"" #x"" #x"" %body))
+      (else ((%a %b %c %d %e %f %g %h %i %o) (call @ad_parse %kind %body %ed)) (results %a %b %c %d %e %f %g %h %i %o))))
+  ; The list is read for each submission, so an edit counts at once. One that cannot be read lets nobody in.
+  ((%fs2 %st2 %err2 %fp2)
+    (if (prim eq %st1 0)
+      (then
+        ((%f1 %k %t) (call @ad_allow_load %fs %apath))
+        ((%f2 %in %who)
+          (if %bundle
+            (then ((%a %m %t2 %x) (call @ad_marker %f1 %id)) (results %a (select (prim and (prim eq %m 1) (prim eq (prim bytes_len %x) 0)) 0 %m) %x))
+            (else (%h (call @ad_allow_has %t %fp)) (results %f1 (select %h 1 0) %fp))))
+        (results %f2 (select %k (select (prim eq %in 1) 0 (select (prim eq %in 0) 403 500)) 500)
+          (select %k (select (prim eq %in 1) "" (select (prim eq %in 2) "the marker of this bundle cannot be read" (select %bundle "no admitted record names this bundle" "signer is not on the allowlist"))) "the allowlist cannot be read") %who))
+      (else (results %fs %st1 %err1 %fp))))
+  ((%fs3 %st3 %err3 %rc)
+    (if (prim eq %st2 0)
+      (then
+        (%gp (call @ad_gone_path %kind %id))
+        ((%a %e %d) (call @bi_read %fs2 %gp 65536))
+        (results %a (select (prim eq %e 2) 0 (select (prim eq %e 0) 410 500)) (select (prim or (prim eq %e 2) (prim eq %e 0)) "" "the takedown receipt cannot be read") %d))
+      (else (results %fs2 %st2 %err2 #x""))))
+  ((%fs4 %st4 %seq %sha)
+    (if (prim eq %st3 0)
+      (then
+        (%op (call @ad_obj_path %kind %id))
+        ((%f1 %has %size %mk %mt %e) (bedrock fs_stat/2 %fs3 %op))
+        ((%f2 %dup %s %h)
+          (if %has
+            (then ((%a %k %l %s1 %h1) (call @br_log_has %f1 %kind %id)) (results %a (prim and %k %l) %s1 %h1))
+            (else (results %f1 false 0 #x""))))
+        (results %f2 (select %dup 200 0) %s %h))
+      (else (results %fs3 %st3 0 #x""))))
+  (results %fs4 %st4 %err3 %id %bid %fp2 %alg %pk %msg %sig %out %seq %sha %rc))

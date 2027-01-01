@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The peer object at %p of the peers file: (ok, url, public key, start of the next one or -1).
+(program [] ((%j bytes) (%p i64)) -> (bool bytes bytes i64)
+  (%n (call @js_count %j %p))
+  ((%a %x) (call @tp_js_find %j (prim add %p 1) (prim str_as_bytes "url")))
+  ((%b %y) (call @tp_js_find %j (prim add %p 1) (prim str_as_bytes "pubkey_hex")))
+  ((%ku %url) (call @tp_js_str %j %a))
+  ((%kk %pk) (call @tp_unhex_n %j %b 2592))
+  ((%uok %tls %h %port %hh %path) (call @bp_url %url))
+  (%e (call @tp_js_skip %j %p))
+  ((%kc %c) (prim bytes_at %j %e))
+  (%ok (prim and (prim and (prim eq %n 2) (prim and (prim lt 0 %a) (prim lt 0 %b))) (prim and (prim and %ku %kk) %uok)))
+  (results %ok %url %pk (select (prim and (prim lt 0 %e) (prim and %kc (prim eq %c 44))) (prim add %e 1) -1)))

@@ -1,0 +1,40 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Answers a request under /v1/submit/ with head %h, of which %rest came after the head already:
+; (fs, conn, the four channel ends, status).
+(program [fs net sched crypto] ((%fs (cap fs_root)) (%c (cap conn)) (%tt (cap tx)) (%tr (cap rx)) (%jt (cap tx)) (%rr (cap rx)) (%h bytes) (%rest bytes) (%ip bytes) (%apath bytes) (%maxb i64) (%ed bool) (%legacy bool))
+    -> ((cap fs_root) (cap conn) (cap tx) (cap rx) (cap tx) (cap rx) i64)
+  ((%st0 %kind %n) (call @br_precheck %h %maxb))
+  ((%tt1 %tr1 %jt1 %rr1 %st1 %wait)
+    (if (prim eq %st0 0)
+      (then
+        (%who (call @br_client %h %ip))
+        ((%a %b %cc %d %s %w) (call @br_limit %tt %tr %jt %rr "I" (prim bytes_concat (prim str_as_bytes "ip ") %who)))
+        (results %a %b %cc %d %s %w))
+      (else (results %tt %tr %jt %rr %st0 0))))
+  ((%c1 %st2 %body)
+    (if (prim eq %st1 0)
+      (then
+        ((%ne %ev) (call @br_header %h (prim str_as_bytes "expect")))
+        (%low (call @bs_lower %ev))
+        (%ca
+          (if (prim bytes_eq %low (prim str_as_bytes "100-continue"))
+            (then ((%x %k %e) (bedrock conn_write %c (prim str_as_bytes "HTTP/1.1 100 Continue\r\n\r\n"))) (results %x))
+            (else (results %c))))
+        ((%cb %whole %b) (call @br_recv_body %ca %rest %n))
+        (results %cb (select %whole 0 400) %b))
+      (else (results %c %st1 #x""))))
+  ((%fs2 %tt2 %tr2 %jt2 %rr2 %st %out)
+    (if (prim eq %st2 0)
+      (then ((%a %b %cc %d %e %s %o) (call @br_accept %fs %tt1 %tr1 %jt1 %rr1 %apath %kind %body %ed %legacy)) (results %a %b %cc %d %e %s %o))
+      (else
+        (%m (select (prim eq %st2 405) "only POST is allowed here" (select (prim eq %st2 404) "no such kind of submission" (select (prim eq %st2 411) "Content-Length is required"
+          (select (prim eq %st2 413) "body is too large" (select (prim eq %st2 429) "too many submissions from this address" (select (prim eq %st2 500) "internal error"
+          (select (prim eq %st0 0) "body is incomplete" "malformed request"))))))))
+        ((%lok %mc %meth %t) (call @bs_req_line %h))
+        (%e (call @br_error %st2 %m %wait (prim bytes_eq %meth (prim str_as_bytes "HEAD"))))
+        (results %fs %tt1 %tr1 %jt1 %rr1 %st2 %e))))
+  ((%c2 %k %e) (bedrock conn_set_deadline %c1 10000))
+  ((%c3 %w) (call @bs_write_all %c2 %out 0))
+  (%c4 (call @bs_drain %c3))
+  (results %fs2 %c4 %tt2 %tr2 %jt2 %rr2 %st))

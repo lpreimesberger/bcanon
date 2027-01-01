@@ -1,21 +1,16 @@
 ; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
 ; SPDX-License-Identifier: MIT
-; Runs @bi_commit while holding an exclusive lock on ingest.lock, waiting for another ingest to finish first. Two at
-; once could sign two heads with the same seq. Closing the file, or dying, releases the lock.
-(program [fs clock crypto] ((%fs (cap fs_root)) (%clk (cap clock)) (%key (cap key:ml_dsa_87)) (%pk bytes) (%kind bytes) (%id bytes) (%data bytes))
-    -> ((cap fs_root) (cap clock) (cap key:ml_dsa_87) str str)
-  ((%fs1 %op) (bedrock fs_open %fs (prim str_as_bytes "ingest.lock") 6))
-  ((%fs9 %clk9 %key9 %err9 %say9)
-    (match %op
+; Runs @bi_commit under the lock of the data directory; the same results.
+(program [fs clock crypto] ((%fs (cap fs_root)) (%clk (cap clock)) (%key (cap key:ml_dsa_87)) (%pk bytes) (%kind bytes) (%id bytes) (%data bytes) (%bid bytes))
+    -> ((cap fs_root) (cap clock) (cap key:ml_dsa_87) i64 str str i64 i64 bytes)
+  ((%fs1 %lk) (call @bi_lock %fs))
+  ((%fs9 %clk9 %key9 %st9 %err9 %say9 %ls9 %hs9 %sha9)
+    (match %lk
       (arm 0 (%f)
-        ((%f1 %ok %e) (bedrock fs_lock %f 2))
-        ((%f2 %fs2 %clk2 %key2) (seq %f1 %fs1 %clk %key))
-        ((%fs3 %clk3 %key3 %err3 %say3)
-          (if %ok
-            (then ((%a %b %c %d %s) (call @bi_commit %fs2 %clk2 %key2 %pk %kind %id %data)) (results %a %b %c %d %s))
-            (else (results %fs2 %clk2 %key2 (prim str_concat "cannot lock ingest.lock: errno " (prim i64_to_str %e)) ""))))
-        ((%fs4 %f3) (seq %fs3 %f2))
+        ((%f2 %fs2 %clk2 %key2) (seq %f %fs1 %clk %key))
+        ((%a %b %c %d %e %s %l %h %x) (call @bi_commit %fs2 %clk2 %key2 %pk %kind %id %data %bid))
+        ((%a2 %f3) (seq %a %f2))
         ((%ck %ce) (bedrock fs_close/2 %f3))
-        (results %fs4 %clk3 %key3 %err3 %say3))
-      (arm 1 (%oe) (results %fs1 %clk %key (prim str_concat "cannot open ingest.lock: errno " (prim i64_to_str %oe)) ""))))
-  (results %fs9 %clk9 %key9 %err9 %say9))
+        (results %a2 %b %c %d %e %s %l %h %x))
+      (arm 1 (%m) (results %fs1 %clk %key 500 %m "" -1 0 #x""))))
+  (results %fs9 %clk9 %key9 %st9 %err9 %say9 %ls9 %hs9 %sha9))

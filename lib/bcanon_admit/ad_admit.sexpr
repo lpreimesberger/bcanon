@@ -1,0 +1,22 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Every check of an object that needs no file, the allowlist before the signature:
+; (status, error, id, a record's marker, stored form). %rows are the lines of a bundle's marker. Status 0 is good, otherwise as for a submission.
+(program [crypto] ((%kind bytes) (%raw bytes) (%table bytes) (%ed bool) (%legacy bool) (%rows bytes)) -> (i64 str bytes bytes bytes)
+  ((%st9 %err9 %id9 %bid9 %out9)
+    (if (prim bytes_eq %kind (prim str_as_bytes "bundle"))
+      (then
+        (%mine (call @ad_rows_allowed %rows %table))
+        ((%s %e %id) (call @ad_bundle_ok %raw %mine %ed %legacy))
+        (results %s %e %id #x"" %raw))
+      (else
+        ((%s %e %id %fp %bid %alg %pk %msg %sig %out) (call @ad_parse %kind %raw %ed))
+        ((%s2 %e2)
+          (if (prim eq %s 0)
+            (then
+              (%in (call @ad_allow_has %table %fp))
+              (%good (if %in (then (%g (call @ad_sig_ok %kind %alg %pk %msg %sig)) (results %g)) (else (results false))))
+              (results (select %in (select %good 0 400) 403) (select %in (select %good "" "signature is not valid") "signer is not on the allowlist")))
+            (else (results %s %e))))
+        (results %s2 %e2 %id (select (prim bytes_eq %kind (prim str_as_bytes "record")) (prim bytes_concat %fp %bid) #x"") %out))))
+  (results %st9 %err9 %id9 %bid9 %out9))

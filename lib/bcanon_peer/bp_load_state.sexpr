@@ -1,0 +1,8 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The state of a peer, all zero and empty when there is none yet: (fs, ok, the fields as @bp_state_parse gives them).
+(program [fs] ((%fs (cap fs_root)) (%path bytes)) -> ((cap fs_root) bool i64 bytes i64 i64 bytes i64 i64 bytes bytes)
+  ((%f1 %e %doc) (call @bi_read %fs %path 65536))
+  (%new (prim eq %e 2))
+  ((%ok %a %b %c %d %g %h %i %j %k) (call @bp_state_parse %doc))
+  (results %f1 (prim or %new (prim and (prim eq %e 0) %ok)) (select %new 0 %a) %b (select %new 0 %c) (select %new 0 %d) %g (select %new 0 %h) (select %new 0 %i) %j %k))

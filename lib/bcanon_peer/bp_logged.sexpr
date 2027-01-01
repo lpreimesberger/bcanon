@@ -1,0 +1,24 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Whether the local log has an entry for an item: (fs, yes). Looks at the newest chunk first.
+(program [fs] ((%fs (cap fs_root)) (%kind bytes) (%id bytes)) -> ((cap fs_root) bool)
+  (%x (call @tp_hex %id))
+  (%needle (prim bytes_concat (prim str_as_bytes "\"kind\":\"") %kind (prim str_as_bytes "\",\"id\":\"") %x #x"22"))
+  ((%f1 %he %doc) (call @bi_read %fs (prim str_as_bytes "v1/log/head.json") 65536))
+  (%total (call @bs_js_int %doc (prim str_as_bytes "total_entries")))
+  (%idx (call @bs_js_int %doc (prim str_as_bytes "head_chunk_index")))
+  ((%f9 %i9 %hit9)
+    (theta ((%f (cap fs_root) %f1) (%i i64 %idx) (%hit bool false))
+      ((%f2 %h)
+        (if (prim lt -1 %i)
+          (then
+            (%path (call @bi_chunk_path %i))
+            ((%a %e %raw) (call @bi_read %f %path 65536))
+            ; Entries past the head are not in the log yet.
+            (%n (prim sub %total (prim mul %i 100)))
+            ((%kp %end) (call @chunk_prefix %raw (select (prim lt %n 100) %n 100)))
+            ((%k %at) (prim bytes_find %raw 0 %needle))
+            (results %a (prim and %k (prim lt %at %end))))
+          (else (results %f false))))
+      (results (prim and (prim lt 0 %i) (prim not %h)) %f2 (prim sub %i 1) %h)))
+  (results %f9 %hit9))

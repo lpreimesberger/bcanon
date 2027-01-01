@@ -140,17 +140,18 @@ accept "record" --kind record --file in/inc.pkg.json
 is "prev_head_sha256 is the head before" "$(field "$D/v1/log/head.json" prev_head_sha256)" "$HEAD1"
 accept "retract" --kind msg --file in/retract.json
 accept "advisory" --kind msg --file in/advisory.json
-accept "bundle" --kind bundle --file in/inc1.bnr
+refuse "bundle of a record without bundle_file_blake3" --kind bundle --file in/inc1.bnr
+accept "bundle" --allow-legacy-bundles --kind bundle --file in/inc1.bnr
 for f in "record/$RECORD_ID" "msg/$RETRACT_ID" "bundle/$BUNDLE_ID"; do
   if [ -f "$D/v1/$f" ]; then ok "stored as v1/${f:0:20}"; else bad "v1/$f is missing"; fi; done
 if cmp -s "$F/inc1.bnr" "$D/v1/bundle/$BUNDLE_ID"; then ok "bundle is stored verbatim"; else bad "bundle is not stored verbatim"; fi
 present "record again" --kind record --file in/inc.pkg.json
 present "retract again" --kind msg --file in/retract.json
-present "bundle again" --kind bundle --file in/inc1.bnr
+present "bundle again" --allow-legacy-bundles --kind bundle --file in/inc1.bnr
 
 for kind in note review vouch mute_list; do accept "$kind" --kind msg --file "in/$kind.json"; done
 accept "advisory of 400 KB" --kind msg --file in/big_advisory.json
-accept "bundle of exactly 4 MiB" --kind bundle --file in/max.bnr
+accept "bundle of exactly 4 MiB" --allow-legacy-bundles --kind bundle --file in/max.bnr
 present "record of exactly 256 KiB" --kind record --file in/max_record.json
 refuse "record over 256 KiB" --kind record --file in/over_record.json
 for kind in retract note review vouch mute_list advisory; do
@@ -158,14 +159,14 @@ for kind in retract note review vouch mute_list advisory; do
   refuse "$kind over the limit" --kind msg --file "in/over_$kind.json"
 done
 refuse "note with a 200 KB payload" --kind msg --file in/big_note.json
-refuse "bundle over 4 MiB" --kind bundle --file in/over.bnr
-refuse "a second valid bundle with the same id" --max-bundle-bytes 5000000 --kind bundle --file in/over.bnr
-refuse "bundle over a lower limit" --max-bundle-bytes 1000 --kind bundle --file in/inc1.bnr
+refuse "bundle over 4 MiB" --allow-legacy-bundles --kind bundle --file in/over.bnr
+refuse "a second valid bundle with the same id" --max-bundle-bytes 5000000 --allow-legacy-bundles --kind bundle --file in/over.bnr
+refuse "bundle over a lower limit" --max-bundle-bytes 1000 --allow-legacy-bundles --kind bundle --file in/inc1.bnr
 refuse "sealed message" --kind msg --file in/sealed.json
-for f in msg_sealed msg_sig msg_payload msg_kind msg_seq msg_fp msg_extra msg_dup gossip runtime ed garbage empty inc.pkg; do
+for f in msg_sealed msg_sig msg_payload msg_kind msg_seq msg_fp msg_extra msg_dup gossip ed garbage empty inc.pkg; do
   refuse "msg $f" --kind msg --file "in/$f.json"; done
 for f in rec_sig rec_name rec_bundle rec_fp ed.pkg garbage empty note; do refuse "record $f" --kind record --file "in/$f.json"; done
-for f in flip.bnr trail.bnr magic.bnr short.bnr note.json empty.json; do refuse "bundle $f" --kind bundle --file "in/$f"; done
+for f in flip.bnr trail.bnr magic.bnr short.bnr note.json empty.json; do refuse "bundle $f" --allow-legacy-bundles --kind bundle --file "in/$f"; done
 cp "$F/n1.json" "$W/outside.json"; ln -s "$W/outside.json" "$F/link.json"
 refuse "missing file" --kind msg --file in/none.json
 refuse "path with .." --kind msg --file ../outside.json
@@ -211,7 +212,8 @@ copy; mkdir "$W/copy/v1/msg/$N105"; code=0; ingest_in "$W/copy" --kind msg --fil
 is "a directory where the object goes" "$code $(total_of "$W/copy")" "1 $(total_of "$D")"
 for x in "record/$RECORD_ID record inc.pkg.json" "msg/$RETRACT_ID msg retract.json" "bundle/$BUNDLE_ID bundle inc1.bnr"; do
   read -r obj kind file <<< "$x"; copy; echo garbage > "$W/copy/v1/$obj"
-  ingest_in "$W/copy" --kind "$kind" --file "in/$file" > "$W/o" 2>&1 || true
+  FLAG=(); case $x in bundle*) FLAG=(--allow-legacy-bundles);; esac
+  ingest_in "$W/copy" --kind "$kind" --file "in/$file" "${FLAG[@]}" > "$W/o" 2>&1 || true
   is "a damaged logged $kind is restored" "$(tree "$W/copy")" "$(tree "$D")"
 done
 mkdir "$W/empty"; ingest_in "$W/empty" --init-empty > /dev/null; rm "$W/empty/v1/log/head.json"

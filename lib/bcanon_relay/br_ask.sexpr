@@ -1,0 +1,21 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Asks @br_gate and waits for the answer: (turn sender, turn receiver, job sender, reply receiver, ok, answer).
+; The channel of turns has one message; whoever holds it is the only one reading answers.
+(program [sched] ((%tt (cap tx)) (%tr (cap rx)) (%jt (cap tx)) (%rr (cap rx)) (%msg bytes)) -> ((cap tx) (cap rx) (cap tx) (cap rx) bool bytes)
+  ((%tr1 %k %d %e) (bedrock chan_recv %tr))
+  ((%k1 %jt1 %rr1 %tt1) (seq %k %jt %rr %tt))
+  ((%jt9 %rr9 %ok9 %ans9)
+    (if %k1
+      (then
+        ((%jt2 %sk %se) (bedrock chan_send %jt1 %msg))
+        ((%sk1 %rr2) (seq %sk %rr1))
+        ((%rr3 %ok %ans)
+          (if %sk1
+            (then ((%a %b %c %x) (bedrock chan_recv %rr2)) (results %a %b %c))
+            (else (results %rr2 false #x""))))
+        (results %jt2 %rr3 %ok %ans))
+      (else (results %jt1 %rr1 false #x""))))
+  ((%ok8 %tt2) (seq %ok9 %tt1))
+  (%tt3 (if %k1 (then ((%a %b %c) (bedrock chan_send %tt2 #x"01")) (results %a)) (else (results %tt2))))
+  (results %tt3 %tr1 %jt9 %rr9 %ok8 %ans9))

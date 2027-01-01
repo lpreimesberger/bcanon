@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The breaker after one sync: "errors cooldown reason".
+(program [] ((%out i64) (%errs i64) (%now i64)) -> (str)
+  ((%e %c %w) (call @bp_breaker %out (prim str_as_bytes "rollback") %errs %now))
+  ((%k %s) (prim str_from_bytes %w))
+  (results (prim str_concat (prim i64_to_str %e) " " (prim i64_to_str %c) " " %s)))

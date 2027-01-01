@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; One line of the access log.
+(program [] ((%now i64) (%peer str) (%meth bytes) (%t bytes) (%st i64)) -> (bytes)
+  (results (prim bytes_concat (prim str_as_bytes (prim str_concat (prim i64_to_str %now) " " %peer " ")) %meth #x"20" %t
+    (prim str_as_bytes (prim str_concat " " (prim i64_to_str %st) "\n")))))

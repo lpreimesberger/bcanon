@@ -1,0 +1,23 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Reads an allowlist strictly: (ok, fingerprints as 32 raw bytes each). An empty list is valid and admits nobody.
+(program [] ((%doc bytes)) -> (bool bytes)
+  ((%kj %j) (call @json_canonical_minify %doc))
+  (%count (call @js_count %j 0))
+  ((%p0 %e0) (call @tp_js_find %j 1 (prim str_as_bytes "format")))
+  ((%p1 %e1) (call @tp_js_find %j 1 (prim str_as_bytes "allowed_fps")))
+  (%fmt (call @js_is %j %p0 "binaric-canon-allowlist/1"))
+  ((%ka %a) (prim bytes_at %j %p1)) ((%kb %b) (prim bytes_at %j (prim add %p1 1)))
+  (%arr (prim and (prim and (prim lt 0 %p1) %ka) (prim eq %a 91)))
+  (%empty (prim and %kb (prim eq %b 93)))
+  (%go (prim and (prim and %kj (prim eq %count 2)) (prim and %fmt %arr)))
+  ((%p9 %ok9 %o9)
+    (theta ((%p i64 (prim add %p1 1)) (%ok bool %go) (%o bytes #x""))
+      (%in (prim and %ok (prim not %empty)))
+      ((%kh %h) (call @js_hash %j (select %in %p -1)))
+      (%e (prim add %p 66))
+      ((%kc %c) (prim bytes_at %j %e))
+      (%more (prim and %kc (prim eq %c 44)))
+      (%g (prim and %ok (prim or %empty (prim and %kh (prim or %more (prim and %kc (prim eq %c 93)))))))
+      (results (prim and (prim and %g %in) %more) (prim add %e 1) %g (select (prim and %g %in) (prim bytes_concat %o %h) %o))))
+  (results %ok9 (select %ok9 %o9 #x"")))

@@ -14,7 +14,15 @@
       ((%kp %end) (call @chunk_prefix %raw %n))
       (%exact (prim or (prim eq %end (prim bytes_len %raw)) (prim lt %n 100)))
       ((%ks %c) (prim bytes_slice %raw 0 %end))
-      ((%kv %got) (call @chunk_verify %c %i %prev))
+      ; The signed head covers the hash of the last chunk, and each header the hash of the chunk before, so an older chunk
+      ; is exactly what was published if its own header is right and the next one names its hash.
+      ((%kv %got)
+        (if %last
+          (then ((%a %b) (call @chunk_verify %c %i %prev)) (results %a %b))
+          (else
+            (%h (call @chunk_header_line %i %prev))
+            ((%kh %first) (prim bytes_slice %c 0 (prim bytes_len %h)))
+            (results (prim and %kh (prim bytes_eq %first %h)) %n))))
       (%sha (bedrock sha256 %c))
       ((%hit %at) (prim bytes_find %c 0 %needle))
       (%good (prim and (prim and (prim eq %re 0) (prim and %kp %exact)) (prim and (prim and %ks %kv) (prim and (prim eq %got %n) (prim or (prim not %last) (prim bytes_eq %sha %want))))))

@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Reads the allowlist file, at most 1 MiB: (fs, ok, fingerprints).
+(program [fs] ((%fs (cap fs_root)) (%path bytes)) -> ((cap fs_root) bool bytes)
+  ((%fs1 %e %doc) (call @bi_read %fs %path 1048576))
+  ((%ok %t) (if (prim eq %e 0) (then ((%a %b) (call @ad_allow_parse %doc)) (results %a %b)) (else (results false #x""))))
+  (results %fs1 %ok %t))

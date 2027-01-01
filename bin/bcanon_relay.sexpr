@@ -1,0 +1,46 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; bcanon_relay: a relay for binaric-canon-relay/1 that also takes submissions from the authors on its allowlist.
+;   bcanon_relay --fs-root <data_dir> --key-slot relay=<uri> --binaric-end --listen <ip:port> --allowlist <path in data_dir>
+;     [--max-bundle-bytes <n>] [--rate-limit-per-min <n>] [--allow-ed25519] [--allow-legacy-bundles]
+; GET and HEAD are answered as by bcanon_serve. It speaks plain HTTP: bind it to loopback, behind a TLS reverse proxy.
+; It runs until it is killed, which is safe at any time. Exit status 1 when it cannot start or the listener dies, 2 for bad arguments.
+(program [net fs sched clock crypto io] ((%out (cap stdout)) (%serr (cap stderr)) (%sch (cap sched)) (%fs (cap fs_root)) (%net (cap net)) (%clk (cap clock)) (%mono (cap mono)) (%gmono (cap mono)) (%ks (cap keystore)) (%args (cap args)) (%ex (cap exit)))
+    -> ((cap stderr) (cap sched) (cap fs_root) (cap net) (cap mono) (cap keystore) (cap args) (cap exit) (sum () ((cap clock) (cap mono))))
+  ((%args1 %e0 %ip %port %apath %maxb %rate %ed %legacy) (call @br_args %args))
+  (%good (prim str_eq %e0 ""))
+  ((%fs1 %aok)
+    (if %good
+      (then ((%a %k %t) (call @ad_allow_load %fs %apath)) (results %a %k))
+      (else (results %fs false))))
+  ((%s9 %f9 %n9 %m9 %k9 %b9 %e9)
+    (if %aok
+      (then
+        ((%ks1 %opened) (bedrock key_open_ml_dsa_87 %ks "relay"))
+        ((%s8 %f8 %n8 %m8 %b8 %e8)
+          (match %opened
+            (arm 0 (%key %pk)
+              ((%n1 %ls) (bedrock net_listen %net %ip %port))
+              ((%s7 %f7 %m7 %b7 %e7)
+                (match %ls
+                  (arm 0 (%l %bound)
+                    ((%a %b %c %d) (call @br_serve %sch %fs1 %mono %gmono %clk %out %key %pk %l %bound %apath %maxb %rate %ed %legacy))
+                    (results %a %b %c %d "the relay has stopped: it cannot accept connections"))
+                  (arm 1 (%e)
+                    ((%k1 %e1) (bedrock key_release_ml_dsa_87/2 %key))
+                    ((%k2 %e2) (bedrock stream_close/2 %out))
+                    (%z (inject (sum () ((cap clock) (cap mono))) 1 %clk %gmono))
+                    (results %sch %fs1 %mono %z (prim str_concat "cannot listen: errno " (prim i64_to_str %e))))))
+              (results %s7 %f7 %n1 %m7 %b7 %e7))
+            (arm 1 (%e)
+              ((%k2 %e2) (bedrock stream_close/2 %out))
+              (%z (inject (sum () ((cap clock) (cap mono))) 1 %clk %gmono))
+              (results %sch %fs1 %net %mono %z (prim str_concat "cannot open key slot relay: errno " (prim i64_to_str %e))))))
+        (results %s8 %f8 %n8 %m8 %ks1 %b8 %e8))
+      (else
+        ((%k2 %e2) (bedrock stream_close/2 %out))
+        (%z (inject (sum () ((cap clock) (cap mono))) 1 %clk %gmono))
+        (results %sch %fs1 %net %mono %ks %z (select %good "the allowlist cannot be read or is not valid" %e0)))))
+  ((%serr1 %k %e) (bedrock stderr_write %serr (prim str_as_bytes (prim str_concat "bcanon_relay: " %e9 "\n"))))
+  ((%ex1 %xk %xe) (bedrock exit_set %ex (select %good 1 2)))
+  (results %serr1 %s9 %f9 %n9 %m9 %k9 %args1 %ex1 %b9))

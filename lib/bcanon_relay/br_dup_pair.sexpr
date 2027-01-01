@@ -1,0 +1,19 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Another handle of a sender and of a receiver, or none of the two.
+(program [sched] ((%t (cap tx)) (%r (cap rx))) -> ((cap tx) (cap rx) (sum ((cap tx) (cap rx)) (i64)))
+  ((%t1 %a) (bedrock tx_dup %t))
+  ((%r1 %s)
+    (match %a
+      (arm 0 (%td)
+        ((%r2 %b) (bedrock rx_dup %r))
+        (%x
+          (match %b
+            (arm 0 (%rd) (%o (inject (sum ((cap tx) (cap rx)) (i64)) 0 %td %rd)) (results %o))
+            (arm 1 (%e)
+              ((%k %e2) (bedrock tx_close/2 %td))
+              (%o (inject (sum ((cap tx) (cap rx)) (i64)) 1 %e))
+              (results %o))))
+        (results %r2 %x))
+      (arm 1 (%e) (%o (inject (sum ((cap tx) (cap rx)) (i64)) 1 %e)) (results %r %o))))
+  (results %t1 %r1 %s))

@@ -1,0 +1,30 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Starts @br_gate, which gets the key, and then accepts connections: (sched, fs, mono, whether the gate started, what
+; came back if not). Comes back only when the listener has died or the gate could not start.
+(program [io fs net sched clock crypto] ((%s (cap sched)) (%f (cap fs_root)) (%m (cap mono)) (%gf (cap fs_root)) (%gm (cap mono)) (%gc (cap clock)) (%out (cap stdout)) (%key (cap key:ml_dsa_87)) (%pk bytes) (%l (cap listener))
+      (%jt (cap tx)) (%jr (cap rx)) (%rt (cap tx)) (%rr (cap rx)) (%tt (cap tx)) (%tr (cap rx)) (%dt (cap tx)) (%dr (cap rx)) (%port i64) (%apath bytes) (%maxb i64) (%rate i64) (%ed bool) (%legacy bool))
+    -> ((cap sched) (cap fs_root) (cap mono) (sum () ((cap clock) (cap mono))))
+  ; The first turn, and the line that tells whoever started the relay that it listens.
+  ((%tt1 %k0 %e0) (bedrock chan_send %tt #x"01"))
+  ((%out1 %k1 %e1) (bedrock stream_write %out (prim str_as_bytes (prim str_concat "listening on port " (prim i64_to_str %port) "\n"))))
+  ((%s1 %sp) (spawn @br_gate %s %out1 %gf %gc %gm %key %pk %jr %rt %rate))
+  ((%up %back)
+    (match %sp
+      (arm 0 () (%x (inject (sum () ((cap clock) (cap mono))) 0)) (results true %x))
+      (arm 1 (%a %b %c %d %e %g %h %i %j %er)
+        ((%k2 %e2) (bedrock stream_close/2 %a)) ((%k3 %e3) (bedrock fs_root_close/2 %b))
+        ((%k4 %e4) (bedrock key_release_ml_dsa_87/2 %e))
+        ((%k5 %e5) (bedrock rx_close/2 %h)) ((%k6 %e6) (bedrock tx_close/2 %i))
+        (%x (inject (sum () ((cap clock) (cap mono))) 1 %c %d))
+        (results false %x))))
+  ((%s9 %f9 %m9)
+    (if %up
+      (then ((%a %b %c) (call @br_loop %s1 %f %m %l %tt1 %tr %jt %rr %dt %dr %apath %maxb %ed %legacy)) (results %a %b %c))
+      (else
+        ((%x0 %y0) (bedrock listener_close/2 %l))
+        ((%x1 %y1) (bedrock tx_close/2 %tt1)) ((%x2 %y2) (bedrock rx_close/2 %tr))
+        ((%x3 %y3) (bedrock tx_close/2 %jt)) ((%x4 %y4) (bedrock rx_close/2 %rr))
+        ((%x5 %y5) (bedrock tx_close/2 %dt)) ((%x6 %y6) (bedrock rx_close/2 %dr))
+        (results %s1 %f %m))))
+  (results %s9 %f9 %m9 %back))

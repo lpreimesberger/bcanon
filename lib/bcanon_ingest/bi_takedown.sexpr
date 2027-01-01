@@ -1,0 +1,17 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Takes an item of the log down, under the lock: (fs, clock, key, error or "", report). Signs and stores the receipt, then
+; deletes the object. No log file is touched: the id stays listed. A receipt is final, as clients may cache it for ever.
+(program [fs clock crypto] ((%fs (cap fs_root)) (%clk (cap clock)) (%key (cap key:ml_dsa_87)) (%pk bytes) (%kind bytes) (%id bytes) (%reason bytes))
+    -> ((cap fs_root) (cap clock) (cap key:ml_dsa_87) str str)
+  ((%fs1 %lk) (call @bi_lock %fs))
+  ((%fs9 %clk9 %key9 %err9 %say9)
+    (match %lk
+      (arm 0 (%f)
+        ((%f2 %fs2 %clk2 %key2) (seq %f %fs1 %clk %key))
+        ((%a %b %c %d %e) (call @bi_takedown_do %fs2 %clk2 %key2 %pk %kind %id %reason))
+        ((%a2 %f3) (seq %a %f2))
+        ((%ck %ce) (bedrock fs_close/2 %f3))
+        (results %a2 %b %c %d %e))
+      (arm 1 (%m) (results %fs1 %clk %key %m ""))))
+  (results %fs9 %clk9 %key9 %err9 %say9))

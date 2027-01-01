@@ -1,0 +1,12 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Compares a verified head with what this peer showed before: "" or the reason to trip the hard breaker.
+; %lseq 0 means the peer is new. %fsha is empty while no entry of the peer has been processed; otherwise the head must still reach chunk %fidx.
+(program [] ((%lseq i64) (%lsha bytes) (%fidx i64) (%fsha bytes) (%seq i64) (%sha bytes) (%prev bytes) (%total i64) (%idx i64)) -> (bytes)
+  (%old (prim lt 0 %lseq))
+  (%back (prim lt %seq %lseq))
+  (%same (prim and (prim eq %seq %lseq) (prim not (prim bytes_eq %sha %lsha))))
+  (%next (prim and (prim eq %seq (prim add %lseq 1)) (prim not (prim bytes_eq %prev %lsha))))
+  (%short (prim and (prim lt 0 (prim bytes_len %fsha)) (prim or (prim lt %total 1) (prim lt %idx %fidx))))
+  (results (select (prim not %old) #x"" (select %back (prim str_as_bytes "rollback") (select (prim or %same %next) (prim str_as_bytes "equivocation")
+    (select %short (prim str_as_bytes "rewritten-chunk") #x""))))))

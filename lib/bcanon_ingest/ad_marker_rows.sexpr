@@ -1,0 +1,24 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Parses a marker, at most 64 lines "<author fingerprint>[ <bundle_file_blake3>]" with a newline each, all in lowercase
+; hex: (ok, rows). A row has 65 bytes: fingerprint, 1 with a file hash or else 0, file hash or zeros.
+(program [] ((%t bytes)) -> (bool bytes)
+  (%n (prim bytes_len %t))
+  ((%p9 %i9 %ok9 %rows9)
+    (theta ((%p i64 0) (%i i64 0) (%ok bool true) (%rows bytes #x""))
+      (%more (prim lt %p %n))
+      ((%k0 %h0) (prim bytes_slice %t %p 64))
+      ((%k1 %c) (prim bytes_at %t (prim add %p 64)))
+      (%pin (prim and %k1 (prim eq %c 32)))
+      ((%k2 %h1) (prim bytes_slice %t (prim add %p 65) 64))
+      ((%k3 %e) (prim bytes_at %t (prim add %p 129)))
+      (%shape (prim and (prim and %k0 (prim lt %i 64)) (select %pin (prim and %k2 (prim and %k3 (prim eq %e 10))) (prim and %k1 (prim eq %c 10)))))
+      ((%g %row)
+        (if (prim and %more %shape)
+          (then
+            ((%u0 %fp) (call @tp_unhex_n (prim bytes_concat #x"22" %h0 #x"22") 0 32))
+            ((%u1 %fh) (if %pin (then ((%a %b) (call @tp_unhex_n (prim bytes_concat #x"22" %h1 #x"22") 0 32)) (results %a %b)) (else (results true #x"0000000000000000000000000000000000000000000000000000000000000000"))))
+            (results (prim and %u0 %u1) (prim bytes_concat %fp (select %pin #x"01" #x"00") %fh)))
+          (else (results (prim not %more) #x""))))
+      (results (prim and %g %more) (prim add %p (select %pin 130 65)) (prim add %i 1) %g (prim bytes_concat %rows %row))))
+  (results %ok9 (select %ok9 %rows9 #x"")))

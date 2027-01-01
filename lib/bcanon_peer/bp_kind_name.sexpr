@@ -1,0 +1,5 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The name of a kind byte.
+(program [] ((%b i64)) -> (bytes)
+  (results (prim str_as_bytes (select (prim eq %b 1) "record" (select (prim eq %b 2) "msg" "bundle")))))

@@ -1,0 +1,12 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Whether a fingerprint is in the list @ad_allow_load gave.
+(program [] ((%t bytes) (%fp bytes)) -> (bool)
+  (%n (select (prim eq (prim bytes_len %fp) 32) (prim bytes_len %t) 0))
+  ((%at9 %hit9)
+    (theta ((%at i64 0) (%hit bool false))
+      ((%k %x) (prim bytes_slice %t %at 32))
+      (%h (prim and (prim and %k (prim lt %at %n)) (prim bytes_eq %x %fp)))
+      (%at2 (prim add %at 32))
+      (results (prim and (prim not %h) (prim lt %at2 %n)) %at2 %h)))
+  (results %hit9))

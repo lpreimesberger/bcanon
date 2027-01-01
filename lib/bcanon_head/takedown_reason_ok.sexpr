@@ -1,0 +1,12 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The reason of a takedown receipt: 1 to 512 bytes of UTF-8 without ASCII control characters.
+(program [] ((%s bytes)) -> (bool)
+  (%n (prim bytes_len %s))
+  ((%utf %txt) (prim str_from_bytes %s))
+  ((%i9 %ok9)
+    (theta ((%i i64 0) (%ok bool (prim and %utf (prim and (prim lt 0 %n) (prim lt %n 513)))))
+      ((%k %c) (prim bytes_at %s %i))
+      (%g (prim and %ok (prim not (prim and %k (prim or (prim lt %c 32) (prim eq %c 127))))))
+      (results (prim and %g %k) (prim add %i 1) %g)))
+  (results %ok9))

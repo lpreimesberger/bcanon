@@ -1,20 +1,22 @@
 # bcanon
 
-A read-only Canon relay in pure Binaric, speaking `binaric-canon-relay/1`. Phase 1 of the federated Canon
-(Refs #67). Two native programs:
+A federated Canon relay in pure Binaric, speaking `binaric-canon-relay/1`. Phases 1 and 2 of the federated Canon
+(Refs #67). Four native programs work on one data directory:
 
-- **`bcanon_ingest`**: offline admin tool. Checks a package record, message or bundle, appends it to a hash-chained
-  log and signs a new head with the relay's ML-DSA-87 key.
-- **`bcanon_serve`**: HTTP/1.1 server for the resulting directory. It has no key, no crypto and opens files read-only.
+- **`bcanon_serve`**: read-only HTTP/1.1 server. It has no key, no crypto and opens files read-only.
+- **`bcanon_relay`**: the same, and takes submissions from the authors on an allowlist. Holds the relay key.
+- **`bcanon_peer`**: pulls new items from other relays over HTTPS, under this relay's own allowlist. Holds the key.
+- **`bcanon_ingest`**: offline admin tool. Adds a record, message or bundle, or takes one down. Holds the key.
 
 ## Build and test
 
-Needs `binaric` v0.30 (`0.1+55`) or later, for `blake3`, `fs_lock`, `fs_sync_dir` and `conn_shutdown`.
+Needs `binaric` v0.31 (`0.1+56`) or later, for `compile --strip` and `project test --fuel`.
 
 ```sh
-./build.sh                     # dist/bcanon_ingest, dist/bcanon_serve (and .stripped copies)
-./tests/offline.sh             # unit tests, golden head vectors, verifier tests
-./tests/integration_relay.sh   # real fixtures, ingest, tampering, crash recovery, live HTTP
+./build.sh                     # the four programs, stripped, in dist/
+./tests/offline.sh             # unit tests, golden vectors, verifier tests
+./tests/integration_relay.sh   # ingest and serve: real fixtures, tampering, crash recovery
+./tests/integration_phase2.sh  # submissions, takedowns, peering; about a minute
 ```
 
 `tests/verifier` is a separate Rust program written from the wire format. It shares no code with Binaric and uses
@@ -24,47 +26,121 @@ another ML-DSA implementation (`ml-dsa`; the compiler uses `fips204`).
 
 ```sh
 binaric key create --slot relay --alg ml_dsa_87 --backend file://$PWD/relay.hex
-ingest() { dist/bcanon_ingest --fs-root data --key-slot relay=file://$PWD/relay.hex --binaric-end "$@"; }
+K="--key-slot relay=file://$PWD/relay.hex"
 mkdir -p data/in
-ingest --init-empty
-ingest --kind record --file in/foo.pkg.json       # paths are relative to, and must be inside, the data directory
-ingest --kind msg    --file in/retract.bmsg.json
-ingest --kind bundle --file in/foo.bnr            # --max-bundle-bytes <n> raises the 4 MiB limit
-dist/bcanon_serve --fs-root data --binaric-end 127.0.0.1 8080 0    # last number: stop after n connections, 0 = never
+dist/bcanon_ingest --fs-root data $K --binaric-end --init-empty
+echo '{"format":"binaric-canon-allowlist/1","allowed_fps":["<sha256 of an author key>"]}' > data/allow.json
+dist/bcanon_relay --fs-root data $K --binaric-end --listen 127.0.0.1:8080 --allowlist allow.json
 ```
 
-Give `data/relay.bpub.json` to clients for `--trust`. Keep `--binaric-end` before the program's own arguments. Put a
-TLS proxy in front for public use.
+Give `data/relay.bpub.json` to clients for `--trust`. Keep `--binaric-end` before the program's own arguments. Paths
+in those arguments are relative to, and must be inside, the data directory.
 
-Ingests may overlap: each holds a lock on `ingest.lock` in the data directory, and the next one waits, without a time
-limit. Two at once could otherwise sign two different heads with the same `seq`, which clients treat as equivocation.
-The lock only works between processes that share a file system with working `flock`. **Back up `v1/log/`**: if `head.json` is lost, ingest refuses to start over at
-`seq` 1 for the same reason, as long as `relay.bpub.json` or the chunks are still there.
+`bcanon_relay` speaks plain HTTP: bind it to loopback, behind Caddy or nginx on port 443. The proxy can also send
+`GET` and `HEAD` to a keyless `bcanon_serve` and only `POST /v1/submit/*` to the relay:
+
+```sh
+dist/bcanon_serve --fs-root data --binaric-end 127.0.0.1 8081 0    # last number: stop after n connections, 0 = never
+```
+
+Options of the relay: `--max-bundle-bytes` (4194304, at most 62914560), `--rate-limit-per-min` (60) and
+`--allow-ed25519`. Relay, ingest and peer take `--allow-legacy-bundles`, see "What is accepted".
+
+Offline, and to take something down:
+
+```sh
+dist/bcanon_ingest --fs-root data $K --binaric-end --kind record --file in/foo.pkg.json    # or msg, bundle
+dist/bcanon_ingest --fs-root data $K --binaric-end --takedown --kind msg --id <64 hex> --reason "spam"
+```
+
+Pull from peers, once or every n seconds:
+
+```sh
+cat > data/peers.json <<'J'
+{"format":"binaric-canon-peers/1","max_new_entries_per_sync":500,
+ "peers":[{"url":"https://peer.example","pubkey_hex":"<5184 hex digits>"}]}
+J
+dist/bcanon_peer --fs-root data $K --binaric-end --peers peers.json --allowlist allow.json --once   # or --interval-secs 300
+```
+
+`--tls-ca <pem>`, before `--binaric-end`, trusts a private CA. `--once` exits 0 when every peer synced, 1 when one
+failed or is in cooldown, 2 for a bad configuration.
+
+**Back up `v1/log/`**: if `head.json` is lost, nothing starts over at `seq` 1, as clients would see that as
+equivocation.
+
+## Upgrading from phase 1
+
+- Ingest now locks `v1/.lock`, not `ingest.lock`. Do not run an old `bcanon_ingest` next to any of the new programs.
+- A bundle is admitted once a record that names it is. That leaves a line in the marker `v1/expected-bundle/<bundle_id>`:
+  the author's fingerprint and the record's `bundle_file_blake3`. Records from phase 1 have no marker: ingest them
+  again, which adds nothing to the log but writes it.
+- **The CLI writes `bundle_file_blake3` into records only from v0.33 on.** Bundles of older records are refused, unless
+  relay, ingest or peer is started with `--allow-legacy-bundles`. CLIs before v0.33 take the signature of a record with
+  the field for invalid.
 
 ## Behaviour worth knowing
 
-- Ingest checks the head signature and the whole chunk chain before its first write. An item already in the log is a
-  success that changes nothing. Any error exits 1 with a message on stderr.
-- Files are replaced by rename, and the file and its directory are synced before the next step. The chunk is written before the head, so a crash in between leaves an entry no head
-  covers. The server never sends such an entry, and the next ingest drops it.
-- Only ML-DSA-87 signers are accepted. Messages are `note`, `review`, `retract`, `vouch`, `mute_list` (64 KiB) and
-  `advisory` (1 MiB); records are at most 256 KiB. The limits apply to the file as given.
-- Not accepted, as the specification does not list them: the `advisory_response` and `runtime_advisory` kinds.
-- Records are checked field by field, except that the SPDX expression is not parsed. Escaped surrogate pairs
-  (`\ud83d\ude00`) are refused; the same character as plain UTF-8, as the CLI writes it, is fine.
-- For bundles, the layout, every object hash and the `bundle_id` are checked, but not signatures. The `bundle_id`
-  covers only the roots, so two valid files (signed and unsigned, say) can share one. The first is kept and the second
-  refused, so run `binaric bundle verify` with the author's key before ingesting.
-- A record's `mirrors` are not covered by its signature. They are stored as given, so check them too.
-- Ingesting an item again also repairs its stored file if that is missing or damaged.
-- The server answers one request per connection, runs at most 256 at once and gives each answer 30 s plus its size at
-  64 KiB/s. One client can still hold many connections, so limit connections per address in the proxy.
-- A client that reads the head just before an ingest and the tail chunk just after sees a hash mismatch, and has to
-  fetch the head again.
+Writing:
+
+- Ingest, relay and peer take turns by a lock on `v1/.lock`, so they can run at the same time on one machine. It needs a
+  file system with working `flock`.
+- Each write first checks the head signature and the chunk chain. Files are replaced by rename and synced. The chunk
+  comes before the head, so a crash in between leaves an entry that no head covers; it is never served, and the next
+  write drops it. Killing any of the programs is safe.
+- An item already in the log is a success that changes nothing, but its file is written again if missing or damaged.
+
+What is accepted:
+
+- ML-DSA-87 signers only, unless `--allow-ed25519`. Messages are `note`, `review`, `retract`, `vouch`, `mute_list`
+  (64 KiB), `advisory` and `runtime_advisory` (1 MiB); records are at most 256 KiB. `advisory_response` and sealed
+  messages are refused.
+- **The `bundle_id` is `BLAKE3("binaric-bundle-v1" || ROOTS section)`**, as records carry it, and not the hash of the
+  file. It covers only the roots, and so does the signature in a bundle, so the rest could be changed by anybody. Hence
+  a bundle needs a valid signature by the author of an admitted record that names it, no invalid one and at most 16,
+  and the file must have the BLAKE3 hash in that record (`bundle_file_blake3`).
+- With `--allow-legacy-bundles` a record without that hash will do, and for ingest also no record at all. An altered
+  copy can then take the place of the author's file, so submit to the relay before you publish elsewhere.
+- Ed25519 counts for records, messages and bundles only with `--allow-ed25519`.
+- Several authors may have a record for one bundle, each with a line in the marker (at most 64; later records are still
+  logged, but do not let their file in). But there is one file per `bundle_id`, the first one admitted: clients that
+  check `bundle_file_blake3` will refuse it for the record of any other author.
+- No record replaces a damaged marker, as other authors' lines may be in it. Restore it, or remove it and ingest the
+  records of that bundle again.
+- A record's `mirrors` are not covered by its signature. They are stored as given.
+- The SPDX expression of a record is not parsed. Escaped surrogate pairs (`\ud83d\ude00`) are refused; the same
+  character as plain UTF-8 is fine.
+
+Submissions:
+
+- The checks run cheapest first, with the signature last. So a badly signed copy of an item in the log is a `200`
+  duplicate, and one of an item taken down is a `410`.
+- The allowlist is read for each submission, so an edit counts at once. If it cannot be read, the answer is 500.
+- The rate limit has fixed windows of 60 s. It counts requests by address, once their head is in order, and validly
+  signed records and messages by author. For a proxy on the same host the address is the last `X-Forwarded-For` entry,
+  so the proxy must set or append that header. After 4096 clients in one window, new ones get 429. IPv6 addresses
+  are not grouped by network.
+- At most 256 connections are served at once, each with its body in memory, and a stalled one is dropped after 10 s.
+  Limit connections per address in the proxy.
+
+Takedowns:
+
+- The object is deleted, and its receipt is served with `410` by both servers. The log is not touched. A receipt is
+  final: caches may keep it for ever, and a second takedown does not change it.
+- They are local. A peer's `410` never deletes anything here.
+
+Peering:
+
+- A rollback, two heads for one `seq`, a rewritten chunk or a forged receipt stops that peer for 24 h, with
+  `HARD BREAKER` in the output. After three errors in a row of another kind it waits 60 s, then twice as long each
+  time, up to an hour. The state is in `v1/peer-state/`.
+- An item that the peer lists but does not serve, or serves damaged, is tried again at each sync, for at most 256 items.
+- The time to read an answer grows with the square of its size, so do not raise `--max-bundle-bytes` far.
 
 ## Layout
 
-`lib/bcanon_head` head and chunk formats, `lib/bcanon_ingest`, `lib/bcanon_serve`, `bin` entry points.
+`lib/bcanon_head` head, chunk and receipt formats, `lib/bcanon_ingest` storing and log, `lib/bcanon_admit` rules for
+submitted and pulled items, `lib/bcanon_serve`, `lib/bcanon_relay`, `lib/bcanon_peer`, `bin` entry points.
 `lib/vendor_*` are unchanged MIT-licensed copies: JSON walking cells from binaric-topos, the JSON validator
 from binaric-json.
 

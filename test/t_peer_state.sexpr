@@ -1,0 +1,8 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Reads a state file and writes it again; "refused" when it is not valid.
+(program [] ((%doc str)) -> (str)
+  ((%ok %a %b %c %d %e %f %g %h %i) (call @bp_state_parse (prim str_as_bytes %doc)))
+  (%j (call @bp_state_json %a %b %c %d %e %f %g %h %i))
+  ((%k %s) (prim str_from_bytes %j))
+  (results (select %ok %s "refused")))

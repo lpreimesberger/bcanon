@@ -1,0 +1,23 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Header %name (lowercase) of request head %h: (how many there are, the last one's value without spaces around it).
+(program [] ((%h bytes) (%name bytes)) -> (i64 bytes)
+  (%nl (prim bytes_len %name))
+  ((%k0 %e0) (prim bytes_find %h 0 #x"0d0a"))
+  ((%at9 %n9 %v9)
+    (theta ((%at i64 (prim add %e0 2)) (%n i64 0) (%v bytes #x""))
+      ((%k1 %e) (prim bytes_find %h %at #x"0d0a"))
+      (%len (select %k1 (prim sub %e %at) 0))
+      ((%s1 %line) (prim bytes_slice %h %at %len))
+      ((%k2 %col) (prim bytes_find %line 0 #x"3a"))
+      ((%hit %val)
+        (if (prim and %k2 (prim eq %col %nl))
+          (then
+            ((%s2 %got) (prim bytes_slice %line 0 %nl))
+            (%low (call @bs_lower %got))
+            ((%s3 %raw) (prim bytes_slice %line (prim add %nl 1) (prim sub (prim sub %len %nl) 1)))
+            (%t (call @br_trim %raw))
+            (results (prim bytes_eq %low %name) %t))
+          (else (results false #x""))))
+      (results (prim and %k0 (prim lt 0 %len)) (prim add %e 2) (prim add %n (select %hit 1 0)) (select %hit %val %v))))
+  (results %n9 %v9))

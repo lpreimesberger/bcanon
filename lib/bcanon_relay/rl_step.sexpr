@@ -1,0 +1,28 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; One step of the rate limiter, over a fixed window of 60 s: (table, window start, allowed, seconds to wait).
+; The table has 20 bytes for each key seen in this window: 16 of its hash and a u32 count. With %charge the request is
+; counted, otherwise only looked up. A table of 4096 keys is full, and a new key is then refused until the next window.
+(program [] ((%tab bytes) (%start i64) (%now i64) (%who bytes) (%charge bool) (%limit i64)) -> (bytes i64 bool i64)
+  (%age (prim sub %now %start))
+  (%fresh (prim or (prim eq %start 0) (prim or (prim lt %age 0) (prim not (prim lt %age 60000000000)))))
+  (%t (select %fresh #x"" %tab))
+  (%s (select %fresh %now %start))
+  (%h (bedrock blake3 %who))
+  ((%kh %key) (prim bytes_slice %h 0 16))
+  ((%hit %at) (prim bytes_find %t 0 %key))
+  ((%kc %c0) (prim bytes_u32_le %t (prim add %at 16)))
+  (%c (select %hit %c0 0))
+  (%n (prim bytes_len %t))
+  (%ok (prim and (prim lt %c %limit) (prim or %hit (prim lt %n 81920))))
+  (%t2
+    (if (prim and %ok %charge)
+      (then
+        (%row (prim bytes_concat %key (prim bytes_of_u32_le (prim add %c 1))))
+        (%p (select %hit %at %n))
+        ((%k1 %a) (prim bytes_slice %t 0 %p))
+        ((%k2 %z) (prim bytes_slice %t (prim add %at 20) (prim sub (prim sub %n %at) 20)))
+        (results (prim bytes_concat %a %row (select %hit %z #x""))))
+      (else (results %t))))
+  ((%kd %w) (prim div_s (prim add (prim sub 60000000000 (prim sub %now %s)) 999999999) 1000000000))
+  (results %t2 %s %ok (select %ok 0 (select (prim lt %w 1) 1 %w))))

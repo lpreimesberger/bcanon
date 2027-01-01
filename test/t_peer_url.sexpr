@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; How a peer URL is split, or "refused".
+(program [] ((%u str)) -> (str)
+  ((%ok %tls %h %port %a %p) (call @bp_url (prim str_as_bytes %u)))
+  ((%k %s) (prim str_from_bytes (prim bytes_concat %h #x"20" (prim str_as_bytes (prim i64_to_str %port)) #x"20" %a #x"20" %p)))
+  (results (select %ok (prim str_concat (select %tls "https " "http ") %s) "refused")))

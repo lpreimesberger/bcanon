@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Words for a failed or unexpected answer of @bp_get.
+(program [] ((%r i64) (%errno i64) (%st i64)) -> (str)
+  (results (select (prim eq %r 1) (prim str_concat "no answer, errno " (prim i64_to_str %errno)) (select (prim eq %r 2) "malformed response"
+    (select (prim eq %r 3) "response is too large" (prim str_concat "status " (prim i64_to_str %st)))))))

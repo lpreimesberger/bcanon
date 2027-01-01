@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The path of the takedown receipt of the object at %p, v1/<kind>/<id>.
+(program [] ((%p bytes)) -> (bytes)
+  ((%k %rest) (prim bytes_slice %p 3 (prim sub (prim bytes_len %p) 3)))
+  (results (prim bytes_concat (prim str_as_bytes "v1/takedown/") %rest (prim str_as_bytes ".json"))))

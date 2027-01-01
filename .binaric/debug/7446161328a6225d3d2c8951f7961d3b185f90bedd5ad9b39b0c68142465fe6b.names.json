@@ -1,0 +1,8 @@
+{
+  "region_args": {
+    "0:0": "%bid"
+  },
+  "node_outputs": {
+    "2:0": "%h"
+  }
+}

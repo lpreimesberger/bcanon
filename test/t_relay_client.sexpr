@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The address a request counts against, from the peer's address and its X-Forwarded-For headers.
+(program [] ((%ip str) (%headers str)) -> (str)
+  (%r (call @br_client (prim str_as_bytes (prim str_concat "POST / HTTP/1.1\r\n" %headers "\r\n")) (prim str_as_bytes %ip)))
+  ((%k %s) (prim str_from_bytes %r))
+  (results %s))

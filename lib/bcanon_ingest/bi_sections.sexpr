@@ -1,0 +1,46 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Checks the header and section table of a .bnr file as the compiler does: (ok, sections). The sections may be listed in
+; any order, but must cover the rest of the file without a gap or overlap; no kind may come twice, all four critical
+; ones must be there and no unknown critical one. Sections is ten (offset u32, length u32) slots: ROOTS INDEX OBJECTS
+; IMPORTS NAMES SIGNATURES BUILDS META PROVENANCE DEBUG_NAMES. An absent one is (0, 0).
+(program [] ((%f bytes)) -> (bool bytes)
+  (%len (prim bytes_len %f))
+  ((%kh %head) (prim bytes_slice %f 0 14))
+  (%n (call @tp_u16 %f 14))
+  (%start (prim add 16 (prim mul %n 18)))
+  ; Magic, bundle version 1, hash version 3.
+  (%go (prim and (prim and %kh (prim bytes_eq %head #x"42494e4152494300010003000000")) (prim and (prim and (prim lt 3 %n) (prim lt %n 65)) (prim not (prim lt %len %start)))))
+  ((%ok9 %tab9)
+    (if %go
+      (then
+        ; Eleven slots: the last one swallows sections nothing here looks at.
+        ((%bk %t0) (prim buf_new 88 0))
+        ((%i9 %pos9 %used9 %seen9 %good9 %t9)
+          (theta ((%i i64 0) (%pos i64 %start) (%used i64 0) (%seen i64 0) (%good bool %bk) (%t buf %t0))
+            (%ki (call @tp_u16 %f (prim add 16 (prim mul %i 18))))
+            ; The next section is the shortest unused one that starts here. The same pass finds another row with the kind of row i.
+            ((%j9 %best %bl %bk2 %dup)
+              (theta ((%j i64 0) (%b i64 -1) (%l0 i64 0) (%k0 i64 0) (%d bool false))
+                (%row (prim add 16 (prim mul %j 18)))
+                (%k (call @tp_u16 %f %row))
+                (%o (call @tp_u64 %f (prim add %row 2)))
+                (%l (call @tp_u64 %f (prim add %row 10)))
+                (%free (prim eq (prim bitand (prim shr_u %used %j) 1) 0))
+                (%hit (prim and (prim and %free (prim eq %o %pos)) (prim and (prim not (prim lt %l 0)) (prim or (prim lt %b 0) (prim lt %l %l0)))))
+                (%j2 (prim add %j 1))
+                (results (prim lt %j2 %n) %j2 (select %hit %j %b) (select %hit %l %l0) (select %hit %k %k0) (prim or %d (prim and (prim eq %k %ki) (prim not (prim eq %j %i)))))))
+            (%core (prim and (prim lt 0 %bk2) (prim lt %bk2 5)))
+            (%side (prim and (prim lt 32768 %bk2) (prim lt %bk2 32775)))
+            (%slot (select %core (prim sub %bk2 1) (select %side (prim sub %bk2 32765) 10)))
+            (%known (prim or %core (prim lt 32767 %bk2)))
+            (%g (prim and (prim and %good (prim not %dup)) (prim and (prim and (prim not (prim lt %best 0)) %known) (prim not (prim lt (prim sub %len %pos) %bl)))))
+            (%ow (call @tp_w32 %pos)) (%lw (call @tp_w32 %bl))
+            ((%t2 %wk) (prim buf_write %t (prim mul %slot 8) (prim bytes_concat %ow %lw)))
+            (%i2 (prim add %i 1))
+            (results (prim and %g (prim lt %i2 %n)) %i2 (prim add %pos %bl) (prim bitor %used (prim shl 1 %best)) (prim bitor %seen (prim shl 1 %slot)) %g %t2)))
+        (%all (prim buf_freeze %t9))
+        ((%ks %tab) (prim bytes_slice %all 0 80))
+        (results (prim and %good9 (prim and (prim eq %pos9 %len) (prim eq (prim bitand %seen9 15) 15))) %tab))
+      (else (results false #x""))))
+  (results %ok9 (select %ok9 %tab9 #x"")))

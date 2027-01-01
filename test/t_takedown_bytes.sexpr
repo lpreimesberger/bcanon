@@ -1,0 +1,9 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The bytes a takedown receipt of the pattern key signs, and their SHA-256. Empty when the values are not allowed.
+(program [crypto] ((%kind i64) (%id bytes) (%at i64) (%reason bytes)) -> (bytes)
+  (%pk (call @t_pattern_key))
+  (%fp (bedrock sha256 %pk))
+  ((%ok %b) (call @canonical_takedown_bytes %fp %kind %id %at %reason))
+  (%h (bedrock sha256 %b))
+  (results (select %ok (prim bytes_concat %b %h) #x"")))

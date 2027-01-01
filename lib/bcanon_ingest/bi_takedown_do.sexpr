@@ -1,0 +1,41 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The work of @bi_takedown once the lock is held.
+(program [fs clock crypto] ((%fs (cap fs_root)) (%clk (cap clock)) (%key (cap key:ml_dsa_87)) (%pk bytes) (%kind bytes) (%id bytes) (%reason bytes))
+    -> ((cap fs_root) (cap clock) (cap key:ml_dsa_87) str str)
+  (%hex (call @tp_hex %id))
+  (%needle (prim bytes_concat (prim str_as_bytes "\"kind\":\"") %kind (prim str_as_bytes "\",\"id\":\"") %hex #x"22"))
+  ((%fs1 %err %found %seq %total %headsha %chunksha %tail) (call @bi_state %fs %pk %needle))
+  (%gone (call @ad_gone_path %kind %id))
+  (%path (call @ad_obj_path %kind %id))
+  ((%fs2 %had) (call @ad_exists %fs1 %gone))
+  (%rok (call @takedown_reason_ok %reason))
+  (%err1 (select (prim not (prim str_eq %err "")) %err
+    (select (prim not %found) "this id is not in the log"
+    (select %rok "" "--reason must be 1 to 512 bytes of UTF-8 without control characters"))))
+  (%go (prim str_eq %err1 ""))
+  ((%fs5 %clk5 %key5 %err5)
+    (if (prim and %go (prim not %had))
+      (then
+        ((%clk1 %ms) (bedrock clock_now_ms %clk))
+        ((%kt %ts) (prim div_s %ms 1000))
+        ((%key1 %ok %doc) (call @takedown_sign %key %pk %kind %id %ts %reason))
+        ((%fs4 %e4)
+          (if %ok
+            (then
+              ((%fs3 %mk) (call @bi_mkdirs %fs2))
+              ((%a %e) (call @bi_put %fs3 (prim bytes_concat (prim str_as_bytes "v1/takedown/") %kind) %gone %doc))
+              (results %a (select (prim eq %e 0) "" (prim str_concat "cannot write the takedown receipt: errno " (prim i64_to_str %e)))))
+            (else (results %fs2 "cannot sign the takedown receipt"))))
+        (results %fs4 %clk1 %key1 %e4))
+      (else (results %fs2 %clk %key %err1))))
+  ((%fs9 %err9)
+    (if (prim str_eq %err5 "")
+      (then
+        ((%fs6 %rk %re) (bedrock fs_remove %fs5 %path))
+        ((%fs7 %sk %se) (bedrock fs_sync_dir %fs6 (prim bytes_concat (prim str_as_bytes "v1/") %kind)))
+        (%okr (prim or %rk (prim eq %re 2)))
+        (results %fs7 (select (prim and %okr %sk) "" "the receipt is stored, but the object cannot be deleted; run this again")))
+      (else (results %fs5 %err5))))
+  ((%sk %text) (prim str_from_bytes (prim bytes_concat %kind #x"20" %hex)))
+  (results %fs9 %clk5 %key5 %err9 (prim str_concat (select %had "already taken down " "taken down ") %text "\n")))

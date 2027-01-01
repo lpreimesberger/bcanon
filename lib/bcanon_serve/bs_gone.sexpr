@@ -1,0 +1,9 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The whole 410 response with the receipt %doc as it is stored: (ok, response). Not ok when it does not look like one.
+(program [] ((%doc bytes) (%head_only bool)) -> (bool bytes)
+  ((%k %sha) (call @bs_js_hex64 %doc (prim str_as_bytes "receipt_sha256")))
+  ((%ks %tag) (prim str_from_bytes %sha))
+  (%h (prim str_as_bytes (prim str_concat "HTTP/1.1 410 Gone\r\nContent-Type: application/json\r\nContent-Length: " (prim i64_to_str (prim bytes_len %doc))
+    "\r\nETag: \"" %tag "\"\r\nCache-Control: public, max-age=31536000, immutable\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n")))
+  (results %k (if %head_only (then (results %h)) (else (results (prim bytes_concat %h %doc))))))

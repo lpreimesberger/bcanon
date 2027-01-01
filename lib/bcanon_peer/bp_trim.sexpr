@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; A header value without the spaces and tabs around it.
+(program [] ((%v bytes)) -> (bytes)
+  (%n (prim bytes_len %v))
+  ((%a %z)
+    (theta ((%a0 i64 0) (%z0 i64 %n))
+      ((%ka %c) (prim bytes_at %v %a0)) ((%kz %d) (prim bytes_at %v (prim sub %z0 1)))
+      (%in (prim lt %a0 %z0))
+      (%l (prim and %in (prim or (prim eq %c 32) (prim eq %c 9))))
+      (%r (prim and (prim and %in (prim not %l)) (prim or (prim eq %d 32) (prim eq %d 9))))
+      (results (prim or %l %r) (select %l (prim add %a0 1) %a0) (select %r (prim sub %z0 1) %z0))))
+  ((%k %t) (prim bytes_slice %v %a (prim sub %z %a)))
+  (results %t))

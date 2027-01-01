@@ -1,0 +1,20 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Joins a chunked body that starts at %at: (0 not complete yet, 1 complete, 2 malformed, 3 longer than %max; body).
+(program [] ((%b bytes) (%at i64) (%max i64)) -> (i64 bytes)
+  ((%p9 %st9 %o9)
+    (theta ((%p i64 %at) (%st i64 0) (%o bytes #x""))
+      ((%k %e) (prim bytes_find %b %p #x"0d0a"))
+      ((%kl %line) (prim bytes_slice %b %p (select %k (prim sub %e %p) 0)))
+      (%n (select %k (call @bp_hex_size %line) 0))
+      (%d (prim add %e 2))
+      ((%kd %data) (prim bytes_slice %b %d %n))
+      ((%kz %crlf) (prim bytes_slice %b (prim add %d %n) 2))
+      (%nl (prim bytes_eq %crlf #x"0d0a"))
+      (%over (prim lt %max (prim add (prim bytes_len %o) %n)))
+      ; The last chunk: only an empty trailer is accepted.
+      (%st2 (select (prim not %k) 0 (select (prim lt %n 0) 2 (select %over 3 (select (prim not (prim and %kd %kz)) 0 (select (prim not %nl) 2 (select (prim eq %n 0) 1 -1)))))))
+      (%go (prim eq %st2 -1))
+      (%o2 (if %go (then (results (prim bytes_concat %o %data))) (else (results %o))))
+      (results %go (prim add (prim add %d %n) 2) %st2 %o2)))
+  (results %st9 (select (prim eq %st9 1) %o9 #x"")))

@@ -1,0 +1,15 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The address that the rate limit counts. Behind a proxy on this host (a loopback peer) it is the last X-Forwarded-For entry, the one
+; that proxy added; whatever a client put there comes before it. Anyone else's header is ignored.
+(program [] ((%h bytes) (%ip bytes)) -> (bytes)
+  ((%kp %pre) (prim bytes_slice %ip 0 4))
+  (%loop (prim or (prim and %kp (prim bytes_eq %pre (prim str_as_bytes "127."))) (prim bytes_eq %ip (prim str_as_bytes "::1"))))
+  ((%n %v) (call @br_header %h (prim str_as_bytes "x-forwarded-for")))
+  ((%at9)
+    (theta ((%at i64 0))
+      ((%k %c) (prim bytes_find %v %at #x"2c"))
+      (results %k (select %k (prim add %c 1) %at))))
+  ((%ks %last) (prim bytes_slice %v %at9 (prim sub (prim bytes_len %v) %at9)))
+  (%e (call @br_trim %last))
+  (results (select (prim and %loop (prim lt 0 (prim bytes_len %e))) %e %ip)))

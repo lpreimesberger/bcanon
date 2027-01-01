@@ -1,0 +1,15 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Commits a checked object under the lock: (fs, clock, key, status, error, log_seq, head seq, head_sha256, receipt).
+; 201 added, 200 already in the log, 410 taken down here (with the receipt), 500 error. %bid is a record's marker (see @bi_commit).
+(program [fs clock crypto] ((%fs (cap fs_root)) (%clk (cap clock)) (%key (cap key:ml_dsa_87)) (%pk bytes) (%kind bytes) (%id bytes) (%data bytes) (%bid bytes))
+    -> ((cap fs_root) (cap clock) (cap key:ml_dsa_87) i64 str i64 i64 bytes bytes)
+  ((%fs1 %clk1 %key1 %st %err %say %ls %hs %sha) (call @bi_locked %fs %clk %key %pk %kind %id %data %bid))
+  ((%fs9 %rc)
+    (if (prim eq %st 410)
+      (then
+        (%p (call @ad_gone_path %kind %id))
+        ((%a %e %d) (call @bi_read %fs1 %p 65536))
+        (results %a %d))
+      (else (results %fs1 #x""))))
+  (results %fs9 %clk1 %key1 %st %err %ls %hs %sha %rc))

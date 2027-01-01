@@ -1,0 +1,19 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The JSON array of "<kind>:<hex>" at %p as 33-byte rows: (ok, rows). At most 256.
+(program [] ((%j bytes) (%p i64)) -> (bool bytes)
+  ((%ok0 %l) (call @tp_js_strs %j %p))
+  (%n (call @tp_u32 %l 0))
+  ((%i9 %at9 %ok9 %o9)
+    (theta ((%i i64 0) (%at i64 4) (%ok bool (prim and %ok0 (prim lt %n 257))) (%o bytes #x""))
+      (%in (prim and %ok (prim lt %i %n)))
+      ((%ok2 %o2 %at2)
+        (if %in
+          (then
+            (%len (call @tp_u32 %l %at))
+            ((%k %s) (prim bytes_slice %l (prim add %at 4) %len))
+            ((%g %row) (call @bp_key %s))
+            (results (prim and %k %g) (prim bytes_concat %o %row) (prim add (prim add %at 4) %len)))
+          (else (results %ok %o %at))))
+      (results (prim and %in %ok2) (prim add %i 1) %at2 %ok2 %o2)))
+  (results %ok9 (select %ok9 %o9 #x"")))

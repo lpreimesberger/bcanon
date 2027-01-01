@@ -1,0 +1,17 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; @bp_pull, and for a record that was added also its bundle, which may stand before it in the log:
+; (net, fs, clock, key, log, 0 done | 1 soft error | 2 forged takedown, rows of items not served).
+(program [net fs clock crypto io] ((%net (cap net)) (%fs (cap fs_root)) (%clk (cap clock)) (%key (cap key:ml_dsa_87)) (%out (cap stdout)) (%pk bytes) (%url bytes) (%tls bool) (%host bytes) (%port i64) (%auth bytes) (%base bytes)
+      (%peer bytes) (%table bytes) (%ed bool) (%legacy bool) (%maxb i64) (%kb i64) (%id bytes))
+    -> ((cap net) (cap fs_root) (cap clock) (cap key:ml_dsa_87) (cap stdout) i64 bytes)
+  ((%n1 %f1 %c1 %k1 %r1 %w1 %bid) (call @bp_pull %net %fs %clk %key %pk %tls %host %port %auth %base %peer %table %ed %legacy %maxb %kb %id))
+  (%o1 (if (prim str_eq %w1 "") (then (results %out)) (else (%o (call @bp_say %out %url %w1)) (results %o))))
+  ((%n2 %f2 %c2 %k2 %r2 %w2)
+    (if (prim eq (prim bytes_len %bid) 32)
+      (then ((%a %b %c %d %r %w %x) (call @bp_pull %n1 %f1 %c1 %k1 %pk %tls %host %port %auth %base %peer %table %ed %legacy %maxb 3 %bid)) (results %a %b %c %d %r %w))
+      (else (results %n1 %f1 %c1 %k1 0 ""))))
+  ; The bundle may simply come later in the log, so a 404 is no news. After any other failure it is tried again, as the record will not be.
+  (%o2 (if (prim or (prim str_eq %w2 "") (prim eq %r2 3)) (then (results %o1)) (else (%o (call @bp_say %o1 %url %w2)) (results %o))))
+  (%rows (select (prim eq %r1 3) (prim bytes_concat (prim bytes_of_u8 %kb) %id) (select (prim eq %r2 1) (prim bytes_concat #x"03" %bid) #x"")))
+  (results %n2 %f2 %c2 %k2 %o2 (select (prim eq %r2 2) 2 (select (prim eq %r1 3) 0 %r1)) %rows))

@@ -1,0 +1,36 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; bcanon_peer: pulls new items from other Canon relays (binaric-canon-relay/1) into this one.
+;   bcanon_peer --fs-root <data_dir> --key-slot relay=<uri> [--tls-ca <pem>] --binaric-end
+;     --peers <path> --allowlist <path> (--once | --interval-secs <n>) [--max-bundle-bytes <n>] [--allow-ed25519] [--allow-legacy-bundles]
+; Both paths are in the data directory. Exit status of --once: 0 when every peer synced, 1 when one failed or was skipped. 2 for bad arguments or
+; configuration, in both modes.
+(program [net fs clock crypto io] ((%net (cap net)) (%fs (cap fs_root)) (%clk (cap clock)) (%mono (cap mono)) (%ks (cap keystore)) (%args (cap args)) (%out (cap stdout)) (%exit (cap exit)))
+    -> ((cap net) (cap fs_root) (cap clock) (cap mono) (cap keystore) (cap args) (cap stdout) (cap exit))
+  ((%ar1 %aok %peers %allow %secs %maxb %ed %legacy) (call @bp_args %args))
+  ((%n9 %f9 %c9 %m9 %ks9 %o9 %r9)
+    (if %aok
+      (then
+        ((%ks1 %op) (bedrock key_open_ml_dsa_87 %ks "relay"))
+        ((%n8 %f8 %c8 %m8 %o8 %r8)
+          (match %op
+            (arm 0 (%key %pk)
+              ((%n7 %f7 %c7 %m7 %k7 %o7 %i7 %r7)
+                (theta ((%n (cap net) %net) (%f (cap fs_root) %fs) (%c (cap clock) %clk) (%m (cap mono) %mono) (%k (cap key:ml_dsa_87) %key) (%o (cap stdout) %out) (%first bool true) (%r i64 0))
+                  ((%n1 %f1 %c1 %k1 %o1 %r1) (call @bp_cycle %n %f %c %k %o %pk %peers %allow %ed %legacy %maxb))
+                  (%go (prim and (prim lt 0 %secs) (prim not (prim and %first (prim eq %r1 2)))))
+                  ((%r2 %m0) (seq %r1 %m))
+                  (%m1 (if %go (then (%x (bedrock sleep_ms %m0 (prim mul %secs 1000))) (results %x)) (else (results %m0))))
+                  ((%m2 %n2 %f2 %c2 %k2 %o2) (seq %m1 %n1 %f1 %c1 %k1 %o1))
+                  (results %go %n2 %f2 %c2 %m2 %k2 %o2 false %r2)))
+              ((%rk %re) (bedrock key_release_ml_dsa_87/2 %k7))
+              (results %n7 %f7 %c7 %m7 %o7 %r7))
+            (arm 1 (%e)
+              ((%o %k %x) (bedrock stream_write %out (prim str_as_bytes (prim str_concat "bcanon_peer: cannot open key slot relay: errno " (prim i64_to_str %e) "\n"))))
+              (results %net %fs %clk %mono %o 2))))
+        (results %n8 %f8 %c8 %m8 %ks1 %o8 %r8))
+      (else
+        ((%o %k %x) (bedrock stream_write %out (prim str_as_bytes "usage: bcanon_peer --fs-root <data_dir> --key-slot relay=<uri> [--tls-ca <pem>] --binaric-end --peers <path in data_dir> --allowlist <path in data_dir> (--once | --interval-secs <n>) [--max-bundle-bytes <n>] [--allow-ed25519] [--allow-legacy-bundles]\n")))
+        (results %net %fs %clk %mono %ks %o 2))))
+  ((%x9 %xk %xe) (bedrock exit_set %exit %r9))
+  (results %n9 %f9 %c9 %m9 %ks9 %ar1 %o9 %x9))

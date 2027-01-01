@@ -1,0 +1,16 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; A run of syncs, one letter each (g good, s soft, h hard), 1000 s apart from 1000000: "errors:cooldown left" after each.
+; A sync that falls in a cooldown does not take place and gives "-".
+(program [] ((%seq str)) -> (str)
+  ((%i9 %e9 %c9 %o9)
+    (theta ((%i i64 0) (%e i64 0) (%c i64 0) (%o str ""))
+      ((%k %x) (prim bytes_at (prim str_as_bytes %seq) %i))
+      (%now (prim add 1000000 (prim mul %i 1000)))
+      (%skip (prim lt %now %c))
+      ((%e1 %c1 %w) (call @bp_breaker (select (prim eq %x 103) 0 (select (prim eq %x 115) 1 2)) #x"" %e %now))
+      (%go (prim and %k (prim not %skip)))
+      (%left (select (prim lt %c1 %now) 0 (prim sub %c1 %now)))
+      (%t (select %k (select %skip "- " (prim str_concat (prim i64_to_str %e1) ":" (prim i64_to_str %left) " ")) ""))
+      (results %k (prim add %i 1) (select %go %e1 %e) (select %go %c1 %c) (prim str_concat %o %t))))
+  (results %o9))

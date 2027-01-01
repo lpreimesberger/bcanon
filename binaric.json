@@ -7,11 +7,19 @@
  ],
  "store": ".binaric",
  "roots": {
+  "ad_marker_add": "ad_marker_add",
+  "ad_marker_rows": "ad_marker_rows",
+  "ad_rows_match": "ad_rows_match",
   "bcanon_ingest": "bcanon_ingest",
+  "bcanon_peer": "bcanon_peer",
+  "bcanon_relay": "bcanon_relay",
+  "bcanon_serve": "bcanon_serve",
   "bi_chunk_path": "bi_chunk_path",
   "bi_effect_bit": "bi_effect_bit",
   "bi_name_ok": "bi_name_ok",
+  "bi_sections": "bi_sections",
   "canonical_head_bytes": "canonical_head_bytes",
+  "canonical_takedown_bytes": "canonical_takedown_bytes",
   "chunk_entry_line": "chunk_entry_line",
   "chunk_header_line": "chunk_header_line",
   "chunk_verify": "chunk_verify",
@@ -26,8 +34,24 @@
   "t_head_sign": "t_head_sign",
   "t_minify": "t_minify",
   "t_msg_error": "t_msg_error",
+  "t_peer_breaker": "t_peer_breaker",
+  "t_peer_breaker_run": "t_peer_breaker_run",
+  "t_peer_chunk": "t_peer_chunk",
+  "t_peer_config": "t_peer_config",
+  "t_peer_head": "t_peer_head",
+  "t_peer_prefix": "t_peer_prefix",
+  "t_peer_response": "t_peer_response",
+  "t_peer_rows": "t_peer_rows",
+  "t_peer_state": "t_peer_state",
+  "t_peer_url": "t_peer_url",
+  "t_relay_admit": "t_relay_admit",
+  "t_relay_allow": "t_relay_allow",
+  "t_relay_client": "t_relay_client",
+  "t_relay_listen": "t_relay_listen",
+  "t_relay_precheck": "t_relay_precheck",
+  "t_relay_rate": "t_relay_rate",
+  "t_relay_rate_full": "t_relay_rate_full",
   "t_rules": "t_rules",
-  "t_uint": "t_uint",
   "t_serve_chunk_names": "t_serve_chunk_names",
   "t_serve_committed": "t_serve_committed",
   "t_serve_ids": "t_serve_ids",
@@ -35,13 +59,21 @@
   "t_serve_methods": "t_serve_methods",
   "t_serve_route_ok": "t_serve_route_ok",
   "t_serve_traversal": "t_serve_traversal",
-  "bcanon_serve": "bcanon_serve"
+  "t_takedown_bytes": "t_takedown_bytes",
+  "t_takedown_json": "t_takedown_json",
+  "t_uint": "t_uint",
+  "takedown_parse": "takedown_parse",
+  "takedown_sign": "takedown_sign",
+  "takedown_to_json": "takedown_to_json",
+  "takedown_verify": "takedown_verify"
  },
  "targets": {
   "bcanon": {
    "kind": "bundle",
    "roots": [
     "bcanon_ingest",
+    "bcanon_peer",
+    "bcanon_relay",
     "bcanon_serve"
    ],
    "out": "dist/bcanon.bnr"
@@ -417,7 +449,7 @@
     "ml-dsa-87",
     10
    ],
-   "expect_str": "unknown message kind (note, review, retract, vouch, mute_list, advisory)"
+   "expect_str": "unknown message kind (note, review, retract, vouch, mute_list, advisory, runtime_advisory)"
   },
   {
    "name": "msg: ed25519",
@@ -771,6 +803,2390 @@
    "root": "t_serve_traversal",
    "args": [],
    "expect_bool": true
+  },
+  {
+   "name": "msg: runtime_advisory over 1 MiB",
+   "root": "t_msg_error",
+   "args": [
+    "binaric-msg-v1",
+    "runtime_advisory",
+    "ml-dsa-87",
+    1048577
+   ],
+   "expect_str": "message is too large for its kind"
+  },
+  {
+   "name": "msg: runtime_advisory of 1 MiB passes the size check",
+   "root": "t_msg_error",
+   "args": [
+    "binaric-msg-v1",
+    "runtime_advisory",
+    "ml-dsa-87",
+    1048576
+   ],
+   "expect_str": "message has missing, repeated, unknown or malformed fields"
+  },
+  {
+   "name": "takedown bytes: record, from the Rust verifier",
+   "root": "t_takedown_bytes",
+   "args": [
+    1,
+    "0x1111111111111111111111111111111111111111111111111111111111111111",
+    1767225600,
+    "0x78"
+   ],
+   "expect_bytes": "0x62696e617269632d63616e6f6e2d74616b65646f776e2d763100bd803b937d25d5fa15432e0293ba47412b1be54dd8ae78acbc08db8923b47c2101111111111111111111111111111111111111111111111111111111111111111100b955690000000001000000782927eb85fbe4ff8453ea0290eed0ed46a7135cd900e9ffd7b4b5096bea0af2a4"
+  },
+  {
+   "name": "takedown bytes: msg, from the Rust verifier",
+   "root": "t_takedown_bytes",
+   "args": [
+    2,
+    "0xabababababababababababababababababababababababababababababababab",
+    72623859790382856,
+    "0x636166c3a9202271756f74656422205c20726561736f6e"
+   ],
+   "expect_bytes": "0x62696e617269632d63616e6f6e2d74616b65646f776e2d763100bd803b937d25d5fa15432e0293ba47412b1be54dd8ae78acbc08db8923b47c2102abababababababababababababababababababababababababababababababab080706050403020117000000636166c3a9202271756f74656422205c20726561736f6e0079e5c2f7121030dad4cc01a582ca2652a10a913515d5bd058656f262d91ebd"
+  },
+  {
+   "name": "takedown bytes: bundle, from the Rust verifier",
+   "root": "t_takedown_bytes",
+   "args": [
+    3,
+    "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    0,
+    "0x636f757274206f72646572203432"
+   ],
+   "expect_bytes": "0x62696e617269632d63616e6f6e2d74616b65646f776e2d763100bd803b937d25d5fa15432e0293ba47412b1be54dd8ae78acbc08db8923b47c2103ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000e000000636f757274206f72646572203432dc18c59d9b4f8592e07f84bfd994bf80561a6785fdabdb0e57b12ef4282726ad"
+  },
+  {
+   "name": "takedown bytes: refused kind 0",
+   "root": "t_takedown_bytes",
+   "args": [
+    0,
+    "0x1111111111111111111111111111111111111111111111111111111111111111",
+    1,
+    "0x78"
+   ],
+   "expect_bytes": "0x"
+  },
+  {
+   "name": "takedown bytes: refused kind 4",
+   "root": "t_takedown_bytes",
+   "args": [
+    4,
+    "0x1111111111111111111111111111111111111111111111111111111111111111",
+    1,
+    "0x78"
+   ],
+   "expect_bytes": "0x"
+  },
+  {
+   "name": "takedown bytes: refused short id",
+   "root": "t_takedown_bytes",
+   "args": [
+    1,
+    "0x11",
+    1,
+    "0x78"
+   ],
+   "expect_bytes": "0x"
+  },
+  {
+   "name": "takedown bytes: refused empty reason",
+   "root": "t_takedown_bytes",
+   "args": [
+    1,
+    "0x1111111111111111111111111111111111111111111111111111111111111111",
+    1,
+    "0x"
+   ],
+   "expect_bytes": "0x"
+  },
+  {
+   "name": "takedown bytes: refused reason of 513 bytes",
+   "root": "t_takedown_bytes",
+   "args": [
+    1,
+    "0x1111111111111111111111111111111111111111111111111111111111111111",
+    1,
+    "0x787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878"
+   ],
+   "expect_bytes": "0x"
+  },
+  {
+   "name": "takedown bytes: refused line break in the reason",
+   "root": "t_takedown_bytes",
+   "args": [
+    1,
+    "0x1111111111111111111111111111111111111111111111111111111111111111",
+    1,
+    "0x780a"
+   ],
+   "expect_bytes": "0x"
+  },
+  {
+   "name": "takedown bytes: refused DEL in the reason",
+   "root": "t_takedown_bytes",
+   "args": [
+    1,
+    "0x1111111111111111111111111111111111111111111111111111111111111111",
+    1,
+    "0x7f"
+   ],
+   "expect_bytes": "0x"
+  },
+  {
+   "name": "takedown bytes: refused reason that is not UTF-8",
+   "root": "t_takedown_bytes",
+   "args": [
+    1,
+    "0x1111111111111111111111111111111111111111111111111111111111111111",
+    1,
+    "0xff"
+   ],
+   "expect_bytes": "0x"
+  },
+  {
+   "name": "takedown document: as written",
+   "root": "t_takedown_json",
+   "args": [
+    "msg",
+    5,
+    "0x6120227122205c20c3a9",
+    "0x",
+    "0x"
+   ],
+   "expect_str": "2 5 a \"q\" \\ é"
+  },
+  {
+   "name": "takedown document: with spaces",
+   "root": "t_takedown_json",
+   "args": [
+    "record",
+    0,
+    "0x78",
+    "0x226b696e64223a",
+    "0x226b696e6422203a20"
+   ],
+   "expect_str": "1 0 x"
+  },
+  {
+   "name": "takedown document: reason of 512 bytes",
+   "root": "t_takedown_json",
+   "args": [
+    "bundle",
+    1,
+    "0x7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878",
+    "0x",
+    "0x"
+   ],
+   "expect_str": "3 1 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "name": "takedown document: other format",
+   "root": "t_takedown_json",
+   "args": [
+    "msg",
+    5,
+    "0x78",
+    "0x74616b65646f776e2f31",
+    "0x74616b65646f776e2f32"
+   ],
+   "expect_str": "no"
+  },
+  {
+   "name": "takedown document: other algorithm",
+   "root": "t_takedown_json",
+   "args": [
+    "msg",
+    5,
+    "0x78",
+    "0x6d6c2d6473612d3837",
+    "0x6d6c2d6473612d3635"
+   ],
+   "expect_str": "no"
+  },
+  {
+   "name": "takedown document: unknown kind",
+   "root": "t_takedown_json",
+   "args": [
+    "head",
+    5,
+    "0x78",
+    "0x",
+    "0x"
+   ],
+   "expect_str": "no"
+  },
+  {
+   "name": "takedown document: extra field",
+   "root": "t_takedown_json",
+   "args": [
+    "msg",
+    5,
+    "0x78",
+    "0x7b",
+    "0x7b2278223a312c"
+   ],
+   "expect_str": "no"
+  },
+  {
+   "name": "takedown document: field twice",
+   "root": "t_takedown_json",
+   "args": [
+    "msg",
+    5,
+    "0x78",
+    "0x7b",
+    "0x7b226b696e64223a226d7367222c"
+   ],
+   "expect_str": "no"
+  },
+  {
+   "name": "takedown document: field missing",
+   "root": "t_takedown_json",
+   "args": [
+    "msg",
+    5,
+    "0x78",
+    "0x2272656d6f7665645f6174223a352c",
+    "0x"
+   ],
+   "expect_str": "no"
+  },
+  {
+   "name": "takedown document: time as text",
+   "root": "t_takedown_json",
+   "args": [
+    "msg",
+    5,
+    "0x78",
+    "0x3a352c",
+    "0x3a2235222c"
+   ],
+   "expect_str": "no"
+  },
+  {
+   "name": "takedown document: negative time",
+   "root": "t_takedown_json",
+   "args": [
+    "msg",
+    5,
+    "0x78",
+    "0x3a352c",
+    "0x3a2d352c"
+   ],
+   "expect_str": "no"
+  },
+  {
+   "name": "takedown document: upper case hex",
+   "root": "t_takedown_json",
+   "args": [
+    "msg",
+    5,
+    "0x78",
+    "0x2272656c61795f6670223a2262",
+    "0x2272656c61795f6670223a2242"
+   ],
+   "expect_str": "no"
+  },
+  {
+   "name": "takedown document: empty reason",
+   "root": "t_takedown_json",
+   "args": [
+    "msg",
+    5,
+    "0x",
+    "0x",
+    "0x"
+   ],
+   "expect_str": "no"
+  },
+  {
+   "name": "takedown document: control character as an escape",
+   "root": "t_takedown_json",
+   "args": [
+    "msg",
+    5,
+    "0x78",
+    "0x22726561736f6e223a2278",
+    "0x22726561736f6e223a225c7530303031"
+   ],
+   "expect_str": "no"
+  },
+  {
+   "name": "submit: record",
+   "root": "t_relay_precheck",
+   "args": [
+    "POST /v1/submit/record",
+    "Content-Length: 262144\r\n"
+   ],
+   "expect_str": "0 record 262144"
+  },
+  {
+   "name": "submit: msg of 1 MiB",
+   "root": "t_relay_precheck",
+   "args": [
+    "POST /v1/submit/msg",
+    "content-length:1048576 \r\n"
+   ],
+   "expect_str": "0 msg 1048576"
+  },
+  {
+   "name": "submit: bundle of 4 MiB",
+   "root": "t_relay_precheck",
+   "args": [
+    "POST /v1/submit/bundle",
+    "Content-Length: 4194304\r\n"
+   ],
+   "expect_str": "0 bundle 4194304"
+  },
+  {
+   "name": "submit: record over 256 KiB, body unread",
+   "root": "t_relay_precheck",
+   "args": [
+    "POST /v1/submit/record",
+    "Content-Length: 262145\r\n"
+   ],
+   "expect_str": "413 record 262145"
+  },
+  {
+   "name": "submit: msg over 1 MiB, body unread",
+   "root": "t_relay_precheck",
+   "args": [
+    "POST /v1/submit/msg",
+    "Content-Length: 1048577\r\n"
+   ],
+   "expect_str": "413 msg 1048577"
+  },
+  {
+   "name": "submit: bundle over the cap, body unread",
+   "root": "t_relay_precheck",
+   "args": [
+    "POST /v1/submit/bundle",
+    "Content-Length: 4194305\r\n"
+   ],
+   "expect_str": "413 bundle 4194305"
+  },
+  {
+   "name": "submit: no length",
+   "root": "t_relay_precheck",
+   "args": [
+    "POST /v1/submit/msg",
+    ""
+   ],
+   "expect_str": "411 msg -1"
+  },
+  {
+   "name": "submit: chunked",
+   "root": "t_relay_precheck",
+   "args": [
+    "POST /v1/submit/msg",
+    "Transfer-Encoding: chunked\r\n"
+   ],
+   "expect_str": "411 msg -1"
+  },
+  {
+   "name": "submit: chunked with a length",
+   "root": "t_relay_precheck",
+   "args": [
+    "POST /v1/submit/msg",
+    "Content-Length: 5\r\nTransfer-Encoding: chunked\r\n"
+   ],
+   "expect_str": "411 msg 5"
+  },
+  {
+   "name": "submit: negative length",
+   "root": "t_relay_precheck",
+   "args": [
+    "POST /v1/submit/msg",
+    "Content-Length: -1\r\n"
+   ],
+   "expect_str": "400 msg -1"
+  },
+  {
+   "name": "submit: length with a sign",
+   "root": "t_relay_precheck",
+   "args": [
+    "POST /v1/submit/msg",
+    "Content-Length: +5\r\n"
+   ],
+   "expect_str": "400 msg -1"
+  },
+  {
+   "name": "submit: empty length",
+   "root": "t_relay_precheck",
+   "args": [
+    "POST /v1/submit/msg",
+    "Content-Length:\r\n"
+   ],
+   "expect_str": "400 msg -1"
+  },
+  {
+   "name": "submit: length beyond 64 bits",
+   "root": "t_relay_precheck",
+   "args": [
+    "POST /v1/submit/msg",
+    "Content-Length: 99999999999999999999\r\n"
+   ],
+   "expect_str": "400 msg -1"
+  },
+  {
+   "name": "submit: two lengths",
+   "root": "t_relay_precheck",
+   "args": [
+    "POST /v1/submit/msg",
+    "Content-Length: 5\r\nContent-Length: 6\r\n"
+   ],
+   "expect_str": "400 msg 6"
+  },
+  {
+   "name": "submit: unknown kind",
+   "root": "t_relay_precheck",
+   "args": [
+    "POST /v1/submit/head",
+    "Content-Length: 5\r\n"
+   ],
+   "expect_str": "404  5"
+  },
+  {
+   "name": "submit: kind with a slash",
+   "root": "t_relay_precheck",
+   "args": [
+    "POST /v1/submit/msg/",
+    "Content-Length: 5\r\n"
+   ],
+   "expect_str": "404  5"
+  },
+  {
+   "name": "submit: GET before everything else",
+   "root": "t_relay_precheck",
+   "args": [
+    "GET /v1/submit/nope",
+    "Content-Length: x\r\n"
+   ],
+   "expect_str": "405  -1"
+  },
+  {
+   "name": "submit: PUT before everything else",
+   "root": "t_relay_precheck",
+   "args": [
+    "PUT /v1/submit/nope",
+    "Content-Length: x\r\n"
+   ],
+   "expect_str": "405  -1"
+  },
+  {
+   "name": "submit: HEAD before everything else",
+   "root": "t_relay_precheck",
+   "args": [
+    "HEAD /v1/submit/nope",
+    "Content-Length: x\r\n"
+   ],
+   "expect_str": "405  -1"
+  },
+  {
+   "name": "admit: not allowlisted is found before the bad signature",
+   "root": "t_relay_admit",
+   "args": [
+    "binaric-msg-v1",
+    "ml-dsa-87",
+    0,
+    false
+   ],
+   "expect_str": "403 signer is not on the allowlist"
+  },
+  {
+   "name": "admit: bad signature of an allowlisted signer",
+   "root": "t_relay_admit",
+   "args": [
+    "binaric-msg-v1",
+    "ml-dsa-87",
+    0,
+    true
+   ],
+   "expect_str": "400 signature is not valid"
+  },
+  {
+   "name": "admit: sealed message, allowlisted or not",
+   "root": "t_relay_admit",
+   "args": [
+    "binaric-msg-sealed-v1",
+    "ml-dsa-87",
+    0,
+    true
+   ],
+   "expect_str": "400 sealed messages (binaric-msg-sealed-v1) are not accepted"
+  },
+  {
+   "name": "admit: Ed25519 is off by default",
+   "root": "t_relay_admit",
+   "args": [
+    "binaric-msg-v1",
+    "ed25519",
+    0,
+    true
+   ],
+   "expect_str": "403 message must be signed with ml-dsa-87"
+  },
+  {
+   "name": "admit: note of 64 KiB and a byte, before the allowlist",
+   "root": "t_relay_admit",
+   "args": [
+    "binaric-msg-v1",
+    "ml-dsa-87",
+    65537,
+    false
+   ],
+   "expect_str": "413 message is too large for its kind"
+  },
+  {
+   "name": "admit: note of 64 KiB",
+   "root": "t_relay_admit",
+   "args": [
+    "binaric-msg-v1",
+    "ml-dsa-87",
+    65536,
+    false
+   ],
+   "expect_str": "403 signer is not on the allowlist"
+  },
+  {
+   "name": "rate: the third request waits for the window",
+   "root": "t_relay_rate",
+   "args": [
+    "0x010001010201010c01"
+   ],
+   "expect_str": "++-48"
+  },
+  {
+   "name": "rate: a new window starts after 60 s",
+   "root": "t_relay_rate",
+   "args": [
+    "0x010001010101013b01013c01013d01013e01"
+   ],
+   "expect_str": "++-1++-58"
+  },
+  {
+   "name": "rate: clients are counted apart",
+   "root": "t_relay_rate",
+   "args": [
+    "0x010001010001020001010001020001020001"
+   ],
+   "expect_str": "+++-60+-60"
+  },
+  {
+   "name": "rate: looking is not counted",
+   "root": "t_relay_rate",
+   "args": [
+    "0x010000010000010000010001010001010000"
+   ],
+   "expect_str": "+++++-60"
+  },
+  {
+   "name": "rate: a full table refuses new clients",
+   "root": "t_relay_rate_full",
+   "args": [],
+   "expect_bool": true
+  },
+  {
+   "name": "client address: direct",
+   "root": "t_relay_client",
+   "args": [
+    "192.0.2.1",
+    ""
+   ],
+   "expect_str": "192.0.2.1"
+  },
+  {
+   "name": "client address: a stranger's header is ignored",
+   "root": "t_relay_client",
+   "args": [
+    "192.0.2.1",
+    "X-Forwarded-For: 1.1.1.1\r\n"
+   ],
+   "expect_str": "192.0.2.1"
+  },
+  {
+   "name": "client address: proxy on this host",
+   "root": "t_relay_client",
+   "args": [
+    "127.0.0.1",
+    "X-Forwarded-For: 1.1.1.1\r\n"
+   ],
+   "expect_str": "1.1.1.1"
+  },
+  {
+   "name": "client address: only the last entry counts",
+   "root": "t_relay_client",
+   "args": [
+    "::1",
+    "x-forwarded-for: 1.1.1.1, 2.2.2.2\r\n"
+   ],
+   "expect_str": "2.2.2.2"
+  },
+  {
+   "name": "client address: only the last header counts",
+   "root": "t_relay_client",
+   "args": [
+    "127.0.0.1",
+    "X-Forwarded-For: 1.1.1.1\r\nX-Forwarded-For: 3.3.3.3\r\n"
+   ],
+   "expect_str": "3.3.3.3"
+  },
+  {
+   "name": "client address: proxy without the header",
+   "root": "t_relay_client",
+   "args": [
+    "127.0.0.1",
+    "X-Forwarded-For: 1.1.1.1,\r\n"
+   ],
+   "expect_str": "127.0.0.1"
+  },
+  {
+   "name": "listen: 127.0.0.1:8080",
+   "root": "t_relay_listen",
+   "args": [
+    "127.0.0.1:8080"
+   ],
+   "expect_str": "127.0.0.1 8080"
+  },
+  {
+   "name": "listen: [::1]:80",
+   "root": "t_relay_listen",
+   "args": [
+    "[::1]:80"
+   ],
+   "expect_str": "::1 80"
+  },
+  {
+   "name": "listen: ::1:80",
+   "root": "t_relay_listen",
+   "args": [
+    "::1:80"
+   ],
+   "expect_str": "no"
+  },
+  {
+   "name": "listen: 127.0.0.1",
+   "root": "t_relay_listen",
+   "args": [
+    "127.0.0.1"
+   ],
+   "expect_str": "no"
+  },
+  {
+   "name": "listen: :80",
+   "root": "t_relay_listen",
+   "args": [
+    ":80"
+   ],
+   "expect_str": "no"
+  },
+  {
+   "name": "listen: 127.0.0.1:0",
+   "root": "t_relay_listen",
+   "args": [
+    "127.0.0.1:0"
+   ],
+   "expect_str": "no"
+  },
+  {
+   "name": "listen: 127.0.0.1:65536",
+   "root": "t_relay_listen",
+   "args": [
+    "127.0.0.1:65536"
+   ],
+   "expect_str": "no"
+  },
+  {
+   "name": "listen: 127.0.0.1:8x",
+   "root": "t_relay_listen",
+   "args": [
+    "127.0.0.1:8x"
+   ],
+   "expect_str": "no"
+  },
+  {
+   "name": "allowlist: one",
+   "root": "t_relay_allow",
+   "args": [
+    "{\"format\":\"binaric-canon-allowlist/1\",\"allowed_fps\":[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"]}",
+    170
+   ],
+   "expect_str": "yes"
+  },
+  {
+   "name": "allowlist: second of two",
+   "root": "t_relay_allow",
+   "args": [
+    "{\"format\":\"binaric-canon-allowlist/1\",\"allowed_fps\":[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"]}",
+    187
+   ],
+   "expect_str": "yes"
+  },
+  {
+   "name": "allowlist: absent",
+   "root": "t_relay_allow",
+   "args": [
+    "{\"format\":\"binaric-canon-allowlist/1\",\"allowed_fps\":[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"]}",
+    187
+   ],
+   "expect_str": "no"
+  },
+  {
+   "name": "allowlist: empty list",
+   "root": "t_relay_allow",
+   "args": [
+    "{\"format\":\"binaric-canon-allowlist/1\",\"allowed_fps\":[]}",
+    170
+   ],
+   "expect_str": "no"
+  },
+  {
+   "name": "allowlist: trailing comma",
+   "root": "t_relay_allow",
+   "args": [
+    "{\"format\":\"binaric-canon-allowlist/1\",\"allowed_fps\":[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",]}",
+    170
+   ],
+   "expect_str": "bad"
+  },
+  {
+   "name": "allowlist: upper case",
+   "root": "t_relay_allow",
+   "args": [
+    "{\"format\":\"binaric-canon-allowlist/1\",\"allowed_fps\":[\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"]}",
+    170
+   ],
+   "expect_str": "bad"
+  },
+  {
+   "name": "allowlist: other format",
+   "root": "t_relay_allow",
+   "args": [
+    "{\"format\":\"binaric-canon-allowlist/2\",\"allowed_fps\":[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"]}",
+    170
+   ],
+   "expect_str": "bad"
+  },
+  {
+   "name": "allowlist: extra field",
+   "root": "t_relay_allow",
+   "args": [
+    "{\"format\":\"binaric-canon-allowlist/1\",\"allowed_fps\":[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"],\"x\":1}",
+    170
+   ],
+   "expect_str": "bad"
+  },
+  {
+   "name": "allowlist: not JSON",
+   "root": "t_relay_allow",
+   "args": [
+    "{\"format\":\"binaric-canon-allowlist/1\",\"allowed_fps\":[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"",
+    170
+   ],
+   "expect_str": "bad"
+  },
+  {
+   "name": "allowlist: a number",
+   "root": "t_relay_allow",
+   "args": [
+    "{\"format\":\"binaric-canon-allowlist/1\",\"allowed_fps\":[1]}",
+    170
+   ],
+   "expect_str": "bad"
+  },
+  {
+   "name": "peer url https://peer.example",
+   "root": "t_peer_url",
+   "args": [
+    "https://peer.example"
+   ],
+   "expect_str": "https peer.example 443 peer.example "
+  },
+  {
+   "name": "peer url https://peer.example/",
+   "root": "t_peer_url",
+   "args": [
+    "https://peer.example/"
+   ],
+   "expect_str": "https peer.example 443 peer.example "
+  },
+  {
+   "name": "peer url https://p.example:8443/canon/",
+   "root": "t_peer_url",
+   "args": [
+    "https://p.example:8443/canon/"
+   ],
+   "expect_str": "https p.example 8443 p.example:8443 /canon"
+  },
+  {
+   "name": "peer url http://127.0.0.1:8080",
+   "root": "t_peer_url",
+   "args": [
+    "http://127.0.0.1:8080"
+   ],
+   "expect_str": "http 127.0.0.1 8080 127.0.0.1:8080 "
+  },
+  {
+   "name": "peer url http://localhost",
+   "root": "t_peer_url",
+   "args": [
+    "http://localhost"
+   ],
+   "expect_str": "http localhost 80 localhost "
+  },
+  {
+   "name": "peer url http://[::1]:9",
+   "root": "t_peer_url",
+   "args": [
+    "http://[::1]:9"
+   ],
+   "expect_str": "http ::1 9 [::1]:9 "
+  },
+  {
+   "name": "peer url https://[2001:db8::1]",
+   "root": "t_peer_url",
+   "args": [
+    "https://[2001:db8::1]"
+   ],
+   "expect_str": "https 2001:db8::1 443 [2001:db8::1] "
+  },
+  {
+   "name": "peer url http://peer.example",
+   "root": "t_peer_url",
+   "args": [
+    "http://peer.example"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url http://127.0.0.1.evil.example",
+   "root": "t_peer_url",
+   "args": [
+    "http://127.0.0.1.evil.example"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url http://localhost.evil.example",
+   "root": "t_peer_url",
+   "args": [
+    "http://localhost.evil.example"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url http://127.0.0.2",
+   "root": "t_peer_url",
+   "args": [
+    "http://127.0.0.2"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url http://10.0.0.1",
+   "root": "t_peer_url",
+   "args": [
+    "http://10.0.0.1"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url http://[::2]",
+   "root": "t_peer_url",
+   "args": [
+    "http://[::2]"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url http://127.0.0.1@evil.example",
+   "root": "t_peer_url",
+   "args": [
+    "http://127.0.0.1@evil.example"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url https://u:p@peer.example",
+   "root": "t_peer_url",
+   "args": [
+    "https://u:p@peer.example"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url https://peer.example?x",
+   "root": "t_peer_url",
+   "args": [
+    "https://peer.example?x"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url https://peer.example/a?b",
+   "root": "t_peer_url",
+   "args": [
+    "https://peer.example/a?b"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url https://peer.example/a#b",
+   "root": "t_peer_url",
+   "args": [
+    "https://peer.example/a#b"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url https://peer.example/../x",
+   "root": "t_peer_url",
+   "args": [
+    "https://peer.example/../x"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url https://peer.example/%2e",
+   "root": "t_peer_url",
+   "args": [
+    "https://peer.example/%2e"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url https://peer.example:0",
+   "root": "t_peer_url",
+   "args": [
+    "https://peer.example:0"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url https://peer.example:65536",
+   "root": "t_peer_url",
+   "args": [
+    "https://peer.example:65536"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url https://peer.example:",
+   "root": "t_peer_url",
+   "args": [
+    "https://peer.example:"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url https://peer.example:+1",
+   "root": "t_peer_url",
+   "args": [
+    "https://peer.example:+1"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url https://",
+   "root": "t_peer_url",
+   "args": [
+    "https://"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url https:///x",
+   "root": "t_peer_url",
+   "args": [
+    "https:///x"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url https://[::1",
+   "root": "t_peer_url",
+   "args": [
+    "https://[::1"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url https://[::1]x",
+   "root": "t_peer_url",
+   "args": [
+    "https://[::1]x"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url HTTPS://peer.example",
+   "root": "t_peer_url",
+   "args": [
+    "HTTPS://peer.example"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url ftp://peer.example",
+   "root": "t_peer_url",
+   "args": [
+    "ftp://peer.example"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url peer.example",
+   "root": "t_peer_url",
+   "args": [
+    "peer.example"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url empty",
+   "root": "t_peer_url",
+   "args": [
+    ""
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url https://pe er",
+   "root": "t_peer_url",
+   "args": [
+    "https://pe er"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer url https://peer\\r\\nx",
+   "root": "t_peer_url",
+   "args": [
+    "https://peer\r\nx"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer response whole by length",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nabc",
+    false,
+    9
+   ],
+   "expect_str": "1 200 abc"
+  },
+  {
+   "name": "peer response more by length",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nabc",
+    false,
+    9
+   ],
+   "expect_str": "0 200 "
+  },
+  {
+   "name": "peer response cut short",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nabc",
+    true,
+    9
+   ],
+   "expect_str": "2 200 "
+  },
+  {
+   "name": "peer response longer than allowed",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\n",
+    false,
+    9
+   ],
+   "expect_str": "3 200 "
+  },
+  {
+   "name": "peer response to the end",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 200 OK\r\n\r\nabc",
+    true,
+    9
+   ],
+   "expect_str": "1 200 abc"
+  },
+  {
+   "name": "peer response to the end, not ended",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 200 OK\r\n\r\nabc",
+    false,
+    9
+   ],
+   "expect_str": "0 200 "
+  },
+  {
+   "name": "peer response to the end, too long",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 200 OK\r\n\r\nabcdefghij",
+    false,
+    9
+   ],
+   "expect_str": "3 200 "
+  },
+  {
+   "name": "peer response header names in any case",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 200 OK\r\ncOnTeNt-LeNgTh:\t3 \r\n\r\nabc",
+    false,
+    9
+   ],
+   "expect_str": "1 200 abc"
+  },
+  {
+   "name": "peer response status 410",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.0 410 Gone\r\nContent-Length: 1\r\n\r\nx",
+    false,
+    9
+   ],
+   "expect_str": "1 410 x"
+  },
+  {
+   "name": "peer response status without words",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 404\r\nContent-Length: 0\r\n\r\n",
+    false,
+    9
+   ],
+   "expect_str": "1 404 "
+  },
+  {
+   "name": "peer response two equal lengths",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 200 OK\r\nContent-Length: 3\r\nContent-Length: 3\r\n\r\nabc",
+    false,
+    9
+   ],
+   "expect_str": "1 200 abc"
+  },
+  {
+   "name": "peer response two lengths",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 200 OK\r\nContent-Length: 3\r\nContent-Length: 2\r\n\r\nabc",
+    false,
+    9
+   ],
+   "expect_str": "2 0 "
+  },
+  {
+   "name": "peer response length and chunks",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 200 OK\r\nContent-Length: 3\r\nTransfer-Encoding: chunked\r\n\r\nabc",
+    false,
+    9
+   ],
+   "expect_str": "2 0 "
+  },
+  {
+   "name": "peer response negative length",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 200 OK\r\nContent-Length: -1\r\n\r\n",
+    false,
+    9
+   ],
+   "expect_str": "2 0 "
+  },
+  {
+   "name": "peer response huge length",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 200 OK\r\nContent-Length: 18446744073709551615\r\n\r\n",
+    false,
+    9
+   ],
+   "expect_str": "2 0 "
+  },
+  {
+   "name": "peer response gzip coding",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip, chunked\r\n\r\n",
+    false,
+    9
+   ],
+   "expect_str": "2 0 "
+  },
+  {
+   "name": "peer response chunks",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nab\r\n1;x=y\r\nc\r\n0\r\n\r\n",
+    false,
+    9
+   ],
+   "expect_str": "1 200 abc"
+  },
+  {
+   "name": "peer response chunks not ended",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nab\r\n",
+    false,
+    9
+   ],
+   "expect_str": "0 200 "
+  },
+  {
+   "name": "peer response chunks cut short",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nab\r\n",
+    true,
+    9
+   ],
+   "expect_str": "2 200 "
+  },
+  {
+   "name": "peer response chunks too long",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nFFFFFFFF\r\nab",
+    false,
+    9
+   ],
+   "expect_str": "3 200 "
+  },
+  {
+   "name": "peer response bad chunk size",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nxy\r\nab",
+    false,
+    9
+   ],
+   "expect_str": "2 200 "
+  },
+  {
+   "name": "peer response chunk size overflow",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n10000000000000001\r\nab",
+    false,
+    9
+   ],
+   "expect_str": "2 200 "
+  },
+  {
+   "name": "peer response bad chunk end",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nabXX0\r\n\r\n",
+    false,
+    9
+   ],
+   "expect_str": "2 200 "
+  },
+  {
+   "name": "peer response not HTTP",
+   "root": "t_peer_response",
+   "args": [
+    "SSH-2.0-x\r\n\r\n",
+    false,
+    9
+   ],
+   "expect_str": "2 0 "
+  },
+  {
+   "name": "peer response nothing",
+   "root": "t_peer_response",
+   "args": [
+    "",
+    true,
+    9
+   ],
+   "expect_str": "2 0 "
+  },
+  {
+   "name": "peer response head not ended",
+   "root": "t_peer_response",
+   "args": [
+    "HTTP/1.1 200 OK\r\nA: b\r\n",
+    false,
+    9
+   ],
+   "expect_str": "0 0 "
+  },
+  {
+   "name": "peer breaker good clears",
+   "root": "t_peer_breaker",
+   "args": [
+    0,
+    7,
+    1000000
+   ],
+   "expect_str": "0 0 "
+  },
+  {
+   "name": "peer breaker first soft",
+   "root": "t_peer_breaker",
+   "args": [
+    1,
+    0,
+    1000000
+   ],
+   "expect_str": "1 0 "
+  },
+  {
+   "name": "peer breaker second soft",
+   "root": "t_peer_breaker",
+   "args": [
+    1,
+    1,
+    1000000
+   ],
+   "expect_str": "2 0 "
+  },
+  {
+   "name": "peer breaker third soft",
+   "root": "t_peer_breaker",
+   "args": [
+    1,
+    2,
+    1000000
+   ],
+   "expect_str": "3 1000060 "
+  },
+  {
+   "name": "peer breaker fourth soft",
+   "root": "t_peer_breaker",
+   "args": [
+    1,
+    3,
+    1000000
+   ],
+   "expect_str": "4 1000120 "
+  },
+  {
+   "name": "peer breaker eighth soft",
+   "root": "t_peer_breaker",
+   "args": [
+    1,
+    7,
+    1000000
+   ],
+   "expect_str": "8 1001920 "
+  },
+  {
+   "name": "peer breaker ninth soft, one hour",
+   "root": "t_peer_breaker",
+   "args": [
+    1,
+    8,
+    1000000
+   ],
+   "expect_str": "9 1003600 "
+  },
+  {
+   "name": "peer breaker much later still one hour",
+   "root": "t_peer_breaker",
+   "args": [
+    1,
+    5000,
+    1000000
+   ],
+   "expect_str": "5001 1003600 "
+  },
+  {
+   "name": "peer breaker hard, 24 hours",
+   "root": "t_peer_breaker",
+   "args": [
+    2,
+    2,
+    1000000
+   ],
+   "expect_str": "2 1086400 rollback"
+  },
+  {
+   "name": "peer breaker: two errors, good, three errors",
+   "root": "t_peer_breaker_run",
+   "args": [
+    "ssgsssg"
+   ],
+   "expect_str": "1:0 2:0 0:0 1:0 2:0 3:60 0:0 "
+  },
+  {
+   "name": "peer breaker: backoff grows and holds",
+   "root": "t_peer_breaker_run",
+   "args": [
+    "sssssssss"
+   ],
+   "expect_str": "1:0 2:0 3:60 4:120 5:240 6:480 7:960 8:1920 - "
+  },
+  {
+   "name": "peer breaker: a hard trip holds for 86 more syncs",
+   "root": "t_peer_breaker_run",
+   "args": [
+    "hgggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg"
+   ],
+   "expect_str": "0:86400 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 0:0 0:0 "
+  },
+  {
+   "name": "peer head new peer",
+   "root": "t_peer_head",
+   "args": [
+    0,
+    "",
+    0,
+    "",
+    9,
+    "h",
+    "p",
+    5,
+    0
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "peer head unchanged",
+   "root": "t_peer_head",
+   "args": [
+    5,
+    "h",
+    0,
+    "f",
+    5,
+    "h",
+    "p",
+    5,
+    0
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "peer head rollback",
+   "root": "t_peer_head",
+   "args": [
+    5,
+    "h",
+    0,
+    "f",
+    4,
+    "g",
+    "p",
+    5,
+    0
+   ],
+   "expect_str": "rollback"
+  },
+  {
+   "name": "peer head same seq, other head",
+   "root": "t_peer_head",
+   "args": [
+    5,
+    "h",
+    0,
+    "f",
+    5,
+    "g",
+    "p",
+    5,
+    0
+   ],
+   "expect_str": "equivocation"
+  },
+  {
+   "name": "peer head next head",
+   "root": "t_peer_head",
+   "args": [
+    5,
+    "h",
+    0,
+    "f",
+    6,
+    "g",
+    "h",
+    5,
+    0
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "peer head next head, other history",
+   "root": "t_peer_head",
+   "args": [
+    5,
+    "h",
+    0,
+    "f",
+    6,
+    "g",
+    "x",
+    5,
+    0
+   ],
+   "expect_str": "equivocation"
+  },
+  {
+   "name": "peer head later head",
+   "root": "t_peer_head",
+   "args": [
+    5,
+    "h",
+    0,
+    "f",
+    7,
+    "g",
+    "x",
+    5,
+    0
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "peer head log shrank below the frontier",
+   "root": "t_peer_head",
+   "args": [
+    5,
+    "h",
+    1,
+    "f",
+    7,
+    "g",
+    "x",
+    100,
+    0
+   ],
+   "expect_str": "rewritten-chunk"
+  },
+  {
+   "name": "peer head log emptied",
+   "root": "t_peer_head",
+   "args": [
+    5,
+    "h",
+    0,
+    "f",
+    7,
+    "g",
+    "x",
+    0,
+    0
+   ],
+   "expect_str": "rewritten-chunk"
+  },
+  {
+   "name": "peer head empty log of a known peer",
+   "root": "t_peer_head",
+   "args": [
+    1,
+    "h",
+    0,
+    "",
+    2,
+    "g",
+    "h",
+    0,
+    0
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "peer state full",
+   "root": "t_peer_state",
+   "args": [
+    "{\"format\":\"binaric-canon-peer-state/1\",\"last_seq\":7,\"last_head_sha256\":\"abababababababababababababababababababababababababababababababab\",\"last_timestamp_unix\":9,\"last_verified_chunk_index\":2,\"last_verified_chunk_sha256\":\"abababababababababababababababababababababababababababababababab\",\"consecutive_errors\":1,\"cooldown_until_unix\":3,\"hard_trip_reason\":\"rollback\",\"unserved\":[\"msg:abababababababababababababababababababababababababababababababab\",\"bundle:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"]}\n"
+   ],
+   "expect_str": "{\"format\":\"binaric-canon-peer-state/1\",\"last_seq\":7,\"last_head_sha256\":\"abababababababababababababababababababababababababababababababab\",\"last_timestamp_unix\":9,\"last_verified_chunk_index\":2,\"last_verified_chunk_sha256\":\"abababababababababababababababababababababababababababababababab\",\"consecutive_errors\":1,\"cooldown_until_unix\":3,\"hard_trip_reason\":\"rollback\",\"unserved\":[\"msg:abababababababababababababababababababababababababababababababab\",\"bundle:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"]}\n"
+  },
+  {
+   "name": "peer state first error",
+   "root": "t_peer_state",
+   "args": [
+    "{\"format\":\"binaric-canon-peer-state/1\",\"last_seq\":0,\"last_head_sha256\":null,\"last_timestamp_unix\":0,\"last_verified_chunk_index\":0,\"last_verified_chunk_sha256\":null,\"consecutive_errors\":3,\"cooldown_until_unix\":0,\"hard_trip_reason\":\"\",\"unserved\":[]}\n"
+   ],
+   "expect_str": "{\"format\":\"binaric-canon-peer-state/1\",\"last_seq\":0,\"last_head_sha256\":null,\"last_timestamp_unix\":0,\"last_verified_chunk_index\":0,\"last_verified_chunk_sha256\":null,\"consecutive_errors\":3,\"cooldown_until_unix\":0,\"hard_trip_reason\":\"\",\"unserved\":[]}\n"
+  },
+  {
+   "name": "peer state unknown field",
+   "root": "t_peer_state",
+   "args": [
+    "{\"format\":\"binaric-canon-peer-state/1\",\"x\":1,\"last_seq\":7,\"last_head_sha256\":\"abababababababababababababababababababababababababababababababab\",\"last_timestamp_unix\":9,\"last_verified_chunk_index\":2,\"last_verified_chunk_sha256\":\"abababababababababababababababababababababababababababababababab\",\"consecutive_errors\":1,\"cooldown_until_unix\":3,\"hard_trip_reason\":\"rollback\",\"unserved\":[\"msg:abababababababababababababababababababababababababababababababab\",\"bundle:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"]}\n"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer state missing field",
+   "root": "t_peer_state",
+   "args": [
+    "{\"format\":\"binaric-canon-peer-state/1\",\"last_seq\":7,\"last_head_sha256\":\"abababababababababababababababababababababababababababababababab\",\"last_timestamp_unix\":9,\"last_verified_chunk_index\":2,\"last_verified_chunk_sha256\":\"abababababababababababababababababababababababababababababababab\",\"consecutive_errors\":1,\"hard_trip_reason\":\"rollback\",\"unserved\":[\"msg:abababababababababababababababababababababababababababababababab\",\"bundle:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"]}\n"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer state negative seq",
+   "root": "t_peer_state",
+   "args": [
+    "{\"format\":\"binaric-canon-peer-state/1\",\"last_seq\":-7,\"last_head_sha256\":\"abababababababababababababababababababababababababababababababab\",\"last_timestamp_unix\":9,\"last_verified_chunk_index\":2,\"last_verified_chunk_sha256\":\"abababababababababababababababababababababababababababababababab\",\"consecutive_errors\":1,\"cooldown_until_unix\":3,\"hard_trip_reason\":\"rollback\",\"unserved\":[\"msg:abababababababababababababababababababababababababababababababab\",\"bundle:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"]}\n"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer state seq without head hash",
+   "root": "t_peer_state",
+   "args": [
+    "{\"format\":\"binaric-canon-peer-state/1\",\"last_seq\":1,\"last_head_sha256\":null,\"last_timestamp_unix\":0,\"last_verified_chunk_index\":0,\"last_verified_chunk_sha256\":null,\"consecutive_errors\":3,\"cooldown_until_unix\":0,\"hard_trip_reason\":\"\",\"unserved\":[]}\n"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer state chunk without hash",
+   "root": "t_peer_state",
+   "args": [
+    "{\"format\":\"binaric-canon-peer-state/1\",\"last_seq\":0,\"last_head_sha256\":null,\"last_timestamp_unix\":0,\"last_verified_chunk_index\":1,\"last_verified_chunk_sha256\":null,\"consecutive_errors\":3,\"cooldown_until_unix\":0,\"hard_trip_reason\":\"\",\"unserved\":[]}\n"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer state bad kind in unserved",
+   "root": "t_peer_state",
+   "args": [
+    "{\"format\":\"binaric-canon-peer-state/1\",\"last_seq\":7,\"last_head_sha256\":\"abababababababababababababababababababababababababababababababab\",\"last_timestamp_unix\":9,\"last_verified_chunk_index\":2,\"last_verified_chunk_sha256\":\"abababababababababababababababababababababababababababababababab\",\"consecutive_errors\":1,\"cooldown_until_unix\":3,\"hard_trip_reason\":\"rollback\",\"unserved\":[\"note:abababababababababababababababababababababababababababababababab\",\"bundle:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"]}\n"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer state cut short",
+   "root": "t_peer_state",
+   "args": [
+    "{\"format\":\"binaric-canon-peer-state/1\",\"last_seq\":7,\"last_head_sha256\":\"abababababababababababababababababababababababababababababababab\",\"last_timestamp_unix\":9,\"last_verified_chunk_index\":2,\"last_ve"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer state empty",
+   "root": "t_peer_state",
+   "args": [
+    ""
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer state 257 unserved",
+   "root": "t_peer_state",
+   "args": [
+    "{\"format\":\"binaric-canon-peer-state/1\",\"last_seq\":0,\"last_head_sha256\":null,\"last_timestamp_unix\":0,\"last_verified_chunk_index\":0,\"last_verified_chunk_sha256\":null,\"consecutive_errors\":3,\"cooldown_until_unix\":0,\"hard_trip_reason\":\"\",\"unserved\":[\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\",\"msg:abababababababababababababababababababababababababababababababab\"]}\n"
+   ],
+   "expect_str": "refused"
+  },
+  {
+   "name": "peer prefix of 1 lines",
+   "root": "t_peer_prefix",
+   "args": [
+    1,
+    ""
+   ],
+   "expect_i64": 0
+  },
+  {
+   "name": "peer prefix of 2 lines",
+   "root": "t_peer_prefix",
+   "args": [
+    2,
+    ""
+   ],
+   "expect_i64": 1
+  },
+  {
+   "name": "peer prefix of 4 lines",
+   "root": "t_peer_prefix",
+   "args": [
+    4,
+    ""
+   ],
+   "expect_i64": 3
+  },
+  {
+   "name": "peer prefix of 2 lines and a rest",
+   "root": "t_peer_prefix",
+   "args": [
+    2,
+    "x"
+   ],
+   "expect_i64": -1
+  },
+  {
+   "name": "peer prefix of 0 lines",
+   "root": "t_peer_prefix",
+   "args": [
+    0,
+    ""
+   ],
+   "expect_i64": -1
+  },
+  {
+   "name": "peer chunk in order",
+   "root": "t_peer_chunk",
+   "args": [
+    3,
+    0
+   ],
+   "expect_str": "0 0"
+  },
+  {
+   "name": "peer chunk newer entry cut off",
+   "root": "t_peer_chunk",
+   "args": [
+    2,
+    0
+   ],
+   "expect_str": "0 0"
+  },
+  {
+   "name": "peer chunk frontier after 2 entries",
+   "root": "t_peer_chunk",
+   "args": [
+    3,
+    1
+   ],
+   "expect_str": "0 2"
+  },
+  {
+   "name": "peer chunk frontier is all that is committed",
+   "root": "t_peer_chunk",
+   "args": [
+    2,
+    1
+   ],
+   "expect_str": "0 2"
+  },
+  {
+   "name": "peer chunk committed part ends before the frontier",
+   "root": "t_peer_chunk",
+   "args": [
+    1,
+    1
+   ],
+   "expect_str": "2 0"
+  },
+  {
+   "name": "peer chunk frontier of another history",
+   "root": "t_peer_chunk",
+   "args": [
+    3,
+    2
+   ],
+   "expect_str": "2 0"
+  },
+  {
+   "name": "peer chunk wrong link",
+   "root": "t_peer_chunk",
+   "args": [
+    3,
+    3
+   ],
+   "expect_str": "1 0"
+  },
+  {
+   "name": "peer chunk wrong link after a whole frontier chunk",
+   "root": "t_peer_chunk",
+   "args": [
+    3,
+    4
+   ],
+   "expect_str": "2 0"
+  },
+  {
+   "name": "peer chunk other head hash",
+   "root": "t_peer_chunk",
+   "args": [
+    3,
+    5
+   ],
+   "expect_str": "3 0"
+  },
+  {
+   "name": "peer chunk fewer entries than committed",
+   "root": "t_peer_chunk",
+   "args": [
+    3,
+    6
+   ],
+   "expect_str": "1 0"
+  },
+  {
+   "name": "peer config two peers",
+   "root": "t_peer_config",
+   "args": [
+    "{ \"format\":\"binaric-canon-peers/1\", \"max_new_entries_per_sync\":500, \"peers\":[{\"url\":\"https://a.example\",\"pubkey_hex\":\"$K\"},{\"url\":\"http://127.0.0.1:1\",\"pubkey_hex\":\"$L\"}] }"
+   ],
+   "expect_str": "|500"
+  },
+  {
+   "name": "peer config no peers",
+   "root": "t_peer_config",
+   "args": [
+    "{ \"format\":\"binaric-canon-peers/1\", \"max_new_entries_per_sync\":500, \"peers\":[] }"
+   ],
+   "expect_str": "|500"
+  },
+  {
+   "name": "peer config plain http to another host",
+   "root": "t_peer_config",
+   "args": [
+    "{ \"format\":\"binaric-canon-peers/1\", \"max_new_entries_per_sync\":500, \"peers\":[{\"url\":\"http://a.example\",\"pubkey_hex\":\"$K\"}] }"
+   ],
+   "expect_str": "peers file has an invalid peer: url (https://, or http:// to loopback only) or pubkey_hex|500"
+  },
+  {
+   "name": "peer config second peer bad",
+   "root": "t_peer_config",
+   "args": [
+    "{ \"format\":\"binaric-canon-peers/1\", \"max_new_entries_per_sync\":500, \"peers\":[{\"url\":\"https://a.example\",\"pubkey_hex\":\"$K\"},{\"url\":\"http://b.example\",\"pubkey_hex\":\"$L\"}] }"
+   ],
+   "expect_str": "peers file has an invalid peer: url (https://, or http:// to loopback only) or pubkey_hex|500"
+  },
+  {
+   "name": "peer config same key twice",
+   "root": "t_peer_config",
+   "args": [
+    "{ \"format\":\"binaric-canon-peers/1\", \"max_new_entries_per_sync\":500, \"peers\":[{\"url\":\"https://a.example\",\"pubkey_hex\":\"$K\"},{\"url\":\"https://b.example\",\"pubkey_hex\":\"$K\"}] }"
+   ],
+   "expect_str": "peers file lists the same key twice|500"
+  },
+  {
+   "name": "peer config short key",
+   "root": "t_peer_config",
+   "args": [
+    "{ \"format\":\"binaric-canon-peers/1\", \"max_new_entries_per_sync\":500, \"peers\":[{\"url\":\"https://a.example\",\"pubkey_hex\":\"00\"}] }"
+   ],
+   "expect_str": "peers file has an invalid peer: url (https://, or http:// to loopback only) or pubkey_hex|500"
+  },
+  {
+   "name": "peer config extra field in a peer",
+   "root": "t_peer_config",
+   "args": [
+    "{ \"format\":\"binaric-canon-peers/1\", \"max_new_entries_per_sync\":500, \"peers\":[{\"url\":\"https://a.example\",\"pubkey_hex\":\"$K\",\"x\":1}] }"
+   ],
+   "expect_str": "peers file has an invalid peer: url (https://, or http:// to loopback only) or pubkey_hex|500"
+  },
+  {
+   "name": "peer config limit 0",
+   "root": "t_peer_config",
+   "args": [
+    "{ \"format\":\"binaric-canon-peers/1\", \"max_new_entries_per_sync\":0, \"peers\":[{\"url\":\"https://a.example\",\"pubkey_hex\":\"$K\"}] }"
+   ],
+   "expect_str": "max_new_entries_per_sync must be 1 to 100000|0"
+  },
+  {
+   "name": "peer config other format",
+   "root": "t_peer_config",
+   "args": [
+    "{ \"format\":\"x\", \"max_new_entries_per_sync\":500, \"peers\":[] }"
+   ],
+   "expect_str": "peers file is not a binaric-canon-peers/1 document|500"
+  },
+  {
+   "name": "peer config unknown field",
+   "root": "t_peer_config",
+   "args": [
+    "{ \"format\":\"binaric-canon-peers/1\", \"max_new_entries_per_sync\":500, \"peers\":[] ,\"x\":1}"
+   ],
+   "expect_str": "peers file is not a binaric-canon-peers/1 document|500"
+  },
+  {
+   "name": "peer config not JSON",
+   "root": "t_peer_config",
+   "args": [
+    "{"
+   ],
+   "expect_str": "peers file is not a binaric-canon-peers/1 document|-1"
+  },
+  {
+   "name": "peer unserved list keeps one of each",
+   "root": "t_peer_rows",
+   "args": [
+    3
+   ],
+   "expect_str": "yes 3"
+  },
+  {
+   "name": "peer unserved list takes 256",
+   "root": "t_peer_rows",
+   "args": [
+    256
+   ],
+   "expect_str": "yes 256"
+  },
+  {
+   "name": "peer unserved list takes no more",
+   "root": "t_peer_rows",
+   "args": [
+    257
+   ],
+   "expect_str": "no 256"
+  },
+  {
+   "name": "bundle sections: four sections",
+   "root": "bi_sections",
+   "args": [
+    "0x42494e4152494300010003000000040001005800000000000000020000000000000002005a00000000000000010000000000000003005b00000000000000030000000000000004005e00000000000000010000000000000061626364656667"
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "bundle sections: any table order",
+   "root": "bi_sections",
+   "args": [
+    "0x42494e4152494300010003000000040003005b00000000000000030000000000000001005800000000000000020000000000000004005e00000000000000010000000000000002005a00000000000000010000000000000061626364656667"
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "bundle sections: empty sections",
+   "root": "bi_sections",
+   "args": [
+    "0x42494e4152494300010003000000040001005800000000000000000000000000000002005800000000000000000000000000000003005800000000000000010000000000000004005900000000000000000000000000000078"
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "bundle sections: unknown ancillary ones",
+   "root": "bi_sections",
+   "args": [
+    "0x42494e4152494300010003000000060001007c00000000000000020000000000000002007e00000000000000010000000000000003007f000000000000000300000000000000040082000000000000000100000000000000009083000000000000000100000000000000019084000000000000000100000000000000616263646566676162"
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "bundle sections: 64 sections",
+   "root": "bi_sections",
+   "args": [
+    "0x42494e415249430001000300000040003b90d20400000000000001000000000000003a90d10400000000000001000000000000003990d00400000000000001000000000000003890cf0400000000000001000000000000003790ce0400000000000001000000000000003690cd0400000000000001000000000000003590cc0400000000000001000000000000003490cb0400000000000001000000000000003390ca0400000000000001000000000000003290c90400000000000001000000000000003190c80400000000000001000000000000003090c70400000000000001000000000000002f90c60400000000000001000000000000002e90c50400000000000001000000000000002d90c40400000000000001000000000000002c90c30400000000000001000000000000002b90c20400000000000001000000000000002a90c10400000000000001000000000000002990c00400000000000001000000000000002890bf0400000000000001000000000000002790be0400000000000001000000000000002690bd0400000000000001000000000000002590bc0400000000000001000000000000002490bb0400000000000001000000000000002390ba0400000000000001000000000000002290b90400000000000001000000000000002190b80400000000000001000000000000002090b70400000000000001000000000000001f90b60400000000000001000000000000001e90b50400000000000001000000000000001d90b40400000000000001000000000000001c90b30400000000000001000000000000001b90b20400000000000001000000000000001a90b10400000000000001000000000000001990b00400000000000001000000000000001890af0400000000000001000000000000001790ae0400000000000001000000000000001690ad0400000000000001000000000000001590ac0400000000000001000000000000001490ab0400000000000001000000000000001390aa0400000000000001000000000000001290a90400000000000001000000000000001190a80400000000000001000000000000001090a70400000000000001000000000000000f90a60400000000000001000000000000000e90a50400000000000001000000000000000d90a40400000000000001000000000000000c90a30400000000000001000000000000000b90a20400000000000001000000000000000a90a10400000000000001000000000000000990a004000000000000010000000000000008909f04000000000000010000000000000007909e04000000000000010000000000000006909d04000000000000010000000000000005909c04000000000000010000000000000004909b04000000000000010000000000000003909a040000000000000100000000000000029099040000000000000100000000000000019098040000000000000100000000000000009097040000000000000100000000000000040096040000000000000100000000000000030093040000000000000300000000000000020092040000000000000100000000000000010090040000000000000200000000000000616263646566677a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "bundle sections: 65 sections",
+   "root": "bi_sections",
+   "args": [
+    "0x42494e415249430001000300000041000100a20400000000000002000000000000000200a40400000000000001000000000000000300a50400000000000003000000000000000400a80400000000000001000000000000000090a90400000000000001000000000000000190aa0400000000000001000000000000000290ab0400000000000001000000000000000390ac0400000000000001000000000000000490ad0400000000000001000000000000000590ae0400000000000001000000000000000690af0400000000000001000000000000000790b00400000000000001000000000000000890b10400000000000001000000000000000990b20400000000000001000000000000000a90b30400000000000001000000000000000b90b40400000000000001000000000000000c90b50400000000000001000000000000000d90b60400000000000001000000000000000e90b70400000000000001000000000000000f90b80400000000000001000000000000001090b90400000000000001000000000000001190ba0400000000000001000000000000001290bb0400000000000001000000000000001390bc0400000000000001000000000000001490bd0400000000000001000000000000001590be0400000000000001000000000000001690bf0400000000000001000000000000001790c00400000000000001000000000000001890c10400000000000001000000000000001990c20400000000000001000000000000001a90c30400000000000001000000000000001b90c40400000000000001000000000000001c90c50400000000000001000000000000001d90c60400000000000001000000000000001e90c70400000000000001000000000000001f90c80400000000000001000000000000002090c90400000000000001000000000000002190ca0400000000000001000000000000002290cb0400000000000001000000000000002390cc0400000000000001000000000000002490cd0400000000000001000000000000002590ce0400000000000001000000000000002690cf0400000000000001000000000000002790d00400000000000001000000000000002890d10400000000000001000000000000002990d20400000000000001000000000000002a90d30400000000000001000000000000002b90d40400000000000001000000000000002c90d50400000000000001000000000000002d90d60400000000000001000000000000002e90d70400000000000001000000000000002f90d80400000000000001000000000000003090d90400000000000001000000000000003190da0400000000000001000000000000003290db0400000000000001000000000000003390dc0400000000000001000000000000003490dd0400000000000001000000000000003590de0400000000000001000000000000003690df0400000000000001000000000000003790e00400000000000001000000000000003890e10400000000000001000000000000003990e20400000000000001000000000000003a90e30400000000000001000000000000003b90e40400000000000001000000000000003c90e5040000000000000100000000000000616263646566677a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "bundle sections: three sections",
+   "root": "bi_sections",
+   "args": [
+    "0x42494e41524943000100030000000300010046000000000000000200000000000000020048000000000000000100000000000000030049000000000000000300000000000000616263646566"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "bundle sections: a critical one missing",
+   "root": "bi_sections",
+   "args": [
+    "0x42494e4152494300010003000000040001005800000000000000020000000000000002005a00000000000000010000000000000003005b00000000000000030000000000000001805e00000000000000010000000000000061626364656667"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "bundle sections: unknown critical one",
+   "root": "bi_sections",
+   "args": [
+    "0x42494e4152494300010003000000050001006a00000000000000020000000000000002006c00000000000000010000000000000003006d0000000000000003000000000000000400700000000000000001000000000000000500710000000000000001000000000000006162636465666761"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "bundle sections: kind 0",
+   "root": "bi_sections",
+   "args": [
+    "0x42494e4152494300010003000000050001006a00000000000000020000000000000002006c00000000000000010000000000000003006d0000000000000003000000000000000400700000000000000001000000000000000000710000000000000001000000000000006162636465666761"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "bundle sections: critical one twice",
+   "root": "bi_sections",
+   "args": [
+    "0x42494e4152494300010003000000050001006a00000000000000020000000000000002006c00000000000000010000000000000003006d0000000000000003000000000000000400700000000000000001000000000000000100710000000000000001000000000000006162636465666761"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "bundle sections: unknown ancillary one twice",
+   "root": "bi_sections",
+   "args": [
+    "0x42494e4152494300010003000000060001007c00000000000000020000000000000002007e00000000000000010000000000000003007f000000000000000300000000000000040082000000000000000100000000000000009083000000000000000100000000000000009084000000000000000100000000000000616263646566676162"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "bundle sections: trailing byte",
+   "root": "bi_sections",
+   "args": [
+    "0x42494e4152494300010003000000040001005800000000000000020000000000000002005a00000000000000010000000000000003005b00000000000000030000000000000004005e0000000000000001000000000000006162636465666778"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "bundle sections: gap",
+   "root": "bi_sections",
+   "args": [
+    "0x42494e4152494300010003000000040001005800000000000000020000000000000002005a00000000000000010000000000000003005b00000000000000030000000000000004005f0000000000000001000000000000006162636465666778"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "bundle sections: overlap",
+   "root": "bi_sections",
+   "args": [
+    "0x42494e4152494300010003000000040001005800000000000000020000000000000002005a00000000000000010000000000000003005b00000000000000030000000000000004005d00000000000000010000000000000061626364656667"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "bundle sections: last byte missing",
+   "root": "bi_sections",
+   "args": [
+    "0x42494e4152494300010003000000040001005800000000000000020000000000000002005a00000000000000010000000000000003005b00000000000000030000000000000004005e000000000000000100000000000000616263646566"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "bundle sections: table cut",
+   "root": "bi_sections",
+   "args": [
+    "0x42494e4152494300010003000000040001005800000000000000020000000000000002005a00000000000000010000000000000003005b0000000000"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "bundle sections: offset beyond 63 bits",
+   "root": "bi_sections",
+   "args": [
+    "0x42494e4152494300010003000000040001005800000000000000020000000000000002005a00000000000000010000000000000003005b00000000000000030000000000000004005e00000000000080010000000000000061626364656667"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "bundle sections: magic",
+   "root": "bi_sections",
+   "args": [
+    "0x58494e4152494300010003000000040001005800000000000000020000000000000002005a00000000000000010000000000000003005b00000000000000030000000000000004005e00000000000000010000000000000061626364656667"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "bundle sections: bundle version",
+   "root": "bi_sections",
+   "args": [
+    "0x42494e4152494300020003000000040001005800000000000000020000000000000002005a00000000000000010000000000000003005b00000000000000030000000000000004005e00000000000000010000000000000061626364656667"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "bundle sections: hash version",
+   "root": "bi_sections",
+   "args": [
+    "0x42494e4152494300010002000000040001005800000000000000020000000000000002005a00000000000000010000000000000003005b00000000000000030000000000000004005e00000000000000010000000000000061626364656667"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "bundle sections: empty file",
+   "root": "bi_sections",
+   "args": [
+    "0x"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "marker lines: empty",
+   "root": "ad_marker_rows",
+   "args": [
+    "0x"
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "marker lines: one line",
+   "root": "ad_marker_rows",
+   "args": [
+    "0x6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616120313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131310a"
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "marker lines: old and new lines",
+   "root": "ad_marker_rows",
+   "args": [
+    "0x616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161610a6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616120313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131310a6262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626220323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232320a"
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "marker lines: 64 lines",
+   "root": "ad_marker_rows",
+   "args": [
+    "0x303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030300a303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130310a303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230320a303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330330a303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430340a303530353035303530353035303530353035303530353035303530353035303530353035303530353035303530353035303530353035303530353035303530350a303630363036303630363036303630363036303630363036303630363036303630363036303630363036303630363036303630363036303630363036303630360a303730373037303730373037303730373037303730373037303730373037303730373037303730373037303730373037303730373037303730373037303730370a303830383038303830383038303830383038303830383038303830383038303830383038303830383038303830383038303830383038303830383038303830380a303930393039303930393039303930393039303930393039303930393039303930393039303930393039303930393039303930393039303930393039303930390a306130613061306130613061306130613061306130613061306130613061306130613061306130613061306130613061306130613061306130613061306130610a306230623062306230623062306230623062306230623062306230623062306230623062306230623062306230623062306230623062306230623062306230620a306330633063306330633063306330633063306330633063306330633063306330633063306330633063306330633063306330633063306330633063306330630a306430643064306430643064306430643064306430643064306430643064306430643064306430643064306430643064306430643064306430643064306430640a306530653065306530653065306530653065306530653065306530653065306530653065306530653065306530653065306530653065306530653065306530650a306630663066306630663066306630663066306630663066306630663066306630663066306630663066306630663066306630663066306630663066306630660a313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031300a313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131310a313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231320a313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331330a313431343134313431343134313431343134313431343134313431343134313431343134313431343134313431343134313431343134313431343134313431340a313531353135313531353135313531353135313531353135313531353135313531353135313531353135313531353135313531353135313531353135313531350a313631363136313631363136313631363136313631363136313631363136313631363136313631363136313631363136313631363136313631363136313631360a313731373137313731373137313731373137313731373137313731373137313731373137313731373137313731373137313731373137313731373137313731370a313831383138313831383138313831383138313831383138313831383138313831383138313831383138313831383138313831383138313831383138313831380a313931393139313931393139313931393139313931393139313931393139313931393139313931393139313931393139313931393139313931393139313931390a316131613161316131613161316131613161316131613161316131613161316131613161316131613161316131613161316131613161316131613161316131610a316231623162316231623162316231623162316231623162316231623162316231623162316231623162316231623162316231623162316231623162316231620a316331633163316331633163316331633163316331633163316331633163316331633163316331633163316331633163316331633163316331633163316331630a316431643164316431643164316431643164316431643164316431643164316431643164316431643164316431643164316431643164316431643164316431640a316531653165316531653165316531653165316531653165316531653165316531653165316531653165316531653165316531653165316531653165316531650a316631663166316631663166316631663166316631663166316631663166316631663166316631663166316631663166316631663166316631663166316631660a323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032300a323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132310a323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232320a323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332330a323432343234323432343234323432343234323432343234323432343234323432343234323432343234323432343234323432343234323432343234323432340a323532353235323532353235323532353235323532353235323532353235323532353235323532353235323532353235323532353235323532353235323532350a323632363236323632363236323632363236323632363236323632363236323632363236323632363236323632363236323632363236323632363236323632360a323732373237323732373237323732373237323732373237323732373237323732373237323732373237323732373237323732373237323732373237323732370a323832383238323832383238323832383238323832383238323832383238323832383238323832383238323832383238323832383238323832383238323832380a323932393239323932393239323932393239323932393239323932393239323932393239323932393239323932393239323932393239323932393239323932390a326132613261326132613261326132613261326132613261326132613261326132613261326132613261326132613261326132613261326132613261326132610a326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232620a326332633263326332633263326332633263326332633263326332633263326332633263326332633263326332633263326332633263326332633263326332630a326432643264326432643264326432643264326432643264326432643264326432643264326432643264326432643264326432643264326432643264326432640a326532653265326532653265326532653265326532653265326532653265326532653265326532653265326532653265326532653265326532653265326532650a326632663266326632663266326632663266326632663266326632663266326632663266326632663266326632663266326632663266326632663266326632660a333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033300a333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133310a333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233320a333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333330a333433343334333433343334333433343334333433343334333433343334333433343334333433343334333433343334333433343334333433343334333433340a333533353335333533353335333533353335333533353335333533353335333533353335333533353335333533353335333533353335333533353335333533350a333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633360a333733373337333733373337333733373337333733373337333733373337333733373337333733373337333733373337333733373337333733373337333733370a333833383338333833383338333833383338333833383338333833383338333833383338333833383338333833383338333833383338333833383338333833380a333933393339333933393339333933393339333933393339333933393339333933393339333933393339333933393339333933393339333933393339333933390a336133613361336133613361336133613361336133613361336133613361336133613361336133613361336133613361336133613361336133613361336133610a336233623362336233623362336233623362336233623362336233623362336233623362336233623362336233623362336233623362336233623362336233620a336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333630a336433643364336433643364336433643364336433643364336433643364336433643364336433643364336433643364336433643364336433643364336433640a336533653365336533653365336533653365336533653365336533653365336533653365336533653365336533653365336533653365336533653365336533650a336633663366336633663366336633663366336633663366336633663366336633663366336633663366336633663366336633663366336633663366336633660a"
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "marker lines: 65 lines",
+   "root": "ad_marker_rows",
+   "args": [
+    "0x303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030300a303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130310a303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230320a303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330330a303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430340a303530353035303530353035303530353035303530353035303530353035303530353035303530353035303530353035303530353035303530353035303530350a303630363036303630363036303630363036303630363036303630363036303630363036303630363036303630363036303630363036303630363036303630360a303730373037303730373037303730373037303730373037303730373037303730373037303730373037303730373037303730373037303730373037303730370a303830383038303830383038303830383038303830383038303830383038303830383038303830383038303830383038303830383038303830383038303830380a303930393039303930393039303930393039303930393039303930393039303930393039303930393039303930393039303930393039303930393039303930390a306130613061306130613061306130613061306130613061306130613061306130613061306130613061306130613061306130613061306130613061306130610a306230623062306230623062306230623062306230623062306230623062306230623062306230623062306230623062306230623062306230623062306230620a306330633063306330633063306330633063306330633063306330633063306330633063306330633063306330633063306330633063306330633063306330630a306430643064306430643064306430643064306430643064306430643064306430643064306430643064306430643064306430643064306430643064306430640a306530653065306530653065306530653065306530653065306530653065306530653065306530653065306530653065306530653065306530653065306530650a306630663066306630663066306630663066306630663066306630663066306630663066306630663066306630663066306630663066306630663066306630660a313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031300a313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131310a313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231320a313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331330a313431343134313431343134313431343134313431343134313431343134313431343134313431343134313431343134313431343134313431343134313431340a313531353135313531353135313531353135313531353135313531353135313531353135313531353135313531353135313531353135313531353135313531350a313631363136313631363136313631363136313631363136313631363136313631363136313631363136313631363136313631363136313631363136313631360a313731373137313731373137313731373137313731373137313731373137313731373137313731373137313731373137313731373137313731373137313731370a313831383138313831383138313831383138313831383138313831383138313831383138313831383138313831383138313831383138313831383138313831380a313931393139313931393139313931393139313931393139313931393139313931393139313931393139313931393139313931393139313931393139313931390a316131613161316131613161316131613161316131613161316131613161316131613161316131613161316131613161316131613161316131613161316131610a316231623162316231623162316231623162316231623162316231623162316231623162316231623162316231623162316231623162316231623162316231620a316331633163316331633163316331633163316331633163316331633163316331633163316331633163316331633163316331633163316331633163316331630a316431643164316431643164316431643164316431643164316431643164316431643164316431643164316431643164316431643164316431643164316431640a316531653165316531653165316531653165316531653165316531653165316531653165316531653165316531653165316531653165316531653165316531650a316631663166316631663166316631663166316631663166316631663166316631663166316631663166316631663166316631663166316631663166316631660a323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032300a323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132310a323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232320a323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332330a323432343234323432343234323432343234323432343234323432343234323432343234323432343234323432343234323432343234323432343234323432340a323532353235323532353235323532353235323532353235323532353235323532353235323532353235323532353235323532353235323532353235323532350a323632363236323632363236323632363236323632363236323632363236323632363236323632363236323632363236323632363236323632363236323632360a323732373237323732373237323732373237323732373237323732373237323732373237323732373237323732373237323732373237323732373237323732370a323832383238323832383238323832383238323832383238323832383238323832383238323832383238323832383238323832383238323832383238323832380a323932393239323932393239323932393239323932393239323932393239323932393239323932393239323932393239323932393239323932393239323932390a326132613261326132613261326132613261326132613261326132613261326132613261326132613261326132613261326132613261326132613261326132610a326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232620a326332633263326332633263326332633263326332633263326332633263326332633263326332633263326332633263326332633263326332633263326332630a326432643264326432643264326432643264326432643264326432643264326432643264326432643264326432643264326432643264326432643264326432640a326532653265326532653265326532653265326532653265326532653265326532653265326532653265326532653265326532653265326532653265326532650a326632663266326632663266326632663266326632663266326632663266326632663266326632663266326632663266326632663266326632663266326632660a333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033300a333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133310a333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233320a333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333330a333433343334333433343334333433343334333433343334333433343334333433343334333433343334333433343334333433343334333433343334333433340a333533353335333533353335333533353335333533353335333533353335333533353335333533353335333533353335333533353335333533353335333533350a333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633360a333733373337333733373337333733373337333733373337333733373337333733373337333733373337333733373337333733373337333733373337333733370a333833383338333833383338333833383338333833383338333833383338333833383338333833383338333833383338333833383338333833383338333833380a333933393339333933393339333933393339333933393339333933393339333933393339333933393339333933393339333933393339333933393339333933390a336133613361336133613361336133613361336133613361336133613361336133613361336133613361336133613361336133613361336133613361336133610a336233623362336233623362336233623362336233623362336233623362336233623362336233623362336233623362336233623362336233623362336233620a336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333630a336433643364336433643364336433643364336433643364336433643364336433643364336433643364336433643364336433643364336433643364336433640a336533653365336533653365336533653365336533653365336533653365336533653365336533653365336533653365336533653365336533653365336533650a336633663366336633663366336633663366336633663366336633663366336633663366336633663366336633663366336633663366336633663366336633660a343034303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430343034300a"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "marker lines: no newline at the end",
+   "root": "ad_marker_rows",
+   "args": [
+    "0x61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "marker lines: no newline after a hash",
+   "root": "ad_marker_rows",
+   "args": [
+    "0x616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161612031313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "marker lines: uppercase",
+   "root": "ad_marker_rows",
+   "args": [
+    "0x414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141410a"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "marker lines: blank line",
+   "root": "ad_marker_rows",
+   "args": [
+    "0x616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161610a0a"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "marker lines: two spaces",
+   "root": "ad_marker_rows",
+   "args": [
+    "0x616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161612020313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131310a"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "marker lines: space and no hash",
+   "root": "ad_marker_rows",
+   "args": [
+    "0x61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161200a"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "marker lines: carriage return",
+   "root": "ad_marker_rows",
+   "args": [
+    "0x616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161610d0a"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "marker lines: short hash",
+   "root": "ad_marker_rows",
+   "args": [
+    "0x61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161203131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131310a"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "marker add: first",
+   "root": "ad_marker_add",
+   "args": [
+    "0x",
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa22222222222222222222222222222222222222222222222222222222222222221111111111111111111111111111111111111111111111111111111111111111"
+   ],
+   "expect_i64": 0
+  },
+  {
+   "name": "marker add: there already",
+   "root": "ad_marker_add",
+   "args": [
+    "0x626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262620a6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616120313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131310a",
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa22222222222222222222222222222222222222222222222222222222222222221111111111111111111111111111111111111111111111111111111111111111"
+   ],
+   "expect_i64": 1
+  },
+  {
+   "name": "marker add: old line there already",
+   "root": "ad_marker_add",
+   "args": [
+    "0x616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161610a",
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2222222222222222222222222222222222222222222222222222222222222222"
+   ],
+   "expect_i64": 1
+  },
+  {
+   "name": "marker add: new line beside the old one",
+   "root": "ad_marker_add",
+   "args": [
+    "0x616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161610a",
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa22222222222222222222222222222222222222222222222222222222222222221111111111111111111111111111111111111111111111111111111111111111"
+   ],
+   "expect_i64": 0
+  },
+  {
+   "name": "marker add: another file of the author",
+   "root": "ad_marker_add",
+   "args": [
+    "0x6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616120313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131310a",
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222"
+   ],
+   "expect_i64": 0
+  },
+  {
+   "name": "marker add: a file hash is no fingerprint",
+   "root": "ad_marker_add",
+   "args": [
+    "0x6262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626220616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161610a",
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2222222222222222222222222222222222222222222222222222222222222222"
+   ],
+   "expect_i64": 0
+  },
+  {
+   "name": "marker add: 63 lines",
+   "root": "ad_marker_add",
+   "args": [
+    "0x303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030300a303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130310a303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230320a303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330330a303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430340a303530353035303530353035303530353035303530353035303530353035303530353035303530353035303530353035303530353035303530353035303530350a303630363036303630363036303630363036303630363036303630363036303630363036303630363036303630363036303630363036303630363036303630360a303730373037303730373037303730373037303730373037303730373037303730373037303730373037303730373037303730373037303730373037303730370a303830383038303830383038303830383038303830383038303830383038303830383038303830383038303830383038303830383038303830383038303830380a303930393039303930393039303930393039303930393039303930393039303930393039303930393039303930393039303930393039303930393039303930390a306130613061306130613061306130613061306130613061306130613061306130613061306130613061306130613061306130613061306130613061306130610a306230623062306230623062306230623062306230623062306230623062306230623062306230623062306230623062306230623062306230623062306230620a306330633063306330633063306330633063306330633063306330633063306330633063306330633063306330633063306330633063306330633063306330630a306430643064306430643064306430643064306430643064306430643064306430643064306430643064306430643064306430643064306430643064306430640a306530653065306530653065306530653065306530653065306530653065306530653065306530653065306530653065306530653065306530653065306530650a306630663066306630663066306630663066306630663066306630663066306630663066306630663066306630663066306630663066306630663066306630660a313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031300a313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131310a313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231320a313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331330a313431343134313431343134313431343134313431343134313431343134313431343134313431343134313431343134313431343134313431343134313431340a313531353135313531353135313531353135313531353135313531353135313531353135313531353135313531353135313531353135313531353135313531350a313631363136313631363136313631363136313631363136313631363136313631363136313631363136313631363136313631363136313631363136313631360a313731373137313731373137313731373137313731373137313731373137313731373137313731373137313731373137313731373137313731373137313731370a313831383138313831383138313831383138313831383138313831383138313831383138313831383138313831383138313831383138313831383138313831380a313931393139313931393139313931393139313931393139313931393139313931393139313931393139313931393139313931393139313931393139313931390a316131613161316131613161316131613161316131613161316131613161316131613161316131613161316131613161316131613161316131613161316131610a316231623162316231623162316231623162316231623162316231623162316231623162316231623162316231623162316231623162316231623162316231620a316331633163316331633163316331633163316331633163316331633163316331633163316331633163316331633163316331633163316331633163316331630a316431643164316431643164316431643164316431643164316431643164316431643164316431643164316431643164316431643164316431643164316431640a316531653165316531653165316531653165316531653165316531653165316531653165316531653165316531653165316531653165316531653165316531650a316631663166316631663166316631663166316631663166316631663166316631663166316631663166316631663166316631663166316631663166316631660a323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032300a323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132310a323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232320a323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332330a323432343234323432343234323432343234323432343234323432343234323432343234323432343234323432343234323432343234323432343234323432340a323532353235323532353235323532353235323532353235323532353235323532353235323532353235323532353235323532353235323532353235323532350a323632363236323632363236323632363236323632363236323632363236323632363236323632363236323632363236323632363236323632363236323632360a323732373237323732373237323732373237323732373237323732373237323732373237323732373237323732373237323732373237323732373237323732370a323832383238323832383238323832383238323832383238323832383238323832383238323832383238323832383238323832383238323832383238323832380a323932393239323932393239323932393239323932393239323932393239323932393239323932393239323932393239323932393239323932393239323932390a326132613261326132613261326132613261326132613261326132613261326132613261326132613261326132613261326132613261326132613261326132610a326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232620a326332633263326332633263326332633263326332633263326332633263326332633263326332633263326332633263326332633263326332633263326332630a326432643264326432643264326432643264326432643264326432643264326432643264326432643264326432643264326432643264326432643264326432640a326532653265326532653265326532653265326532653265326532653265326532653265326532653265326532653265326532653265326532653265326532650a326632663266326632663266326632663266326632663266326632663266326632663266326632663266326632663266326632663266326632663266326632660a333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033300a333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133310a333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233320a333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333330a333433343334333433343334333433343334333433343334333433343334333433343334333433343334333433343334333433343334333433343334333433340a333533353335333533353335333533353335333533353335333533353335333533353335333533353335333533353335333533353335333533353335333533350a333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633360a333733373337333733373337333733373337333733373337333733373337333733373337333733373337333733373337333733373337333733373337333733370a333833383338333833383338333833383338333833383338333833383338333833383338333833383338333833383338333833383338333833383338333833380a333933393339333933393339333933393339333933393339333933393339333933393339333933393339333933393339333933393339333933393339333933390a336133613361336133613361336133613361336133613361336133613361336133613361336133613361336133613361336133613361336133613361336133610a336233623362336233623362336233623362336233623362336233623362336233623362336233623362336233623362336233623362336233623362336233620a336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333630a336433643364336433643364336433643364336433643364336433643364336433643364336433643364336433643364336433643364336433643364336433640a336533653365336533653365336533653365336533653365336533653365336533653365336533653365336533653365336533653365336533653365336533650a",
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa22222222222222222222222222222222222222222222222222222222222222221111111111111111111111111111111111111111111111111111111111111111"
+   ],
+   "expect_i64": 0
+  },
+  {
+   "name": "marker add: 64 lines",
+   "root": "ad_marker_add",
+   "args": [
+    "0x303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030300a303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130310a303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230320a303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330330a303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430340a303530353035303530353035303530353035303530353035303530353035303530353035303530353035303530353035303530353035303530353035303530350a303630363036303630363036303630363036303630363036303630363036303630363036303630363036303630363036303630363036303630363036303630360a303730373037303730373037303730373037303730373037303730373037303730373037303730373037303730373037303730373037303730373037303730370a303830383038303830383038303830383038303830383038303830383038303830383038303830383038303830383038303830383038303830383038303830380a303930393039303930393039303930393039303930393039303930393039303930393039303930393039303930393039303930393039303930393039303930390a306130613061306130613061306130613061306130613061306130613061306130613061306130613061306130613061306130613061306130613061306130610a306230623062306230623062306230623062306230623062306230623062306230623062306230623062306230623062306230623062306230623062306230620a306330633063306330633063306330633063306330633063306330633063306330633063306330633063306330633063306330633063306330633063306330630a306430643064306430643064306430643064306430643064306430643064306430643064306430643064306430643064306430643064306430643064306430640a306530653065306530653065306530653065306530653065306530653065306530653065306530653065306530653065306530653065306530653065306530650a306630663066306630663066306630663066306630663066306630663066306630663066306630663066306630663066306630663066306630663066306630660a313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031300a313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131310a313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231320a313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331330a313431343134313431343134313431343134313431343134313431343134313431343134313431343134313431343134313431343134313431343134313431340a313531353135313531353135313531353135313531353135313531353135313531353135313531353135313531353135313531353135313531353135313531350a313631363136313631363136313631363136313631363136313631363136313631363136313631363136313631363136313631363136313631363136313631360a313731373137313731373137313731373137313731373137313731373137313731373137313731373137313731373137313731373137313731373137313731370a313831383138313831383138313831383138313831383138313831383138313831383138313831383138313831383138313831383138313831383138313831380a313931393139313931393139313931393139313931393139313931393139313931393139313931393139313931393139313931393139313931393139313931390a316131613161316131613161316131613161316131613161316131613161316131613161316131613161316131613161316131613161316131613161316131610a316231623162316231623162316231623162316231623162316231623162316231623162316231623162316231623162316231623162316231623162316231620a316331633163316331633163316331633163316331633163316331633163316331633163316331633163316331633163316331633163316331633163316331630a316431643164316431643164316431643164316431643164316431643164316431643164316431643164316431643164316431643164316431643164316431640a316531653165316531653165316531653165316531653165316531653165316531653165316531653165316531653165316531653165316531653165316531650a316631663166316631663166316631663166316631663166316631663166316631663166316631663166316631663166316631663166316631663166316631660a323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032300a323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132310a323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232320a323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332330a323432343234323432343234323432343234323432343234323432343234323432343234323432343234323432343234323432343234323432343234323432340a323532353235323532353235323532353235323532353235323532353235323532353235323532353235323532353235323532353235323532353235323532350a323632363236323632363236323632363236323632363236323632363236323632363236323632363236323632363236323632363236323632363236323632360a323732373237323732373237323732373237323732373237323732373237323732373237323732373237323732373237323732373237323732373237323732370a323832383238323832383238323832383238323832383238323832383238323832383238323832383238323832383238323832383238323832383238323832380a323932393239323932393239323932393239323932393239323932393239323932393239323932393239323932393239323932393239323932393239323932390a326132613261326132613261326132613261326132613261326132613261326132613261326132613261326132613261326132613261326132613261326132610a326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232620a326332633263326332633263326332633263326332633263326332633263326332633263326332633263326332633263326332633263326332633263326332630a326432643264326432643264326432643264326432643264326432643264326432643264326432643264326432643264326432643264326432643264326432640a326532653265326532653265326532653265326532653265326532653265326532653265326532653265326532653265326532653265326532653265326532650a326632663266326632663266326632663266326632663266326632663266326632663266326632663266326632663266326632663266326632663266326632660a333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033300a333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133310a333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233320a333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333330a333433343334333433343334333433343334333433343334333433343334333433343334333433343334333433343334333433343334333433343334333433340a333533353335333533353335333533353335333533353335333533353335333533353335333533353335333533353335333533353335333533353335333533350a333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633360a333733373337333733373337333733373337333733373337333733373337333733373337333733373337333733373337333733373337333733373337333733370a333833383338333833383338333833383338333833383338333833383338333833383338333833383338333833383338333833383338333833383338333833380a333933393339333933393339333933393339333933393339333933393339333933393339333933393339333933393339333933393339333933393339333933390a336133613361336133613361336133613361336133613361336133613361336133613361336133613361336133613361336133613361336133613361336133610a336233623362336233623362336233623362336233623362336233623362336233623362336233623362336233623362336233623362336233623362336233620a336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333630a336433643364336433643364336433643364336433643364336433643364336433643364336433643364336433643364336433643364336433643364336433640a336533653365336533653365336533653365336533653365336533653365336533653365336533653365336533653365336533653365336533653365336533650a336633663366336633663366336633663366336633663366336633663366336633663366336633663366336633663366336633663366336633663366336633660a",
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa22222222222222222222222222222222222222222222222222222222222222221111111111111111111111111111111111111111111111111111111111111111"
+   ],
+   "expect_i64": 2
+  },
+  {
+   "name": "marker add: 64 lines with this one",
+   "root": "ad_marker_add",
+   "args": [
+    "0x303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030300a303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130310a303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230320a303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330330a303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430343034303430340a303530353035303530353035303530353035303530353035303530353035303530353035303530353035303530353035303530353035303530353035303530350a303630363036303630363036303630363036303630363036303630363036303630363036303630363036303630363036303630363036303630363036303630360a303730373037303730373037303730373037303730373037303730373037303730373037303730373037303730373037303730373037303730373037303730370a303830383038303830383038303830383038303830383038303830383038303830383038303830383038303830383038303830383038303830383038303830380a303930393039303930393039303930393039303930393039303930393039303930393039303930393039303930393039303930393039303930393039303930390a306130613061306130613061306130613061306130613061306130613061306130613061306130613061306130613061306130613061306130613061306130610a306230623062306230623062306230623062306230623062306230623062306230623062306230623062306230623062306230623062306230623062306230620a306330633063306330633063306330633063306330633063306330633063306330633063306330633063306330633063306330633063306330633063306330630a306430643064306430643064306430643064306430643064306430643064306430643064306430643064306430643064306430643064306430643064306430640a306530653065306530653065306530653065306530653065306530653065306530653065306530653065306530653065306530653065306530653065306530650a306630663066306630663066306630663066306630663066306630663066306630663066306630663066306630663066306630663066306630663066306630660a313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031303130313031300a313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131310a313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231320a313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331330a313431343134313431343134313431343134313431343134313431343134313431343134313431343134313431343134313431343134313431343134313431340a313531353135313531353135313531353135313531353135313531353135313531353135313531353135313531353135313531353135313531353135313531350a313631363136313631363136313631363136313631363136313631363136313631363136313631363136313631363136313631363136313631363136313631360a313731373137313731373137313731373137313731373137313731373137313731373137313731373137313731373137313731373137313731373137313731370a313831383138313831383138313831383138313831383138313831383138313831383138313831383138313831383138313831383138313831383138313831380a313931393139313931393139313931393139313931393139313931393139313931393139313931393139313931393139313931393139313931393139313931390a316131613161316131613161316131613161316131613161316131613161316131613161316131613161316131613161316131613161316131613161316131610a316231623162316231623162316231623162316231623162316231623162316231623162316231623162316231623162316231623162316231623162316231620a316331633163316331633163316331633163316331633163316331633163316331633163316331633163316331633163316331633163316331633163316331630a316431643164316431643164316431643164316431643164316431643164316431643164316431643164316431643164316431643164316431643164316431640a316531653165316531653165316531653165316531653165316531653165316531653165316531653165316531653165316531653165316531653165316531650a316631663166316631663166316631663166316631663166316631663166316631663166316631663166316631663166316631663166316631663166316631660a323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032303230323032300a323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132313231323132310a323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232320a323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332330a323432343234323432343234323432343234323432343234323432343234323432343234323432343234323432343234323432343234323432343234323432340a323532353235323532353235323532353235323532353235323532353235323532353235323532353235323532353235323532353235323532353235323532350a323632363236323632363236323632363236323632363236323632363236323632363236323632363236323632363236323632363236323632363236323632360a323732373237323732373237323732373237323732373237323732373237323732373237323732373237323732373237323732373237323732373237323732370a323832383238323832383238323832383238323832383238323832383238323832383238323832383238323832383238323832383238323832383238323832380a323932393239323932393239323932393239323932393239323932393239323932393239323932393239323932393239323932393239323932393239323932390a326132613261326132613261326132613261326132613261326132613261326132613261326132613261326132613261326132613261326132613261326132610a326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232623262326232620a326332633263326332633263326332633263326332633263326332633263326332633263326332633263326332633263326332633263326332633263326332630a326432643264326432643264326432643264326432643264326432643264326432643264326432643264326432643264326432643264326432643264326432640a326532653265326532653265326532653265326532653265326532653265326532653265326532653265326532653265326532653265326532653265326532650a326632663266326632663266326632663266326632663266326632663266326632663266326632663266326632663266326632663266326632663266326632660a333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033303330333033300a333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133313331333133310a333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233323332333233320a333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333330a333433343334333433343334333433343334333433343334333433343334333433343334333433343334333433343334333433343334333433343334333433340a333533353335333533353335333533353335333533353335333533353335333533353335333533353335333533353335333533353335333533353335333533350a333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633360a333733373337333733373337333733373337333733373337333733373337333733373337333733373337333733373337333733373337333733373337333733370a333833383338333833383338333833383338333833383338333833383338333833383338333833383338333833383338333833383338333833383338333833380a333933393339333933393339333933393339333933393339333933393339333933393339333933393339333933393339333933393339333933393339333933390a336133613361336133613361336133613361336133613361336133613361336133613361336133613361336133613361336133613361336133613361336133610a336233623362336233623362336233623362336233623362336233623362336233623362336233623362336233623362336233623362336233623362336233620a336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333633363336333630a336433643364336433643364336433643364336433643364336433643364336433643364336433643364336433643364336433643364336433643364336433640a336533653365336533653365336533653365336533653365336533653365336533653365336533653365336533653365336533653365336533653365336533650a336633663366336633663366336633663366336633663366336633663366336633663366336633663366336633663366336633663366336633663366336633660a",
+    "0x09090909090909090909090909090909090909090909090909090909090909092222222222222222222222222222222222222222222222222222222222222222"
+   ],
+   "expect_i64": 1
+  },
+  {
+   "name": "marker match: no rows",
+   "root": "ad_rows_match",
+   "args": [
+    "0x",
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "0x1111111111111111111111111111111111111111111111111111111111111111",
+    false
+   ],
+   "expect_i64": 0
+  },
+  {
+   "name": "marker match: another author",
+   "root": "ad_rows_match",
+   "args": [
+    "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb011111111111111111111111111111111111111111111111111111111111111111",
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "0x1111111111111111111111111111111111111111111111111111111111111111",
+    true
+   ],
+   "expect_i64": 0
+  },
+  {
+   "name": "marker match: this file",
+   "root": "ad_rows_match",
+   "args": [
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa011111111111111111111111111111111111111111111111111111111111111111",
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "0x1111111111111111111111111111111111111111111111111111111111111111",
+    false
+   ],
+   "expect_i64": 3
+  },
+  {
+   "name": "marker match: another file",
+   "root": "ad_rows_match",
+   "args": [
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa012222222222222222222222222222222222222222222222222222222222222222",
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "0x1111111111111111111111111111111111111111111111111111111111111111",
+    true
+   ],
+   "expect_i64": 2
+  },
+  {
+   "name": "marker match: old record",
+   "root": "ad_rows_match",
+   "args": [
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000000000000000000000000000000000000000000000000000000000000000000",
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "0x1111111111111111111111111111111111111111111111111111111111111111",
+    false
+   ],
+   "expect_i64": 1
+  },
+  {
+   "name": "marker match: old record, allowed",
+   "root": "ad_rows_match",
+   "args": [
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000000000000000000000000000000000000000000000000000000000000000000",
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "0x1111111111111111111111111111111111111111111111111111111111111111",
+    true
+   ],
+   "expect_i64": 3
+  },
+  {
+   "name": "marker match: any row will do",
+   "root": "ad_rows_match",
+   "args": [
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000000000000000000000000000000000000000000000000000000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa012222222222222222222222222222222222222222222222222222222222222222bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb011111111111111111111111111111111111111111111111111111111111111111aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa011111111111111111111111111111111111111111111111111111111111111111",
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "0x1111111111111111111111111111111111111111111111111111111111111111",
+    false
+   ],
+   "expect_i64": 3
+  },
+  {
+   "name": "marker match: another file beats an old record",
+   "root": "ad_rows_match",
+   "args": [
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa012222222222222222222222222222222222222222222222222222222222222222aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa000000000000000000000000000000000000000000000000000000000000000000",
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "0x1111111111111111111111111111111111111111111111111111111111111111",
+    false
+   ],
+   "expect_i64": 2
   }
  ]
 }

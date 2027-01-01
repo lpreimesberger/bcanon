@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Whether the target of a request head is under /v1/submit/.
+(program [] ((%h bytes)) -> (bool)
+  ((%lok %mc %meth %t) (call @bs_req_line %h))
+  ((%k %p) (prim bytes_slice %t 0 11))
+  (results (prim and (prim and %lok %k) (prim bytes_eq %p (prim str_as_bytes "/v1/submit/")))))

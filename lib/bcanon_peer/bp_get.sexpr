@@ -1,0 +1,34 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; GET of %path below a peer: (net, 0 good | 1 transport error | 2 malformed | 3 body longer than %max, errno, status, body).
+; One connection per request, with a 10 s limit to connect and one of 30 s plus the body at 64 KiB/s for the rest. Redirects are not followed.
+(program [net crypto] ((%net (cap net)) (%tls bool) (%host bytes) (%port i64) (%auth bytes) (%base bytes) (%path bytes) (%max i64)) -> ((cap net) i64 i64 i64 bytes)
+  (%req (prim bytes_concat (prim str_as_bytes "GET ") %base #x"2f" %path (prim str_as_bytes " HTTP/1.1\r\nHost: ") %auth
+    (prim str_as_bytes "\r\nUser-Agent: bcanon_peer\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n")))
+  ((%n1 %co) (bedrock net_connect_timeout %net %host %port 10000))
+  ((%r9 %e9 %s9 %b9)
+    (match %co
+      (arm 0 (%c)
+        ((%c0 %dk %de) (bedrock conn_set_deadline %c (prim add 30000 (prim shr_s %max 6))))
+        ((%r %e %s %b)
+          (if %tls
+            (then
+              ((%c1 %to) (bedrock tls_connect %c0 %host))
+              ((%tr %te %ts %tb)
+                (match %to
+                  (arm 0 (%t)
+                    ((%t1 %r1 %e1 %s1 %b1) (call @bp_talk_tls %t %req %max))
+                    ((%ck %ce) (bedrock tls_close/2 %t1))
+                    ((%ck2 %r2) (seq %ck %r1))
+                    (results %r2 %e1 %s1 %b1))
+                  (arm 1 (%x) (results 1 %x 0 #x""))))
+              ((%tr2 %c2) (seq %tr %c1))
+              ((%ck %ce) (bedrock conn_close/2 %c2))
+              (results %tr2 %te %ts %tb))
+            (else
+              ((%c1 %r1 %e1 %s1 %b1) (call @bp_talk %c0 %req %max))
+              ((%ck %ce) (bedrock conn_close/2 %c1))
+              (results %r1 %e1 %s1 %b1))))
+        (results %r %e %s %b))
+      (arm 1 (%x) (results 1 %x 0 #x""))))
+  (results %n1 %r9 %e9 %s9 %b9))

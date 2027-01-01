@@ -1,14 +1,21 @@
 ; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
 ; SPDX-License-Identifier: MIT
-; Makes v1 and its four directories where missing, and syncs them: (fs, ok).
+; Makes v1 and its directories where missing, and syncs them: (fs, ok).
 (program [fs] ((%fs (cap fs_root))) -> ((cap fs_root) bool)
-  ((%a %k0 %e0) (bedrock fs_mkdir %fs (prim str_as_bytes "v1")))
-  ((%b %k1 %e1) (bedrock fs_mkdir %a (prim str_as_bytes "v1/bundle")))
-  ((%c %k2 %e2) (bedrock fs_mkdir %b (prim str_as_bytes "v1/record")))
-  ((%d %k3 %e3) (bedrock fs_mkdir %c (prim str_as_bytes "v1/msg")))
-  ((%e %k4 %e4) (bedrock fs_mkdir %d (prim str_as_bytes "v1/log")))
-  (%g (prim and (prim and (prim or %k0 (prim eq %e0 17)) (prim or %k1 (prim eq %e1 17)))
-    (prim and (prim or %k2 (prim eq %e2 17)) (prim and (prim or %k3 (prim eq %e3 17)) (prim or %k4 (prim eq %e4 17))))))
-  ((%f %k5 %e5) (bedrock fs_sync_dir %e (prim str_as_bytes "v1")))
-  ((%h %k6 %e6) (bedrock fs_sync_dir %f #x""))
-  (results %h (prim and %g (prim and %k5 %k6))))
+  (%list (prim str_as_bytes "v1 v1/bundle v1/record v1/msg v1/log v1/expected-bundle v1/peer-state v1/takedown v1/takedown/record v1/takedown/msg v1/takedown/bundle "))
+  ((%f9 %at9 %ok9 %new9)
+    (theta ((%f (cap fs_root) %fs) (%at i64 0) (%ok bool true) (%new bool false))
+      ((%k %e) (prim bytes_find %list %at #x"20"))
+      ((%ks %dir) (prim bytes_slice %list %at (prim sub %e %at)))
+      ((%f1 %mk %me) (bedrock fs_mkdir %f %dir))
+      (%g (prim and %ok (prim or %mk (prim eq %me 17))))
+      (%at2 (prim add %e 1))
+      (results (prim and %g (prim lt %at2 (prim bytes_len %list))) %f1 %at2 %g (prim or %new %mk))))
+  ; The lock file may have made v1 just before, so the root is synced each time.
+  ((%a %k0 %e0) (bedrock fs_sync_dir %f9 (prim str_as_bytes "v1")))
+  ((%b %k1 %e1) (bedrock fs_sync_dir %a #x""))
+  ((%c %k2)
+    (if %new9
+      (then ((%x %kx %ex) (bedrock fs_sync_dir %b (prim str_as_bytes "v1/takedown"))) (results %x %kx))
+      (else (results %b true))))
+  (results %c (prim and %ok9 (prim and %k2 (prim and %k0 %k1)))))

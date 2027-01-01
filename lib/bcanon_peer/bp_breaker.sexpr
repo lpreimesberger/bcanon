@@ -1,0 +1,13 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The circuit breaker after a sync: (consecutive errors, cooldown end, reason of the trip).
+; %out 0: good, all clear. 1: soft error; from the third in a row on, wait 60 s, 120 s, ... at most an hour. 2: hard trip, 24 hours.
+(program [] ((%out i64) (%why bytes) (%errs i64) (%now i64)) -> (i64 i64 bytes)
+  (%n (prim add %errs 1))
+  (%e (prim sub %n 3))
+  (%wait (prim shl 60 (select (prim lt %e 0) 0 (select (prim lt 6 %e) 6 %e))))
+  (%w (select (prim lt 3600 %wait) 3600 %wait))
+  (%soft (select (prim lt %n 3) 0 (prim add %now %w)))
+  (results (select (prim eq %out 0) 0 (select (prim eq %out 1) %n %errs))
+    (select (prim eq %out 0) 0 (select (prim eq %out 1) %soft (prim add %now 86400)))
+    (select (prim eq %out 2) %why #x"")))

@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; How --listen is read: "no" or "ip port".
+(program [] ((%v str)) -> (str)
+  ((%ok %ip %port) (call @br_listen (prim str_as_bytes %v)))
+  ((%k %s) (prim str_from_bytes %ip))
+  (results (select %ok (prim str_concat %s " " (prim i64_to_str %port)) "no")))

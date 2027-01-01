@@ -1,0 +1,10 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The bundle_id of a .bnr file from its ROOTS section alone: (ok, id). Cheap, and proves nothing about the rest.
+(program [] ((%f bytes)) -> (bool bytes)
+  ((%ok %tab) (call @bi_sections %f))
+  (%at (call @tp_u32 %tab 0)) (%len (call @tp_u32 %tab 4))
+  ((%k %roots) (prim bytes_slice %f %at %len))
+  (%go (prim and %ok %k))
+  (%h (if %go (then (%x (bedrock blake3 (prim bytes_concat (prim str_as_bytes "binaric-bundle-v1") %roots))) (results %x)) (else (results #x""))))
+  (results %go %h))

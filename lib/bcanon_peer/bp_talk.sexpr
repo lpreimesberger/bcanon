@@ -1,0 +1,21 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Sends a request and reads the response: (connection, 0 good | 1 transport error | 2 malformed | 3 body longer than %max, errno, status, body).
+(program [net] ((%c (cap conn)) (%req bytes) (%max i64)) -> ((cap conn) i64 i64 i64 bytes)
+  (%n (prim bytes_len %req))
+  ((%c1 %at1 %wok %we)
+    (theta ((%cc (cap conn) %c) (%at i64 0) (%ok bool true) (%err i64 0))
+      ((%k %part) (prim bytes_slice %req %at (prim sub %n %at)))
+      ((%c2 %wk %took) (bedrock conn_write %cc %part))
+      (%g (prim and %wk (prim lt 0 %took)))
+      (%at2 (select %g (prim add %at %took) %at))
+      (results (prim and %g (prim lt %at2 %n)) %c2 %at2 %g (select %wk 5 %took))))
+  ((%c9 %raw9 %res9 %err9 %st9 %body9)
+    (theta ((%cc (cap conn) %c1) (%raw bytes #x"") (%res i64 1) (%err i64 %we) (%st i64 0) (%body bytes #x""))
+      ((%c2 %ok %d %e) (if %wok (then ((%a %b %x %y) (bedrock conn_read %cc 262144)) (results %a %b %x %y)) (else (results %cc false #x"" %we))))
+      (%l (prim bytes_len %d))
+      (%raw2 (if (prim lt 0 %l) (then (results (prim bytes_concat %raw %d))) (else (results %raw))))
+      ((%s %code %b2)
+        (if %ok (then ((%a %b %x) (call @bp_response %raw2 (prim eq %l 0) %max)) (results %a %b %x)) (else (results 4 0 #x""))))
+      (results (prim eq %s 0) %c2 %raw2 %s %e %code %b2)))
+  (results %c9 (select (prim eq %res9 1) 0 (select (prim eq %res9 4) 1 %res9)) %err9 %st9 %body9))

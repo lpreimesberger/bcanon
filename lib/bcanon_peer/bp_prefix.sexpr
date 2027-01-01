@@ -1,0 +1,13 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Finds the part of a chunk, its header and some whole entries, that hashes to %want: (found, its end, its entries).
+(program [crypto] ((%c bytes) (%want bytes)) -> (bool i64 i64)
+  ((%at9 %n9 %hit9)
+    (theta ((%at i64 0) (%n i64 -1) (%hit bool false))
+      ((%k %nl) (prim bytes_find %c %at #x"0a"))
+      (%e (prim add %nl 1))
+      ((%ks %p) (prim bytes_slice %c 0 (select %k %e 0)))
+      (%sha (bedrock sha256 %p))
+      (%h (prim and %k (prim bytes_eq %sha %want)))
+      (results (prim and %k (prim and (prim not %h) (prim lt %n 100))) (select %k %e %at) (select %k (prim add %n 1) %n) %h)))
+  (results %hit9 (select %hit9 %at9 0) (select %hit9 %n9 0)))

@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The best row of a marker for a signer and a file: 0 none, 1 only a legacy one that does not count, 2 only one with
+; another file hash, 3 one that lets this file in.
+(program [] ((%rows bytes) (%fp bytes) (%fh bytes) (%legacy bool)) -> (i64)
+  ((%at9 %b9)
+    (theta ((%at i64 0) (%b i64 0))
+      ((%k %a) (prim bytes_slice %rows %at 32))
+      ((%k1 %pin) (prim bytes_at %rows (prim add %at 32)))
+      ((%k2 %h) (prim bytes_slice %rows (prim add %at 33) 32))
+      (%v (select (prim and (prim and %k %k2) (prim bytes_eq %a %fp)) (select (prim eq %pin 1) (select (prim bytes_eq %h %fh) 3 2) (select %legacy 3 1)) 0))
+      (%b2 (select (prim lt %b %v) %v %b))
+      (results (prim and %k2 (prim lt %b2 3)) (prim add %at 65) %b2)))
+  (results %b9))

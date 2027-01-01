@@ -1,0 +1,11 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; "<kind>:<hex>" as 33 bytes, the kind (1 record, 2 msg, 3 bundle) and the id: (ok, row).
+(program [] ((%s bytes)) -> (bool bytes)
+  ((%k %at) (prim bytes_find %s 0 #x"3a"))
+  ((%ks %kind) (prim bytes_slice %s 0 (select %k %at 0)))
+  ((%kh %hex) (prim bytes_slice %s (prim add %at 1) (prim sub (prim sub (prim bytes_len %s) %at) 1)))
+  (%b (call @bp_kind_byte %kind))
+  ((%ki %id) (call @js_hash (prim bytes_concat #x"22" %hex #x"22") 0))
+  (%ok (prim and (prim and %k (prim lt 0 %b)) (prim and (prim eq (prim bytes_len %hex) 64) %ki)))
+  (results %ok (select %ok (prim bytes_concat (prim bytes_of_u8 %b) %id) #x"")))

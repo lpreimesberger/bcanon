@@ -1,0 +1,39 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Hands a new connection to its own @br_worker: (sched, fs, the five channel ends, 1 if it runs or 0). A connection that
+; cannot get a task is closed.
+(program [fs net sched crypto] ((%s (cap sched)) (%f (cap fs_root)) (%tt (cap tx)) (%tr (cap rx)) (%jt (cap tx)) (%rr (cap rx)) (%dt (cap tx)) (%c0 (cap conn)) (%apath bytes) (%maxb i64) (%ed bool) (%legacy bool))
+    -> ((cap sched) (cap fs_root) (cap tx) (cap rx) (cap tx) (cap rx) (cap tx) i64)
+  ((%c %pok %ip %port %pe) (bedrock conn_peer_addr %c0))
+  (%peer (call @bs_peer %pok %ip %port))
+  ((%f1 %sub) (bedrock fs_subdir %f #x"2e"))
+  ((%s9 %t9 %u9 %j9 %r9 %d9 %n9)
+    (match %sub
+      (arm 0 (%r)
+        ((%t1 %u1 %j1 %r1 %d1 %ds) (call @br_dups %tt %tr %jt %rr %dt))
+        ((%s1 %n1)
+          (match %ds
+            (arm 0 (%a %b %d %e %g)
+              ((%s2 %sp) (spawn @br_worker %s %c %r %a %b %d %e %g %peer %ip %apath %maxb %ed %legacy))
+              (%z
+                (match %sp
+                  (arm 0 () (results 1))
+                  (arm 1 (%rc %rr2 %ra %rb %rd %re %rg %rp %ri %rx %rm %ro %rl %er)
+                    ((%x0 %y0) (bedrock conn_close/2 %rc))
+                    ((%x1 %y1) (bedrock fs_root_close/2 %rr2))
+                    ((%x2 %y2) (bedrock tx_close/2 %ra))
+                    ((%x3 %y3) (bedrock rx_close/2 %rb))
+                    ((%x4 %y4) (bedrock tx_close/2 %rd))
+                    ((%x5 %y5) (bedrock rx_close/2 %re))
+                    ((%x6 %y6) (bedrock tx_close/2 %rg))
+                    (results 0))))
+              (results %s2 %z))
+            (arm 1 (%e)
+              ((%x0 %y0) (bedrock conn_close/2 %c))
+              ((%x1 %y1) (bedrock fs_root_close/2 %r))
+              (results %s 0))))
+        (results %s1 %t1 %u1 %j1 %r1 %d1 %n1))
+      (arm 1 (%e)
+        ((%x0 %y0) (bedrock conn_close/2 %c))
+        (results %s %tt %tr %jt %rr %dt 0))))
+  (results %s9 %f1 %t9 %u9 %j9 %r9 %d9 %n9))

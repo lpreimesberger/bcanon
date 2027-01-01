@@ -1,0 +1,12 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; A Content-Length value: 1 to 18 digits, else -1.
+(program [] ((%v bytes)) -> (i64)
+  (%n (prim bytes_len %v))
+  ((%i9 %r9)
+    (theta ((%i i64 0) (%r i64 (select (prim and (prim lt 0 %n) (prim lt %n 19)) 0 -1)))
+      ((%k %c) (prim bytes_at %v %i))
+      (%d (prim and (prim lt -1 %r) (prim and (prim lt 47 %c) (prim lt %c 58))))
+      (%i2 (prim add %i 1))
+      (results (prim and %d (prim lt %i2 %n)) %i2 (select %d (prim add (prim mul %r 10) (prim sub %c 48)) -1))))
+  (results %r9))

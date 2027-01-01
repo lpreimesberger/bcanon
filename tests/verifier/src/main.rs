@@ -5,17 +5,22 @@
 mod objects;
 mod relay;
 mod source;
+mod takedown;
 
 use relay::{canonical_head_bytes, HeadFields};
 use source::Source;
 use std::process::ExitCode;
+use takedown::{canonical_takedown_bytes, TakedownFields};
 
 const USAGE: &str = "usage:
   bcanon-verifier verify-tree <data_dir> --trust <relay.bpub.json>
   bcanon-verifier verify-url <http://host:port> --trust <relay.bpub.json>
+  bcanon-verifier takedown <receipt.json> --trust <relay.bpub.json> <record|msg|bundle> <id>   (prints receipt_sha256)
+  bcanon-verifier takedown-preimage <pubkey_hex> <record|msg|bundle> <id> <removed_at> <reason>
   bcanon-verifier object <record|msg|bundle> <file>        (prints the id of a valid object)
+  bcanon-verifier pin-record <record> <bundle> <bkey.json>   (test fixtures: signs the record again with bundle_file_blake3)
   bcanon-verifier preimage --pubkey-hex <hex> --seq <n> --timestamp <n> --total <n> --chunk-index <n> [--chunk-sha <hex>] [--prev-sha <hex>]
-  bcanon-verifier vectors                                  (golden head vectors)";
+  bcanon-verifier vectors                                  (golden head and takedown vectors)";
 
 pub type Res<T> = Result<T, String>;
 
@@ -38,9 +43,26 @@ fn run(args: &[String]) -> Res<String> {
     match args.as_slice() {
         ["verify-tree", dir, "--trust", key] => verify(&Source::Tree(dir.into()), key),
         ["verify-url", url, "--trust", key] => verify(&Source::http(url)?, key),
+        ["takedown", file, "--trust", key, kind, id] => {
+            let raw = std::fs::read(file).map_err(|e| format!("{file}: {e}"))?;
+            takedown::verify_takedown(&raw, &read_trust(key)?, kind, id).map(|h| relay::hex(&h))
+        }
+        ["takedown-preimage", pubkey, kind, id, removed_at, reason] => {
+            takedown_vector(&TakedownFields {
+                relay_fp: relay::sha256(&relay::unhex(pubkey)?),
+                kind,
+                id: relay::hex32(id)?,
+                removed_at: removed_at.parse().map_err(|e| format!("removed_at: {e}"))?,
+                reason,
+            })
+        }
         ["object", kind, file] => {
             let raw = std::fs::read(file).map_err(|e| format!("{file}: {e}"))?;
             objects::object_id(kind, &raw)
+        }
+        ["pin-record", files @ ..] if files.len() == 3 => {
+            let read = |f: &str| std::fs::read(f).map_err(|e| format!("{f}: {e}"));
+            objects::pin_record(&read(files[0])?, &read(files[1])?, &read(files[2])?)
         }
         ["preimage", rest @ ..] => preimage(rest),
         ["vectors"] => Ok(vectors()),
@@ -48,18 +70,31 @@ fn run(args: &[String]) -> Res<String> {
     }
 }
 
-fn verify(src: &Source, trust: &str) -> Res<String> {
-    let raw = std::fs::read(trust).map_err(|e| format!("{trust}: {e}"))?;
-    let key = relay::parse_trust(&raw)?;
-    let report = relay::verify_relay(src, &key)?;
+fn read_trust(file: &str) -> Res<Vec<u8>> {
+    let raw = std::fs::read(file).map_err(|e| format!("{file}: {e}"))?;
+    relay::parse_trust(&raw)
+}
+
+fn takedown_vector(t: &TakedownFields) -> Res<String> {
+    let bytes = canonical_takedown_bytes(t)?;
     Ok(format!(
-        "OK seq={} total_entries={} chunks={} records={} msgs={} bundles={} head_sha256={}",
+        "preimage={}\nreceipt_sha256={}",
+        relay::hex(&bytes),
+        relay::hex(&relay::sha256(&bytes))
+    ))
+}
+
+fn verify(src: &Source, trust: &str) -> Res<String> {
+    let report = relay::verify_relay(src, &read_trust(trust)?)?;
+    Ok(format!(
+        "OK seq={} total_entries={} chunks={} records={} msgs={} bundles={} gone={} head_sha256={}",
         report.seq,
         report.total,
         report.chunks,
         report.records,
         report.msgs,
         report.bundles,
+        report.gone,
         report.head_sha256
     ))
 }
@@ -143,6 +178,29 @@ fn vectors() -> String {
             bytes.len(),
             relay::hex(&bytes),
             relay::hex(&relay::sha256(&bytes)),
+        );
+    }
+    for (kind, id, removed_at, reason) in [
+        ("record", [0x11; 32], 1_767_225_600, "x"),
+        (
+            "msg",
+            [0xab; 32],
+            0x0102_0304_0506_0708,
+            "caf\u{e9} \"quoted\" \\ reason",
+        ),
+        ("bundle", [0xff; 32], 0, "court order 42"),
+    ] {
+        let t = TakedownFields {
+            relay_fp: fp,
+            kind,
+            id,
+            removed_at,
+            reason,
+        };
+        out += &format!(
+            "\n[takedown {kind}] id={} removed_at={removed_at} reason={reason}\n{}",
+            relay::hex(&id),
+            takedown_vector(&t).expect("known kind")
         );
     }
     out

@@ -14,6 +14,13 @@ pub enum Source {
     Http(String),
 }
 
+/// What a relay answers for an object of its log.
+pub enum Object {
+    Body(Vec<u8>),
+    /// A takedown receipt, not checked yet.
+    Gone(Vec<u8>),
+}
+
 impl Source {
     pub fn http(url: &str) -> Res<Self> {
         let host = url
@@ -33,7 +40,29 @@ impl Source {
                 };
                 std::fs::read(dir.join(file)).map_err(|e| format!("{file}: {e}"))
             }
-            Self::Http(host) => http_get(host, path).map_err(|e| format!("GET /{path}: {e}")),
+            Self::Http(host) => match http_get(host, path) {
+                Ok(Object::Body(body)) => Ok(body),
+                Ok(Object::Gone(_)) => Err(format!("GET /{path}: unexpected status 410")),
+                Err(e) => Err(format!("GET /{path}: {e}")),
+            },
+        }
+    }
+
+    /// The object `v1/<kind>/<id>`, or the receipt in its place. A data directory must not keep both.
+    pub fn object(&self, kind: &str, id: &str) -> Res<Object> {
+        let path = format!("v1/{kind}/{id}");
+        match self {
+            Self::Tree(dir) => {
+                let receipt = format!("v1/takedown/{kind}/{id}.json");
+                if !dir.join(&receipt).exists() {
+                    return self.get(&path).map(Object::Body);
+                }
+                if dir.join(&path).exists() {
+                    return Err(format!("{path} is still there although it was taken down"));
+                }
+                self.get(&receipt).map(Object::Gone)
+            }
+            Self::Http(host) => http_get(host, &path).map_err(|e| format!("GET /{path}: {e}")),
         }
     }
 
@@ -60,7 +89,7 @@ impl Source {
     }
 }
 
-fn http_get(host: &str, path: &str) -> Res<Vec<u8>> {
+fn http_get(host: &str, path: &str) -> Res<Object> {
     let io = |e: std::io::Error| e.to_string();
     let mut conn = TcpStream::connect(host).map_err(io)?;
     conn.set_read_timeout(Some(Duration::from_secs(20)))
@@ -78,7 +107,8 @@ fn http_get(host: &str, path: &str) -> Res<Vec<u8>> {
         .ok_or("no end of response head")?;
     let head = std::str::from_utf8(&raw[..split]).map_err(|e| e.to_string())?;
     let status = head.lines().next().unwrap_or_default();
-    if !status.starts_with("HTTP/1.1 200 ") {
+    let gone = status.starts_with("HTTP/1.1 410 ");
+    if !gone && !status.starts_with("HTTP/1.1 200 ") {
         return Err(format!("unexpected status '{status}'"));
     }
     let length: usize = head
@@ -94,5 +124,9 @@ fn http_get(host: &str, path: &str) -> Res<Vec<u8>> {
             body.len()
         ));
     }
-    Ok(body)
+    Ok(if gone {
+        Object::Gone(body)
+    } else {
+        Object::Body(body)
+    })
 }

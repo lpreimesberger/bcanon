@@ -1,0 +1,17 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Parses a submitted record or msg without checking its signature:
+; (status, error, id, signer fingerprint, a record's bundle_id, algorithm, public key, signed bytes, signature, stored form).
+; Status 0 is good; 400 malformed, 403 an algorithm that is not allowed, 413 too large for its message kind.
+(program [crypto] ((%kind bytes) (%raw bytes) (%ed bool)) -> (i64 str bytes bytes bytes i64 bytes bytes bytes bytes)
+  ((%kj %j) (call @json_canonical_minify %raw))
+  ((%st %err %id %fp %bid %alg %pk %msg %sig %out)
+    (if %kj
+      (then
+        ((%a %b %c %d %e %f %g %h %i %o)
+          (if (prim bytes_eq %kind (prim str_as_bytes "record"))
+            (then ((%s %x %dg %fp1 %b1 %al %pk1 %sg) (call @bi_record_parse %j %ed)) (results %s %x %dg %fp1 %b1 %al %pk1 %dg %sg %j))
+            (else ((%s %x %id1 %fp1 %al %pk1 %m %sg %o1) (call @bi_msg_parse %j (prim bytes_len %raw) %ed)) (results %s %x %id1 %fp1 #x"" %al %pk1 %m %sg %o1))))
+        (results %a %b %c %d %e %f %g %h %i %o))
+      (else (results 400 "body is not valid JSON" #x"" #x"" #x"" 0 #x"" #x"" #x"" #x""))))
+  (results %st %err %id %fp %bid %alg %pk %msg %sig %out))

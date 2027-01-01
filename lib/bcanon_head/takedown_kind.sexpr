@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The kind byte of a takedown receipt: 1 record, 2 msg, 3 bundle, 0 anything else.
+(program [] ((%k bytes)) -> (i64)
+  (results (select (prim bytes_eq %k (prim str_as_bytes "record")) 1 (select (prim bytes_eq %k (prim str_as_bytes "msg")) 2
+    (select (prim bytes_eq %k (prim str_as_bytes "bundle")) 3 0)))))

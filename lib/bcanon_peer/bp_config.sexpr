@@ -1,0 +1,31 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Checks a peers file (binaric-canon-peers/1): (error or "", compact JSON, entry limit per sync, start of the first peer or -1).
+; No key may be listed twice, as the state of a peer belongs to its key.
+(program [] ((%doc bytes)) -> (str bytes i64 i64)
+  ((%kj %j) (call @json_canonical_minify %doc))
+  (%n (call @js_count %j 0))
+  ((%a %x0) (call @tp_js_find %j 1 (prim str_as_bytes "format")))
+  ((%b %x1) (call @tp_js_find %j 1 (prim str_as_bytes "max_new_entries_per_sync")))
+  ((%c %x2) (call @tp_js_find %j 1 (prim str_as_bytes "peers")))
+  (%fmt (call @js_is %j %a "binaric-canon-peers/1"))
+  ((%kn %lim %x3) (call @js_uint %j %b))
+  ((%k0 %c0) (prim bytes_at %j %c)) ((%k1 %c1) (prim bytes_at %j (prim add %c 1)))
+  (%shape (prim and (prim and %kj %fmt) (prim and (prim eq %n 3) (prim and (prim lt 0 %b) (prim and (prim lt 0 %c) (prim and %k0 (prim eq %c0 91)))))))
+  (%lok (prim and %kn (prim and (prim lt 0 %lim) (prim lt %lim 100001))))
+  (%first (select (prim and %k1 (prim eq %c1 93)) -1 (prim add %c 1)))
+  ((%p9 %ok9 %dup9 %seen9)
+    (theta ((%p i64 (select %shape %first -1)) (%ok bool true) (%dup bool false) (%seen bytes #x""))
+      (%in (prim lt 0 %p))
+      ((%g %d %s2 %nx)
+        (if %in
+          (then
+            ((%g1 %u %pk %nx1) (call @bp_peer_item %j %p))
+            (%key (prim bytes_concat %pk #x"ff"))
+            ((%hit %at) (prim bytes_find %seen 0 %key))
+            (results %g1 %hit (prim bytes_concat %seen %key) %nx1))
+          (else (results true false %seen -1))))
+      (results (prim and (prim lt 0 %nx) (prim and %g (prim not %d))) %nx %g %d %s2)))
+  (results (select (prim not %shape) "peers file is not a binaric-canon-peers/1 document" (select (prim not %lok) "max_new_entries_per_sync must be 1 to 100000"
+    (select (prim not %ok9) "peers file has an invalid peer: url (https://, or http:// to loopback only) or pubkey_hex" (select %dup9 "peers file lists the same key twice" ""))))
+    %j %lim (select %shape %first -1)))

@@ -2,7 +2,12 @@
 // SPDX-License-Identifier: MIT
 //! Signed head and hash-chained log.
 
-use crate::{objects, source::Source, Res};
+use crate::{
+    objects,
+    source::{Object, Source},
+    takedown::verify_takedown,
+    Res,
+};
 use ml_dsa::{EncodedSignature, EncodedVerifyingKey, MlDsa87, Signature, VerifyingKey};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -54,6 +59,18 @@ pub fn verify_sig(pubkey: &[u8], msg: &[u8], ctx: &[u8], sig: &[u8]) -> Res<()> 
     } else {
         Err("signature verification failed".into())
     }
+}
+
+/// For test fixtures only: signs with the expanded secret key of a `.bkey.json`.
+pub fn sign_ml(secret: &[u8], msg: &[u8], ctx: &[u8]) -> Res<Vec<u8>> {
+    let key = ml_dsa::ExpandedSigningKeyBytes::<MlDsa87>::try_from(secret)
+        .map_err(|_| "wrong secret key length")?;
+    #[allow(deprecated)]
+    let key = ml_dsa::ExpandedSigningKey::<MlDsa87>::from_expanded(&key);
+    let sig = key
+        .sign_deterministic(msg, ctx)
+        .map_err(|e| e.to_string())?;
+    Ok(sig.encode().to_vec())
 }
 
 pub struct HeadFields {
@@ -279,6 +296,8 @@ pub struct Report {
     pub records: usize,
     pub msgs: usize,
     pub bundles: usize,
+    /// Entries of any kind answered by a valid takedown receipt; not in the counts above.
+    pub gone: usize,
     pub head_sha256: String,
 }
 
@@ -290,7 +309,7 @@ pub fn verify_relay(src: &Source, pinned: &[u8]) -> Res<Report> {
     }
     let mut chunks = 0;
     let mut seen = HashSet::new();
-    let (mut records, mut msgs, mut bundles) = (0, 0, 0);
+    let (mut records, mut msgs, mut bundles, mut gone) = (0, 0, 0, 0);
     let mut expected = head.head_chunk;
     let mut index = head.head_chunk_index;
     while let Some(hash) = expected {
@@ -303,15 +322,24 @@ pub fn verify_relay(src: &Source, pinned: &[u8]) -> Res<Report> {
         )?;
         for entry in entries {
             let path = format!("v1/{}/{}", entry.kind, entry.id);
-            let id = objects::object_id(&entry.kind, &src.get(&path)?)
-                .map_err(|e| format!("{path}: {e}"))?;
-            if id != entry.id {
-                return Err(format!("{path}: content has id {id}"));
-            }
-            match entry.kind.as_str() {
-                "record" => records += 1,
-                "msg" => msgs += 1,
-                _ => bundles += 1,
+            match src.object(&entry.kind, &entry.id)? {
+                Object::Gone(receipt) => {
+                    verify_takedown(&receipt, pinned, &entry.kind, &entry.id)
+                        .map_err(|e| format!("{path}: {e}"))?;
+                    gone += 1;
+                }
+                Object::Body(body) => {
+                    let id = objects::object_id(&entry.kind, &body)
+                        .map_err(|e| format!("{path}: {e}"))?;
+                    if id != entry.id {
+                        return Err(format!("{path}: content has id {id}"));
+                    }
+                    match entry.kind.as_str() {
+                        "record" => records += 1,
+                        "msg" => msgs += 1,
+                        _ => bundles += 1,
+                    }
+                }
             }
             if !seen.insert(entry) {
                 return Err(format!("{path} is logged twice"));
@@ -328,6 +356,7 @@ pub fn verify_relay(src: &Source, pinned: &[u8]) -> Res<Report> {
         records,
         msgs,
         bundles,
+        gone,
         head_sha256: hex(&digest),
     })
 }

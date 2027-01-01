@@ -1,0 +1,46 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The one task that owns the relay key, standard output and the rate limiter. A job is a letter and its data:
+;   L line                          write it to standard output after the time; no answer
+;   P who | I who                   look up, or count, a request of this client: ok u8, seconds to wait u64
+;   C kind u8, id[32], n u8, bid[n], object      commit: status u64, log_seq u64, head seq u64, n u8, head_sha256[n], receipt or error
+; Ends when every sender is closed. Nothing closes a clock, so those are its results.
+(program [io fs sched clock crypto] ((%out (cap stdout)) (%fs (cap fs_root)) (%clk (cap clock)) (%mono (cap mono)) (%key (cap key:ml_dsa_87)) (%pk bytes) (%jobs (cap rx)) (%rep (cap tx)) (%limit i64)) -> ((cap clock) (cap mono))
+  ((%o9 %f9 %c9 %m9 %k9 %j9 %r9 %t9 %s9)
+    (theta ((%o (cap stdout) %out) (%f (cap fs_root) %fs) (%c (cap clock) %clk) (%m (cap mono) %mono) (%k (cap key:ml_dsa_87) %key) (%j (cap rx) %jobs) (%r (cap tx) %rep) (%tab bytes #x"") (%start i64 0))
+      ((%j1 %ok %msg %e) (bedrock chan_recv %j))
+      ((%ok1 %o0 %f0 %c0 %m0 %k0 %r0) (seq %ok %o %f %c %m %k %r))
+      ((%kx %op) (prim bytes_at %msg 0))
+      ((%ks %arg) (prim bytes_slice %msg 1 (prim sub (prim bytes_len %msg) 1)))
+      (%log (prim and %ok1 (prim eq %op 76)))
+      (%commit (prim and %ok1 (prim eq %op 67)))
+      (%rate (prim and %ok1 (prim or (prim eq %op 73) (prim eq %op 80))))
+      ((%o2 %c0b)
+        (if %log
+          (then
+            ((%ca %ms) (bedrock clock_now_ms %c0))
+            ((%x %a %b) (bedrock stream_write %o0 (prim bytes_concat (prim str_as_bytes (prim i64_to_str %ms)) %arg)))
+            (results %x %ca))
+          (else (results %o0 %c0))))
+      ((%f2 %c2 %k2 %a1)
+        (if %commit
+          (then ((%w %x %y %z) (call @br_gate_commit %f0 %c0b %k0 %pk %arg)) (results %w %x %y %z))
+          (else (results %f0 %c0b %k0 #x""))))
+      ((%m2 %tab2 %start2 %a2)
+        (if %rate
+          (then
+            ((%m3 %now) (bedrock mono_now_ns %m0))
+            ((%t1 %s1 %may %wait) (call @rl_step %tab %start (select (prim eq %now 0) 1 %now) %arg (prim eq %op 73) %limit))
+            (results %m3 %t1 %s1 (prim bytes_concat (prim bytes_of_u8 (select %may 1 0)) (prim bytes_of_u64_le %wait))))
+          (else (results %m0 %tab %start #x""))))
+      (%r2
+        (if (prim or %commit %rate)
+          (then ((%x %a %b) (bedrock chan_send %r0 (select %commit %a1 %a2))) (results %x))
+          (else (results %r0))))
+      (results %ok1 %o2 %f2 %c2 %m2 %k2 %j1 %r2 %tab2 %start2)))
+  ((%x0 %y0) (bedrock stream_close/2 %o9))
+  ((%x1 %y1) (bedrock fs_root_close/2 %f9))
+  ((%x2 %y2) (bedrock key_release_ml_dsa_87/2 %k9))
+  ((%x3 %y3) (bedrock rx_close/2 %j9))
+  ((%x4 %y4) (bedrock tx_close/2 %r9))
+  (results %c9 %m9))

@@ -1,0 +1,19 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Two new channels, or none.
+(program [sched] ((%s (cap sched))) -> ((cap sched) (sum ((cap tx) (cap rx) (cap tx) (cap rx)) (i64)))
+  ((%s1 %a) (bedrock chan_new %s))
+  ((%s9 %o9)
+    (match %a
+      (arm 0 (%t %r)
+        ((%s2 %b) (bedrock chan_new %s1))
+        (%x
+          (match %b
+            (arm 0 (%t2 %r2) (%o (inject (sum ((cap tx) (cap rx) (cap tx) (cap rx)) (i64)) 0 %t %r %t2 %r2)) (results %o))
+            (arm 1 (%e)
+              ((%k1 %e1) (bedrock tx_close/2 %t)) ((%k2 %e2) (bedrock rx_close/2 %r))
+              (%o (inject (sum ((cap tx) (cap rx) (cap tx) (cap rx)) (i64)) 1 %e))
+              (results %o))))
+        (results %s2 %x))
+      (arm 1 (%e) (%o (inject (sum ((cap tx) (cap rx) (cap tx) (cap rx)) (i64)) 1 %e)) (results %s1 %o))))
+  (results %s9 %o9))

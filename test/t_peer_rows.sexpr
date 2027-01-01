@@ -1,0 +1,12 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Adds %n different items to the unserved list, the last one twice: "fits count".
+(program [] ((%n i64)) -> (str)
+  ((%i9 %fit9 %l9)
+    (theta ((%i i64 0) (%fit bool true) (%l bytes #x""))
+      (%x (select (prim lt %i %n) %i (prim sub %n 1)))
+      (%id (bedrock blake3 (prim bytes_of_u64_le %x)))
+      ((%f %l2) (call @bp_add_row %l (prim bytes_concat #x"02" %id)))
+      (results (prim lt %i %n) (prim add %i 1) %f %l2)))
+  ((%k %c) (prim div_s (prim bytes_len %l9) 33))
+  (results (prim str_concat (select %fit9 "yes " "no ") (prim i64_to_str %c))))

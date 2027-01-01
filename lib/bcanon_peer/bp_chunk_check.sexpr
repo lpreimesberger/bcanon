@@ -1,0 +1,23 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Checks chunk %i as fetched against what is known: (0 good | 1 soft error | 2 rewritten | 3 does not match the head, its committed bytes, its hash, end
+; of the part processed before, entries in that part).
+; %n entries of it are committed, all 100 when it is not the last. %prev is the hash of the chunk before, used unless %first. In the first chunk, the one at the
+; frontier, some part must hash to %fsha (unless that is empty); %full says that the frontier chunk before this one was processed whole.
+(program [crypto] ((%raw bytes) (%i i64) (%n i64) (%last bool) (%want bytes) (%first bool) (%prev bytes) (%fsha bytes) (%full bool)) -> (i64 bytes bytes i64 i64)
+  ((%kp %end) (call @chunk_prefix %raw %n))
+  ((%ks %c) (prim bytes_slice %raw 0 %end))
+  (%whole (prim or %last (prim eq %end (prim bytes_len %raw))))
+  ((%kh %hp) (call @bp_chunk_prev %c))
+  ((%kv %got) (call @chunk_verify %c %i %hp))
+  (%sound (prim and (prim and (prim and %kp %ks) (prim and %whole %kh)) (prim and %kv (prim eq %got %n))))
+  (%link (prim or %first (prim bytes_eq %hp %prev)))
+  (%sha (bedrock sha256 %c))
+  (%seal (prim or (prim not %last) (prim bytes_eq %sha %want)))
+  (%check (prim and %first (prim lt 0 (prim bytes_len %fsha))))
+  ((%hit %at %k)
+    (if %check
+      (then ((%a %b %d) (call @bp_prefix %c %fsha)) (results %a %b %d))
+      (else (results true 0 0))))
+  (%r (select (prim not %sound) 1 (select (prim not %link) (select %full 2 1) (select (prim not %seal) 3 (select %hit 0 2)))))
+  (results %r %c %sha %at %k))

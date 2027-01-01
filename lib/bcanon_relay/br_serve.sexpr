@@ -1,0 +1,58 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Makes the channels and the gate's own handle of the data directory, and runs the relay: (sched, fs, mono, what came
+; back of clock and mono). Closes everything else. Any return is a failure.
+(program [io fs net sched clock crypto] ((%s0 (cap sched)) (%f0 (cap fs_root)) (%m (cap mono)) (%gm (cap mono)) (%gc (cap clock)) (%out (cap stdout)) (%key (cap key:ml_dsa_87)) (%pk bytes) (%l (cap listener)) (%port i64) (%apath bytes) (%maxb i64) (%rate i64) (%ed bool) (%legacy bool))
+    -> ((cap sched) (cap fs_root) (cap mono) (sum () ((cap clock) (cap mono))))
+  ((%f1 %sub) (bedrock fs_subdir %f0 #x"2e"))
+  ((%s1 %c1) (call @br_chans %s0))
+  ((%s2 %c2) (call @br_chans %s1))
+  ((%s9 %f9 %m9 %b9)
+    (match %sub
+      (arm 0 (%gf)
+        ((%sa %fa %ma %ba)
+          (match %c1
+            (arm 0 (%jt %jr %rt %rr)
+              ((%sb %fb %mb %bb)
+                (match %c2
+                  (arm 0 (%tt %tr %dt %dr)
+                    ((%w %x %y %z) (call @br_run %s2 %f1 %m %gf %gm %gc %out %key %pk %l %jt %jr %rt %rr %tt %tr %dt %dr %port %apath %maxb %rate %ed %legacy))
+                    (results %w %x %y %z))
+                  (arm 1 (%e)
+                    ((%k1 %e1) (bedrock tx_close/2 %jt)) ((%k2 %e2) (bedrock rx_close/2 %jr))
+                    ((%k3 %e3) (bedrock tx_close/2 %rt)) ((%k4 %e4) (bedrock rx_close/2 %rr))
+                    (%z (call @br_drop %gf %gm %gc %out %key %l))
+                    (results %s2 %f1 %m %z))))
+              (results %sb %fb %mb %bb))
+            (arm 1 (%e)
+              (%u
+                (match %c2
+                  (arm 0 (%tt %tr %dt %dr)
+                    ((%k1 %e1) (bedrock tx_close/2 %tt)) ((%k2 %e2) (bedrock rx_close/2 %tr))
+                    ((%k3 %e3) (bedrock tx_close/2 %dt)) ((%k4 %e4) (bedrock rx_close/2 %dr))
+                    (results 0))
+                  (arm 1 (%e9) (results 0))))
+              (%z (call @br_drop %gf %gm %gc %out %key %l))
+              (results %s2 %f1 %m %z))))
+        (results %sa %fa %ma %ba))
+      (arm 1 (%e)
+        (%u1
+          (match %c1
+            (arm 0 (%tt %tr %dt %dr)
+              ((%k1 %e1) (bedrock tx_close/2 %tt)) ((%k2 %e2) (bedrock rx_close/2 %tr))
+              ((%k3 %e3) (bedrock tx_close/2 %dt)) ((%k4 %e4) (bedrock rx_close/2 %dr))
+              (results 0))
+            (arm 1 (%e9) (results 0))))
+        (%u2
+          (match %c2
+            (arm 0 (%tt %tr %dt %dr)
+              ((%k1 %e1) (bedrock tx_close/2 %tt)) ((%k2 %e2) (bedrock rx_close/2 %tr))
+              ((%k3 %e3) (bedrock tx_close/2 %dt)) ((%k4 %e4) (bedrock rx_close/2 %dr))
+              (results 0))
+            (arm 1 (%e9) (results 0))))
+        ((%k1 %e1) (bedrock stream_close/2 %out))
+        ((%k2 %e2) (bedrock key_release_ml_dsa_87/2 %key))
+        ((%k3 %e3) (bedrock listener_close/2 %l))
+        (%z (inject (sum () ((cap clock) (cap mono))) 1 %gc %gm))
+        (results %s2 %f1 %m %z))))
+  (results %s9 %f9 %m9 %b9))

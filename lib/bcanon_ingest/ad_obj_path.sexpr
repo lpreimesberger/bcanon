@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; v1/<kind>/<64 hex>, where an object is stored.
+(program [] ((%kind bytes) (%id bytes)) -> (bytes)
+  (%h (call @tp_hex %id))
+  (results (prim bytes_concat (prim str_as_bytes "v1/") %kind #x"2f" %h)))

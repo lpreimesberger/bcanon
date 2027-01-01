@@ -1,0 +1,15 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Verifies the signature of a record, msg or bundle. ML-DSA-87 (2) signs under the kind's context. Ed25519 (1) has no
+; contexts: messages are signed as they are, they begin with the context, and digests after it and a zero byte.
+(program [crypto] ((%kind bytes) (%alg i64) (%pk bytes) (%signed bytes) (%sig bytes)) -> (bool)
+  (%msg (prim bytes_eq %kind (prim str_as_bytes "msg")))
+  (%ctx (select %msg (prim str_as_bytes "binaric-msg-v1") (select (prim bytes_eq %kind (prim str_as_bytes "record")) (prim str_as_bytes "binaric-pkg-record-v1") (prim str_as_bytes "binaric-bundle-v1"))))
+  (%good
+    (if (prim eq %alg 2)
+      (then (%g (bedrock verify_mldsa87_ctx %pk %signed %ctx %sig)) (results %g))
+      (else
+        (%m (select %msg %signed (prim bytes_concat %ctx #x"00" %signed)))
+        (%g (bedrock verify_ed25519 %pk %m %sig))
+        (results (prim and %g (prim eq %alg 1))))))
+  (results %good))

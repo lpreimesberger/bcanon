@@ -1,0 +1,16 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Checks a peers file in which $K stands for a key and $L for another: "" or the error, then the limit.
+(program [] ((%doc str)) -> (str)
+  (%z (call @tp_zeros 2592)) (%zl (prim buf_freeze %z)) ((%kz %zb) (prim bytes_slice %zl 0 2592)) (%k (call @tp_hex %zb))
+  ((%ks %tail) (prim bytes_slice %k 2 5182))
+  (%k2 (prim bytes_concat (prim str_as_bytes "01") %tail))
+  ((%i9 %o9)
+    (theta ((%i i64 0) (%o bytes #x""))
+      (%d (prim str_as_bytes %doc))
+      ((%h %at) (prim bytes_find %d %i #x"24"))
+      ((%kh %c) (prim bytes_at %d (prim add %at 1)))
+      ((%kr %part) (prim bytes_slice %d %i (prim sub (select %h %at (prim bytes_len %d)) %i)))
+      (results %h (prim add %at 2) (prim bytes_concat %o %part (select %h (select (prim eq %c 75) %k %k2) #x"")))))
+  ((%err %j %lim %p) (call @bp_config %o9))
+  (results (prim str_concat %err "|" (prim i64_to_str %lim))))

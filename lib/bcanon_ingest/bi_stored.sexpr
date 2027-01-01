@@ -10,7 +10,7 @@
     (if (prim or %same (prim eq %e 2))
       (then (results %fs1 (select %same 0 1)))
       (else
-        ((%fs2 %err %id2 %out) (call @bi_load %fs1 %kind %path 1073741824))
+        ((%fs2 %err %id2 %out %bid) (call @bi_load %fs1 %kind %path 1073741824 true))
         (%valid (prim and (prim str_eq %err "") (prim bytes_eq %id %id2)))
         (results %fs2 (select %valid (select (prim bytes_eq %kind (prim str_as_bytes "bundle")) 2 0) 1)))))
   (results %fs9 %r9))

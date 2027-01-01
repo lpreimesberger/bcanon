@@ -1,60 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
 ; SPDX-License-Identifier: MIT
-; Checks a signed message (binaric-msg-v1, compact JSON) from a file of %size bytes: (error or "", message_id, stored form).
-; The stored form is the same envelope with its 9 fields in the order of the format, so equal messages give equal files
-; (but for the signature, which may be randomized).
-(program [crypto] ((%j bytes) (%size i64)) -> (str bytes bytes)
-  (%count (call @js_count %j 0))
-  ((%p0 %e0) (call @tp_js_find %j 1 (prim str_as_bytes "format")))
-  ((%p1 %e1) (call @tp_js_find %j 1 (prim str_as_bytes "kind")))
-  ((%p2 %e2) (call @tp_js_find %j 1 (prim str_as_bytes "payload_hex")))
-  ((%p3 %e3) (call @tp_js_find %j 1 (prim str_as_bytes "payload_blake3")))
-  ((%p4 %e4) (call @tp_js_find %j 1 (prim str_as_bytes "signer_alg")))
-  ((%p5 %e5) (call @tp_js_find %j 1 (prim str_as_bytes "signer_pubkey_hex")))
-  ((%p6 %e6) (call @tp_js_find %j 1 (prim str_as_bytes "signer_fingerprint_sha256")))
-  ((%p7 %e7) (call @tp_js_find %j 1 (prim str_as_bytes "seq")))
-  ((%p8 %e8) (call @tp_js_find %j 1 (prim str_as_bytes "sig_hex")))
-  (%sealed (call @js_is %j %p0 "binaric-msg-sealed-v1"))
-  (%fmt (call @js_is %j %p0 "binaric-msg-v1"))
-  (%m0 (call @js_is %j %p1 "note")) (%m1 (call @js_is %j %p1 "review")) (%m2 (call @js_is %j %p1 "retract"))
-  (%m3 (call @js_is %j %p1 "vouch")) (%m4 (call @js_is %j %p1 "mute_list")) (%adv (call @js_is %j %p1 "advisory"))
-  (%small (prim or (prim or %m0 %m1) (prim or %m2 (prim or %m3 %m4))))
-  (%alg (call @js_is %j %p4 "ml-dsa-87"))
-  (%early (select %sealed "sealed messages (binaric-msg-sealed-v1) are not accepted"
-    (select (prim not %fmt) "not a binaric-msg-v1 document"
-    (select (prim not (prim or %small %adv)) "unknown message kind (note, review, retract, vouch, mute_list, advisory)"
-    (select (prim lt (select %adv 1048576 65536) %size) "message is too large for its kind"
-    (select (prim not %alg) "message must be signed with ml-dsa-87" ""))))))
-  ((%err9 %id9 %out9)
-    (if (prim str_eq %early "")
-      (then
-        ((%k2 %pay) (call @js_hex %j %p2))
-        ((%k3 %dg) (call @js_hash %j %p3))
-        ((%k5 %pk) (call @tp_unhex_n %j %p5 2592))
-        ((%k6 %fp) (call @js_hash %j %p6))
-        ((%k7 %seq %x7) (call @js_uint %j %p7))
-        ((%k8 %sig) (call @tp_unhex_n %j %p8 4627))
-        (%whole (prim and (prim eq %count 9) (prim and (prim and %k2 %k3) (prim and (prim and %k5 %k6) (prim and %k7 %k8)))))
-        (%dg2 (bedrock blake3 %pay))
-        (%fp2 (bedrock sha256 %pk))
-        ((%kk %kind) (prim bytes_slice %j (prim add %p1 1) (prim sub (call @tp_js_skip %j %p1) (prim add %p1 2))))
-        ((%ksq %digits) (prim bytes_slice %j %p7 (prim sub %x7 %p7)))
-        (%ctx (prim str_as_bytes "binaric-msg-v1"))
-        (%l0 (call @bi_be_lp %ctx)) (%l1 (call @bi_be_lp %kind)) (%l2 (call @bi_be_lp %dg)) (%l3 (call @bi_be_lp (prim str_as_bytes "ml-dsa-87"))) (%l4 (call @bi_be_lp %pk))
-        (%be (prim bytes_concat (prim bytes_of_u8 (prim shr_u %seq 56)) (prim bytes_of_u8 (prim shr_u %seq 48)) (prim bytes_of_u8 (prim shr_u %seq 40)) (prim bytes_of_u8 (prim shr_u %seq 32))
-          (prim bytes_of_u8 (prim shr_u %seq 24)) (prim bytes_of_u8 (prim shr_u %seq 16)) (prim bytes_of_u8 (prim shr_u %seq 8)) (prim bytes_of_u8 %seq)))
-        (%l5 (call @bi_be_lp %be))
-        (%msg (prim bytes_concat %ctx #x"00" %l0 %l1 %l2 %l3 %l4 %l5))
-        (%good (bedrock verify_mldsa87_ctx %pk %msg %ctx %sig))
-        (%err (select (prim not %whole) "message has missing, repeated, unknown or malformed fields"
-          (select (prim not (prim bytes_eq %dg %dg2)) "payload_blake3 does not match the payload"
-          (select (prim not (prim bytes_eq %fp %fp2)) "signer_fingerprint_sha256 does not match the key"
-          (select (prim not %good) "message signature is not valid" "")))))
-        (%id (bedrock blake3 %msg))
-        (%h2 (call @tp_hex %pay)) (%h3 (call @tp_hex %dg)) (%h5 (call @tp_hex %pk)) (%h6 (call @tp_hex %fp)) (%h8 (call @tp_hex %sig))
-        (%out (prim bytes_concat (prim str_as_bytes "{\"format\":\"binaric-msg-v1\",\"kind\":\"") %kind (prim str_as_bytes "\",\"payload_hex\":\"") %h2
-          (prim str_as_bytes "\",\"payload_blake3\":\"") %h3 (prim str_as_bytes "\",\"signer_alg\":\"ml-dsa-87\",\"signer_pubkey_hex\":\"") %h5
-          (prim str_as_bytes "\",\"signer_fingerprint_sha256\":\"") %h6 (prim str_as_bytes "\",\"seq\":") %digits (prim str_as_bytes ",\"sig_hex\":\"") %h8 (prim str_as_bytes "\"}")))
-        (results %err %id %out))
-      (else (results %early #x"" #x""))))
-  (results %err9 %id9 %out9))
+; A message checked with its signature: (error or "", message_id, stored form).
+(program [crypto] ((%j bytes) (%size i64) (%ed bool)) -> (str bytes bytes)
+  ((%st %err %id %fp %alg %pk %msg %sig %out) (call @bi_msg_parse %j %size %ed))
+  (%good (if (prim eq %st 0) (then (%g (call @ad_sig_ok (prim str_as_bytes "msg") %alg %pk %msg %sig)) (results %g)) (else (results false))))
+  (results (select (prim eq %st 0) (select %good "" "message signature is not valid") %err) %id %out))

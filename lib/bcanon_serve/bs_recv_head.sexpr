@@ -1,8 +1,9 @@
 ; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
 ; SPDX-License-Identifier: MIT
-; Reads a request head, up to and including its blank line: (conn, anything received, complete, head).
+; Reads a request head, up to and including its blank line: (conn, anything received, complete, head,
+; what came after it).
 ; At most 8192 bytes, however they are split; the connection's deadline bounds the time.
-(program [net] ((%c (cap conn))) -> ((cap conn) bool bool bytes)
+(program [net] ((%c (cap conn))) -> ((cap conn) bool bool bytes bytes)
   ((%c9 %b9 %end9)
     (theta ((%cc (cap conn) %c) (%b bytes #x"") (%end i64 -1))
       (%n (prim bytes_len %b))
@@ -14,4 +15,5 @@
       (results %more %c1 %b2 (select %k (prim add %at 4) -1))))
   (%whole (prim lt 0 %end9))
   ((%k %head) (prim bytes_slice %b9 0 (select %whole %end9 0)))
-  (results %c9 (prim lt 0 (prim bytes_len %b9)) %whole %head))
+  ((%k1 %rest) (prim bytes_slice %b9 %end9 (prim sub (prim bytes_len %b9) %end9)))
+  (results %c9 (prim lt 0 (prim bytes_len %b9)) %whole %head (select %whole %rest #x"")))

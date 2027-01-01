@@ -3,27 +3,12 @@
 ; Serves the one request of a connection: (root, conn, log line, empty when the peer sent nothing).
 (program [fs net] ((%r (cap fs_root)) (%c (cap conn)) (%now i64) (%peer str)) -> ((cap fs_root) (cap conn) bytes)
   ((%c0 %dok %derr) (bedrock conn_set_deadline %c 10000))
-  ((%c1 %any %whole %h) (call @bs_recv_head %c0))
-  ((%code0 %kind %p %id %ix %mc %meth %t) (call @bs_route %h))
-  (%code (select %whole %code0 400))
+  ((%c1 %any %whole %h %rest) (call @bs_recv_head %c0))
   ((%r9 %c9 %line)
     (if %any
       (then
-        ((%r2 %c2 %st)
-          (if (prim eq %code 0)
-            (then
-              ((%q %k %s)
-                (if (prim lt %kind 3)
-                  (then ((%q1 %k1 %s1) (call @bs_send_log %r %c1 %h %kind %p %ix %mc)) (results %q1 %k1 %s1))
-                  (else ((%q1 %k1 %s1) (call @bs_send_object %r %c1 %h %kind %p %id %mc)) (results %q1 %k1 %s1))))
-              (results %q %k %s))
-            (else
-              (%out (call @bs_error %code %mc))
-              ((%k1 %w) (call @bs_write_all %c1 %out 0))
-              (%k2 (call @bs_drain %k1))
-              (results %r %k2 %code))))
-        (%a (prim str_as_bytes (prim str_concat (prim i64_to_str %now) " " %peer " ")))
-        (%z (prim str_as_bytes (prim str_concat " " (prim i64_to_str %st) "\n")))
-        (results %r2 %c2 (prim bytes_concat %a %meth #x"20" %t %z)))
+        ((%r2 %c2 %st %meth %t) (call @bs_answer %r %c1 %h %whole))
+        (%l (call @bs_log_line %now %peer %meth %t %st))
+        (results %r2 %c2 %l))
       (else (results %r %c1 #x""))))
   (results %r9 %c9 %line))

@@ -1,0 +1,21 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Tries the items again that the peer listed but did not serve: (net, fs, clock, key, log, 0 | 1 soft error | 2 forged takedown, those still missing).
+(program [net fs clock crypto io] ((%net (cap net)) (%fs (cap fs_root)) (%clk (cap clock)) (%key (cap key:ml_dsa_87)) (%out (cap stdout)) (%pk bytes) (%url bytes) (%tls bool) (%host bytes) (%port i64) (%auth bytes) (%base bytes)
+      (%peer bytes) (%table bytes) (%ed bool) (%legacy bool) (%maxb i64) (%rows bytes))
+    -> ((cap net) (cap fs_root) (cap clock) (cap key:ml_dsa_87) (cap stdout) i64 bytes)
+  ((%n9 %f9 %c9 %k9 %o9 %i9 %r9 %l9)
+    (theta ((%n (cap net) %net) (%f (cap fs_root) %fs) (%c (cap clock) %clk) (%k (cap key:ml_dsa_87) %key) (%o (cap stdout) %out) (%i i64 0) (%r i64 0) (%l bytes #x""))
+      ((%ks %row) (prim bytes_slice %rows %i 33))
+      ((%kb %b) (prim bytes_at %row 0)) ((%ki %id) (prim bytes_slice %row 1 32))
+      ((%n1 %f1 %c1 %k1 %o1 %r1 %l1)
+        (if %ks
+          (then
+            ((%a1 %a2 %a3 %a4 %a5 %a6 %a7) (call @bp_item %n %f %c %k %o %pk %url %tls %host %port %auth %base %peer %table %ed %legacy %maxb %b %id))
+            ((%fit %l2) (call @bp_add_row %l (select (prim eq %a6 0) %a7 %row)))
+            (results %a1 %a2 %a3 %a4 %a5 %a6 %l2))
+          (else (results %n %f %c %k %o 0 %l))))
+      (results (prim and %ks (prim eq %r1 0)) %n1 %f1 %c1 %k1 %o1 (prim add %i 33) %r1 %l1)))
+  ; What was not reached stays on the list.
+  ((%kr %rest) (prim bytes_slice %rows %i9 (prim sub (prim bytes_len %rows) %i9)))
+  (results %n9 %f9 %c9 %k9 %o9 %r9 (prim bytes_concat %l9 %rest)))

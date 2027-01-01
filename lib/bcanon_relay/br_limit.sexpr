@@ -1,0 +1,9 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Asks the gate about the rate of a client: the four channel ends, and the status: 0 go on, 429 or 500; seconds to wait.
+; %op is P to look up, I to count.
+(program [sched] ((%tt (cap tx)) (%tr (cap rx)) (%jt (cap tx)) (%rr (cap rx)) (%op str) (%who bytes)) -> ((cap tx) (cap rx) (cap tx) (cap rx) i64 i64)
+  ((%a %b %c %d %ok %ans) (call @br_ask %tt %tr %jt %rr (prim bytes_concat (prim str_as_bytes %op) %who)))
+  ((%k0 %may) (prim bytes_at %ans 0))
+  ((%k1 %wait) (prim bytes_u64_le %ans 1))
+  (results %a %b %c %d (select (prim and %ok %k1) (select (prim eq %may 1) 0 429) 500) %wait))

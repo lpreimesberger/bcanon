@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Fetches and verifies the log head of a peer: (net, "" or what is wrong, seq, timestamp, total, chunk index, chunk hash, previous head, head hash).
+(program [net crypto] ((%net (cap net)) (%tls bool) (%host bytes) (%port i64) (%auth bytes) (%base bytes) (%peer bytes)) -> ((cap net) str i64 i64 i64 i64 bytes bytes bytes)
+  ((%n1 %gr %ge %st %doc) (call @bp_get %net %tls %host %port %auth %base (prim str_as_bytes "v1/log/head") 65536))
+  (%got (prim and (prim eq %gr 0) (prim eq %st 200)))
+  ((%err %seq %ts %total %idx %chunk %prev %sha)
+    (if %got
+      (then
+        ((%ok %pk %fp %a %b %c %d %e %f %g %sig) (call @head_parse_json %doc))
+        (%v (if %ok (then (%x (call @head_verify %peer %pk %fp %a %b %c %d %e %f %g %sig)) (results %x)) (else (results false))))
+        (results (select %v "" "log head: malformed, or not signed by the key of this peer") %a %b %c %d %e %f %g))
+      (else (%x (call @bp_get_error %gr %ge %st)) (results (prim str_concat "log head: " %x) 0 0 0 0 #x"" #x"" #x""))))
+  (results %n1 %err %seq %ts %total %idx %chunk %prev %sha))

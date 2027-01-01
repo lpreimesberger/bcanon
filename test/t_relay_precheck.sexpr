@@ -1,0 +1,8 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; What the relay decides from a request head alone, before it reads any body: "status kind length".
+(program [] ((%line str) (%headers str)) -> (str)
+  (%h (prim str_as_bytes (prim str_concat %line " HTTP/1.1\r\nHost: x\r\n" %headers "\r\n")))
+  ((%st %kind %n) (call @br_precheck %h 4194304))
+  ((%k %text) (prim str_from_bytes %kind))
+  (results (prim str_concat (prim i64_to_str %st) " " %text " " (prim i64_to_str %n))))

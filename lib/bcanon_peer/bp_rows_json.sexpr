@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The unserved list, 33-byte rows, as the inside of a JSON array.
+(program [] ((%r bytes)) -> (bytes)
+  ((%i9 %o9)
+    (theta ((%i i64 0) (%o bytes #x""))
+      ((%k %kb) (prim bytes_at %r %i))
+      ((%ks %id) (prim bytes_slice %r (prim add %i 1) 32))
+      (%o2
+        (if (prim and %k %ks)
+          (then (%n (call @bp_kind_name %kb)) (%x (call @tp_hex %id)) (results (prim bytes_concat %o (select (prim eq %i 0) #x"" #x"2c") #x"22" %n #x"3a" %x #x"22")))
+          (else (results %o))))
+      (results (prim and %k %ks) (prim add %i 33) %o2)))
+  (results %o9))

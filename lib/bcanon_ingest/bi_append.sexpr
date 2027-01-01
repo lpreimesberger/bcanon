@@ -1,9 +1,9 @@
 ; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
 ; SPDX-License-Identifier: MIT
-; Adds one entry to the log and signs the head that covers it: (fs, clock, key, error or ""). The chunk is written first.
+; Adds one entry to the log and signs the head that covers it: (fs, clock, key, error or "", new head_sha256). The chunk is written first.
 ; Until the head is replaced too, the new line is not part of the relay's log.
 (program [fs clock crypto] ((%fs (cap fs_root)) (%clk (cap clock)) (%key (cap key:ml_dsa_87)) (%pk bytes) (%seq i64) (%total i64) (%headsha bytes) (%chunksha bytes) (%tail bytes) (%kind bytes) (%id bytes))
-    -> ((cap fs_root) (cap clock) (cap key:ml_dsa_87) str)
+    -> ((cap fs_root) (cap clock) (cap key:ml_dsa_87) str bytes)
   ((%clk1 %ms) (bedrock clock_now_ms %clk))
   ((%kt %ts) (prim div_s %ms 1000))
   ((%kd %idx) (prim div_s %total 100))
@@ -12,17 +12,17 @@
   (%line (call @chunk_entry_line %total %kind %id %ts))
   (%data (prim bytes_concat (select %roll %head %tail) %line))
   (%path (call @bi_chunk_path %idx))
-  ((%fs9 %clk9 %key9 %err9)
+  ((%fs9 %clk9 %key9 %err9 %new9)
     (if (prim lt %idx 1000000)
       (then
         ((%fs1 %e) (call @bi_put %fs (prim str_as_bytes "v1/log") %path %data))
-        ((%fs2 %clk2 %key2 %err2)
+        ((%fs2 %clk2 %key2 %err2 %new2)
           (if (prim eq %e 0)
             (then
               (%sha (bedrock sha256 %data))
-              ((%a %b %c %d) (call @bi_publish %fs1 %clk1 %key %pk (prim add %seq 1) (prim add %total 1) %idx %sha %headsha))
-              (results %a %b %c %d))
-            (else (results %fs1 %clk1 %key (prim str_concat "cannot write the log chunk: errno " (prim i64_to_str %e))))))
-        (results %fs2 %clk2 %key2 %err2))
-      (else (results %fs %clk1 %key "the log is full (1000000 chunks)"))))
-  (results %fs9 %clk9 %key9 %err9))
+              ((%a %b %c %d %n) (call @bi_publish %fs1 %clk1 %key %pk (prim add %seq 1) (prim add %total 1) %idx %sha %headsha))
+              (results %a %b %c %d %n))
+            (else (results %fs1 %clk1 %key (prim str_concat "cannot write the log chunk: errno " (prim i64_to_str %e)) #x""))))
+        (results %fs2 %clk2 %key2 %err2 %new2))
+      (else (results %fs %clk1 %key "the log is full (1000000 chunks)" #x""))))
+  (results %fs9 %clk9 %key9 %err9 %new9))

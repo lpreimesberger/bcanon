@@ -1,0 +1,23 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Fetches every chunk from the frontier to the head and checks the whole chain before anything is used:
+; (net, 0 good | 1 soft error | 2 rewritten | 3 the last chunk does not match the head, words, chunks kept, offset to go on from).
+; Chunks are kept only as far as the next %lim entries reach. %csha is empty when nothing was processed yet.
+(program [net crypto] ((%net (cap net)) (%tls bool) (%host bytes) (%port i64) (%auth bytes) (%base bytes) (%fidx i64) (%fsha bytes) (%total i64) (%hidx i64) (%hsha bytes) (%lim i64)) -> ((cap net) i64 str bytes i64)
+  ((%n9 %i9 %r9 %why9 %prev9 %keep9 %from9 %stop9 %full9)
+    (theta ((%nt (cap net) %net) (%i i64 %fidx) (%r i64 0) (%why str "") (%prev bytes #x"") (%keep bytes #x"") (%from i64 0) (%stop i64 0) (%full bool false))
+      (%path (call @bi_chunk_path %i))
+      ((%n1 %gr %ge %st %raw) (call @bp_get %nt %tls %host %port %auth %base %path 65536))
+      (%first (prim eq %i %fidx)) (%last (prim eq %i %hidx))
+      (%name (prim str_concat "log chunk " (prim i64_to_str %i) ": "))
+      ((%r1 %c %sha %at %k %w)
+        (if (prim and (prim eq %gr 0) (prim eq %st 200))
+          (then
+            ((%a %b %d %e %f) (call @bp_chunk_check %raw %i (select %last (prim sub %total (prim mul %i 100)) 100) %last %hsha %first %prev %fsha %full))
+            (results %a %b %d %e %f (select (prim eq %a 0) "" (select (prim eq %a 2) "differs from what was verified before" (select (prim eq %a 3) "does not match the signed head" "damaged, or does not follow the one before")))))
+          (else (%x (call @bp_get_error %gr %ge %st)) (results 1 #x"" #x"" 0 0 %x))))
+      (%stop2 (select %first (prim add (prim add (prim mul %i 100) %k) %lim) %stop))
+      (%keep2 (if (prim and (prim eq %r1 0) (prim or %first (prim lt (prim mul %i 100) %stop2))) (then (results (prim bytes_concat %keep %c))) (else (results %keep))))
+      (results (prim and (prim eq %r1 0) (prim not %last)) %n1 (prim add %i 1) %r1 (select (prim eq %r1 0) "" (prim str_concat %name %w)) %sha %keep2 (select %first %at %from) %stop2
+        (prim and %first (prim eq %k 100)))))
+  (results %n9 %r9 %why9 %keep9 %from9))

@@ -1,0 +1,21 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Steps 1 and 2 for a request under /v1/submit/, from its head alone: (status, kind, body length). Status 0 means read on.
+; In this order: 400 no HTTP, 405 not POST, 404 no such kind, 411 no length or chunked, 400 a bad length, 413 too large.
+(program [] ((%h bytes) (%maxb i64)) -> (i64 bytes i64)
+  ((%lok %mc %meth %t) (call @bs_req_line %h))
+  (%r (prim bytes_eq %t (prim str_as_bytes "/v1/submit/record")))
+  (%m (prim bytes_eq %t (prim str_as_bytes "/v1/submit/msg")))
+  (%b (prim bytes_eq %t (prim str_as_bytes "/v1/submit/bundle")))
+  (%kind (select %r (prim str_as_bytes "record") (select %m (prim str_as_bytes "msg") (select %b (prim str_as_bytes "bundle") #x""))))
+  (%cap (select %r 262144 (select %m 1048576 %maxb)))
+  ((%nc %cv) (call @br_header %h (prim str_as_bytes "content-length")))
+  ((%nt %tv) (call @br_header %h (prim str_as_bytes "transfer-encoding")))
+  (%n (call @br_clen %cv))
+  (%st (select (prim not %lok) 400
+    (select (prim not (prim bytes_eq %meth (prim str_as_bytes "POST"))) 405
+    (select (prim eq (prim bytes_len %kind) 0) 404
+    (select (prim or (prim lt 0 %nt) (prim eq %nc 0)) 411
+    (select (prim or (prim lt 1 %nc) (prim lt %n 0)) 400
+    (select (prim lt %cap %n) 413 0)))))))
+  (results %st %kind %n))

@@ -1,0 +1,9 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The prev_chunk_sha256 in the header line of a chunk: (ok, hash or empty).
+(program [] ((%c bytes)) -> (bool bytes)
+  ((%k %nl) (prim bytes_find %c 0 #x"0a"))
+  ((%ks %line) (prim bytes_slice %c 0 (select %k %nl 0)))
+  ((%p %e) (call @tp_js_find %line 1 (prim str_as_bytes "prev_chunk_sha256")))
+  ((%ok %h) (call @js_hash_or_null %line %p))
+  (results (prim and %k %ok) %h))

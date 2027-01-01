@@ -24,10 +24,24 @@ v0.29 brought `canon sync --relay`, which reads this relay without changes on ei
 | A `call` had to return every capability it was given | the callee may close it with a `/2` contract |
 | `compile` could not strip | `compile --strip` (`bcanon_ingest`: 14.9 MB, 8.8 MB stripped) |
 
-Nothing here uses these yet, so v0.30 is still enough to build. No finding is open.
+Phase 2 uses `compile --strip`, `project test --fuel --jobs` and callees that close capabilities.
+
+## Open after phase 2
+
+Small, and worked around:
+
+- `(cap clock)` and `(cap mono)` have no `/2` close. A program that hands them to a `spawn` has to return a sum of
+  "spawned" or "the caps came back" from its entry, and a native program prints that sum: a failed start of
+  `bcanon_relay` prints `(sum 1 (cap clock) (cap mono))` after its error.
+- A task that waits for one of two things (a job or a time) has no native way to do so, as `chan_send_after` runs on the
+  interpreter only. The relay did not need it in the end.
+
+Not the compiler, but its work queue: both phase 2 specifications define `bundle_id` as `blake3(body)`. The compiler
+(`src/bundle.rs`), and so every record, uses `BLAKE3("binaric-bundle-v1" || ROOTS)`. With the former each bundle would
+be refused, so the relay uses the latter, and the v0.32 client has to as well.
 
 ## What worked well
 
-- Effects decide the size: `bcanon_serve`, which has no crypto, is 130 KB (114 KB stripped).
+- Effects decide the size: `bcanon_serve`, which has no crypto, is 135 KB (118 KB stripped).
 - `check --native` was right each time, and native binaries take `--key-slot` directly.
 - `fs_rename` replaces an existing file, which makes whole-file updates simple.

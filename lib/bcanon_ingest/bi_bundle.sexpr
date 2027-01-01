@@ -2,9 +2,9 @@
 ; SPDX-License-Identifier: MIT
 ; The id of a .bnr file: (error or "", bundle_id). Checks the header and section layout, every object's hash, and that
 ; the objects include every root. The id is BLAKE3 over the ROOTS section alone, so without the object check a damaged
-; file could take the place of the good one. Signatures and the programs themselves are left to clients.
+; file could take the place of the good one. Signatures are left to @ad_bundle_signer and the programs themselves to clients.
 (program [] ((%f bytes)) -> (str bytes)
-  ((%ok %code %off %tab) (call @tp_sections %f))
+  ((%ok %tab) (call @bi_sections %f))
   (%at (call @tp_u32 %tab 0)) (%len (call @tp_u32 %tab 4))
   (%iat (call @tp_u32 %tab 8)) (%ilen (call @tp_u32 %tab 12))
   (%oat (call @tp_u32 %tab 16)) (%olen (call @tp_u32 %tab 20))

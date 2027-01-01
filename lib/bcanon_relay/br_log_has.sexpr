@@ -1,0 +1,28 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Whether the signed part of the log lists an item: (fs, known, listed, head seq, head_sha256). Reads only; the commit
+; checks the log in full, under the lock.
+(program [fs] ((%fs (cap fs_root)) (%kind bytes) (%id bytes)) -> ((cap fs_root) bool bool i64 bytes)
+  (%hex (call @tp_hex %id))
+  (%needle (prim bytes_concat (prim str_as_bytes "\"kind\":\"") %kind (prim str_as_bytes "\",\"id\":\"") %hex #x"22"))
+  ((%fs1 %st %j) (call @bs_read_small %fs (prim str_as_bytes "v1/log/head.json")))
+  (%seq (call @bs_js_int %j (prim str_as_bytes "seq")))
+  ((%ks %sx) (call @bs_js_hex64 %j (prim str_as_bytes "head_sha256")))
+  ((%ku %sha) (call @tp_unhex_n (prim bytes_concat #x"22" %sx #x"22") 0 32))
+  (%last (call @bs_js_int %j (prim str_as_bytes "head_chunk_index")))
+  (%ok (prim and (prim and (prim eq %st 200) (prim lt 0 %seq)) (prim and %ks (prim lt -1 %last))))
+  ((%fs9 %i9 %hit9)
+    (theta ((%f (cap fs_root) %fs1) (%i i64 %last) (%hit bool false))
+      (%c (select %ok (call @bs_committed %j %i) 0))
+      ((%f2 %h)
+        (if (prim lt 0 %c)
+          (then
+            (%p (call @bs_chunk_path %i))
+            ((%f1 %s %all) (call @bs_read_small %f %p))
+            (%end (call @bs_lines_end %all (prim add %c 1)))
+            ((%k %at) (prim bytes_find %all 0 %needle))
+            (results %f1 (prim and (prim eq %s 200) (prim and %k (prim lt %at %end)))))
+          (else (results %f false))))
+      (%i2 (prim sub %i 1))
+      (results (prim and %ok (prim and (prim not %h) (prim lt -1 %i2))) %f2 %i2 %h)))
+  (results %fs9 (prim and %ok %ku) %hit9 %seq %sha))

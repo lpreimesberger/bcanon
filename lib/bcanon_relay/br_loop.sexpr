@@ -1,0 +1,35 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Accepts connections until the listener dies, at most 256 at once; further clients wait in the listen queue. Then it
+; closes all it was given but the scheduler, the root and the clock.
+(program [fs net clock sched crypto] ((%sch (cap sched)) (%fs (cap fs_root)) (%mono (cap mono)) (%lst (cap listener)) (%ttx (cap tx)) (%trx (cap rx)) (%jtx (cap tx)) (%rrx (cap rx)) (%dtx (cap tx)) (%drx (cap rx)) (%apath bytes) (%maxb i64) (%ed bool) (%legacy bool))
+    -> ((cap sched) (cap fs_root) (cap mono))
+  ((%s9 %f9 %m9 %l9 %t9 %u9 %j9 %r9 %d9 %e9 %w9)
+    (theta ((%s (cap sched) %sch) (%f (cap fs_root) %fs) (%m (cap mono) %mono) (%l (cap listener) %lst) (%tt (cap tx) %ttx) (%tr (cap rx) %trx) (%jt (cap tx) %jtx) (%rr (cap rx) %rrx) (%dt (cap tx) %dtx) (%dr (cap rx) %drx) (%w i64 0))
+      ((%dr1 %w1) (call @bs_reap %dr %w 256))
+      ((%w2 %l0) (seq %w1 %l))
+      ((%l1 %a) (bedrock net_accept %l0))
+      ((%s1 %f1 %m1 %t1 %u1 %j1 %r1 %d1 %new %live)
+        (match %a
+          (arm 0 (%c)
+            ((%x1 %x2 %x3 %x4 %x5 %x6 %x7 %n) (call @br_start %s %f %tt %tr %jt %rr %dt %c %apath %maxb %ed %legacy))
+            (results %x1 %x2 %m %x3 %x4 %x5 %x6 %x7 %n true))
+          (arm 1 (%e)
+            ; 9 and 22: the listener is gone. 103, 4 and 71 concern one client. Others, such as 24 (too many
+            ; files), would fail again at once, so wait first.
+            (%dead (prim or (prim eq %e 9) (prim eq %e 22)))
+            (%one (prim or (prim eq %e 103) (prim or (prim eq %e 4) (prim eq %e 71))))
+            (%m2
+              (if (prim or %dead %one)
+                (then (results %m))
+                (else (%m3 (bedrock sleep_ms %m 100)) (results %m3))))
+            (results %s %f %m2 %tt %tr %jt %rr %dt 0 (prim not %dead)))))
+      (results %live %s1 %f1 %m1 %l1 %t1 %u1 %j1 %r1 %d1 %dr1 (prim add %w2 %new))))
+  ((%k0 %e0) (bedrock listener_close/2 %l9))
+  ((%k1 %e1) (bedrock tx_close/2 %t9))
+  ((%k2 %e2) (bedrock rx_close/2 %u9))
+  ((%k3 %e3) (bedrock tx_close/2 %j9))
+  ((%k4 %e4) (bedrock rx_close/2 %r9))
+  ((%k5 %e5) (bedrock tx_close/2 %d9))
+  ((%k6 %e6) (bedrock rx_close/2 %e9))
+  (results %s9 %f9 %m9))

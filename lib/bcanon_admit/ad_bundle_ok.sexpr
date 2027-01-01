@@ -1,0 +1,10 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The full check of a bundle against the rows of its marker: (status, error, bundle_id). Status 0 is good.
+(program [crypto] ((%raw bytes) (%rows bytes) (%ed bool) (%legacy bool)) -> (i64 str bytes)
+  ((%err %id) (call @bi_bundle %raw))
+  ((%st %e)
+    (if (prim str_eq %err "")
+      (then ((%a %b) (call @ad_bundle_signer %raw %id %rows %ed %legacy false)) (results %a %b))
+      (else (results 400 %err))))
+  (results %st %e %id))

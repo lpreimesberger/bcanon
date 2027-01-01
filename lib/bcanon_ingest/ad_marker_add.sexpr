@@ -1,0 +1,15 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Adds a record's line to the text of its bundle's marker: (0 added | 1 already there | 2 the 64 lines are used up, text).
+; No line is ever changed or dropped. %mark is the author's fingerprint, the bundle_id and perhaps the bundle_file_blake3.
+(program [] ((%t bytes) (%mark bytes)) -> (i64 bytes)
+  ((%k0 %fp) (prim bytes_slice %mark 0 32))
+  ((%k1 %fh) (prim bytes_slice %mark 64 32))
+  (%h0 (call @tp_hex %fp))
+  (%h1 (call @tp_hex %fh))
+  (%line (prim bytes_concat %h0 (select %k1 #x"20" #x"") (select %k1 %h1 #x"") #x"0a"))
+  ; From the newline before it on, as a fingerprint may be another author's file hash.
+  ((%has %at) (prim bytes_find (prim bytes_concat #x"0a" %t) 0 (prim bytes_concat #x"0a" %line)))
+  ((%k2 %rows) (call @ad_marker_rows %t))
+  (%full (prim not (prim lt (prim bytes_len %rows) 4160)))
+  (results (select %has 1 (select %full 2 0)) (select (prim or %has %full) %t (prim bytes_concat %t %line))))

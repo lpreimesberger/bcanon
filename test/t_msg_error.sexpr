@@ -3,5 +3,5 @@
 ; What ingest says to a message with this format, kind and signer, from a file of %size bytes.
 (program [crypto] ((%format str) (%kind str) (%alg str) (%size i64)) -> (str)
   (%doc (prim str_concat "{\"format\":\"" %format "\",\"kind\":\"" %kind "\",\"signer_alg\":\"" %alg "\"}"))
-  ((%e %id %out) (call @bi_msg (prim str_as_bytes %doc) %size))
+  ((%e %id %out) (call @bi_msg (prim str_as_bytes %doc) %size false))
   (results %e))

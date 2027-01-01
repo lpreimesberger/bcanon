@@ -1,54 +1,79 @@
 ; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
 ; SPDX-License-Identifier: MIT
-; Publishes a checked item, or with an empty %kind the empty head of a new relay: (fs, clock, key, error or "", report).
+; Publishes a checked item, or with an empty %kind the empty head of a new relay:
+; (fs, clock, key, status, error or "", report, log_seq or -1, head seq, head_sha256). Status: 201 added, 200 already in
+; the log, 410 taken down here, 500 any error.
 ; Everything already published is checked before the first write. An item already in the log adds nothing to it; its
 ; file is written again only when it is missing or damaged. relay.bpub.json comes last, so it shows that a head was
-; published even if head.json is lost.
-(program [fs clock crypto] ((%fs (cap fs_root)) (%clk (cap clock)) (%key (cap key:ml_dsa_87)) (%pk bytes) (%kind bytes) (%id bytes) (%data bytes))
-    -> ((cap fs_root) (cap clock) (cap key:ml_dsa_87) str str)
+; published even if head.json is lost. %mark is empty or a
+; record's marker (see @bi_record).
+(program [fs clock crypto] ((%fs (cap fs_root)) (%clk (cap clock)) (%key (cap key:ml_dsa_87)) (%pk bytes) (%kind bytes) (%id bytes) (%data bytes) (%mark bytes))
+    -> ((cap fs_root) (cap clock) (cap key:ml_dsa_87) i64 str str i64 i64 bytes)
+  (define GONE "this item was taken down here")
+  (define OTHER "a different valid bundle with this bundle_id is already stored")
+  (define MARKER "the marker of this bundle in v1/expected-bundle is damaged; restore it, or remove it and ingest the records of this bundle again")
   (%hex (call @tp_hex %id))
   (%init (prim eq (prim bytes_len %kind) 0))
   (%needle (prim bytes_concat (prim str_as_bytes "\"kind\":\"") %kind (prim str_as_bytes "\",\"id\":\"") %hex #x"22"))
   ((%fs1 %err %found %seq %total %headsha %chunksha %tail) (call @bi_state %fs %pk %needle))
   ((%fs2 %ke %known) (call @bi_read %fs1 (prim str_as_bytes "relay.bpub.json") 65536))
   (%pub (call @bi_pubkey_json %pk))
-  (%path (prim bytes_concat (prim str_as_bytes "v1/") %kind #x"2f" %hex))
+  (%path (call @ad_obj_path %kind %id))
+  (%gp (call @ad_gone_path %kind %id))
+  ((%fs2g %gone) (if %init (then (results %fs2 false)) (else ((%a %b) (call @ad_exists %fs2 %gp)) (results %a %b))))
   ((%fs3 %todo)
-    (if %init
-      (then (results %fs2 0))
-      (else ((%a %b) (call @bi_stored %fs2 %kind %path %id %data)) (results %a %b))))
+    (if (prim or %init %gone)
+      (then (results %fs2g 0))
+      (else ((%a %b) (call @bi_stored %fs2g %kind %path %id %data)) (results %a %b))))
+  ((%kb %bid) (prim bytes_slice %mark 32 32))
+  ((%fs3m %ms %mtext) (if %kb (then ((%a %b %c %d) (call @ad_marker %fs3 %bid)) (results %a %b %c)) (else (results %fs3 0 #x""))))
+  ((%madd %mnew) (if %kb (then ((%a %b) (call @ad_marker_add %mtext %mark)) (results %a %b)) (else (results 1 #x""))))
   (%err1 (select (prim not (prim str_eq %err "")) %err
     (select (prim and %init (prim lt 0 %seq)) "this relay already has a head"
     (select (prim not (prim or (prim eq %ke 2) (prim bytes_eq %known %pub))) "relay.bpub.json does not match the relay key"
     (select (prim and (prim eq %ke 0) (prim eq %seq 0)) "relay.bpub.json exists but v1/log/head.json does not; restore the head (or remove relay.bpub.json if no head was ever published)"
-    (select (prim eq %todo 2) "a different valid bundle with this bundle_id is already stored" ""))))))
+    (select %gone GONE
+    (select (prim eq %ms 2) MARKER
+    (select (prim eq %todo 2) OTHER ""))))))))
   ((%sk %text) (prim str_from_bytes (prim bytes_concat %kind #x"20" %hex)))
-  ((%fs9 %clk9 %key9 %err9 %say9)
+  ((%fs9 %clk9 %key9 %err9 %say9 %sha9)
     (if (prim str_eq %err1 "")
       (then
-        ((%fs4 %kd) (call @bi_mkdirs %fs3))
+        ((%fs4 %kd) (call @bi_mkdirs %fs3m))
         ((%fs6 %e6)
           (if (prim eq %todo 1)
             (then ((%a %b) (call @bi_put %fs4 (prim bytes_concat (prim str_as_bytes "v1/") %kind) %path %data)) (results %a %b))
             (else (results %fs4 0))))
-        (%ready (prim and %kd (prim eq %e6 0)))
-        ((%fs7 %clk7 %key7 %err7 %say7)
+        ; A record lets its bundle in, if signed by the same author. A full marker stays as it is.
+        ((%fs6m %em)
+          (if (prim and (prim eq %e6 0) (prim eq %madd 0))
+            (then
+              (%mp (call @ad_marker_path %bid))
+              ((%a %e) (call @bi_put %fs6 (prim str_as_bytes "v1/expected-bundle") %mp %mnew))
+              (results %a %e))
+            (else (results %fs6 0))))
+        (%ready (prim and (prim and %kd (prim eq %e6 0)) (prim eq %em 0)))
+        ((%fs7 %clk7 %key7 %err7 %say7 %sha7)
           (if (prim and %ready (prim not %found))
             (then
-              ((%fs8 %clk8 %key8 %err8)
+              ((%fs8 %clk8 %key8 %err8 %sha8)
                 (if %init
-                  (then ((%a %b %c %d) (call @bi_publish %fs6 %clk %key %pk 1 0 0 #x"" #x"")) (results %a %b %c %d))
-                  (else ((%a %b %c %d) (call @bi_append %fs6 %clk %key %pk %seq %total %headsha %chunksha %tail %kind %id)) (results %a %b %c %d))))
+                  (then ((%a %b %c %d %n) (call @bi_publish %fs6m %clk %key %pk 1 0 0 #x"" #x"")) (results %a %b %c %d %n))
+                  (else ((%a %b %c %d %n) (call @bi_append %fs6m %clk %key %pk %seq %total %headsha %chunksha %tail %kind %id)) (results %a %b %c %d %n))))
               (results %fs8 %clk8 %key8 %err8
                 (select %init "initialized: seq 1, 0 entries\n"
-                  (prim str_concat "added " %text " log_seq " (prim i64_to_str %total) " seq " (prim i64_to_str (prim add %seq 1)) "\n"))))
+                  (prim str_concat "added " %text " log_seq " (prim i64_to_str %total) " seq " (prim i64_to_str (prim add %seq 1)) "\n")) %sha8))
             (else
-              (results %fs6 %clk %key (select %ready "" "cannot write to the data directory")
-                (prim str_concat "already present " %text (select (prim eq %todo 1) " (its file was missing or damaged and is restored)\n" "\n"))))))
+              (results %fs6m %clk %key (select %ready "" "cannot write to the data directory")
+                (prim str_concat "already present " %text (select (prim eq %todo 1) " (its file was missing or damaged and is restored)\n" "\n")) %headsha))))
         ((%fsa %ea)
           (if (prim and (prim eq %ke 2) (prim str_eq %err7 ""))
             (then ((%a %b) (call @bi_put %fs7 #x"" (prim str_as_bytes "relay.bpub.json") %pub)) (results %a %b))
             (else (results %fs7 0))))
-        (results %fsa %clk7 %key7 (select (prim eq %ea 0) %err7 "the log is updated, but relay.bpub.json cannot be written") %say7))
-      (else (results %fs3 %clk %key %err1 ""))))
-  (results %fs9 %clk9 %key9 %err9 %say9))
+        (results %fsa %clk7 %key7 (select (prim eq %ea 0) %err7 "the log is updated, but relay.bpub.json cannot be written") %say7 %sha7))
+      (else (results %fs3m %clk %key %err1 "" %headsha))))
+  (%say10 (if (prim and (prim eq %madd 2) (prim str_eq %err9 "")) (then (results (prim str_concat %say9 "warning: 64 records already name this bundle, so this one does not let it in\n"))) (else (results %say9))))
+  (%new (prim not %found))
+  (%st (select (prim str_eq %err9 "") (select %new 201 200)
+    (select (prim str_eq %err9 GONE) 410 (select (prim and %found (prim str_eq %err9 OTHER)) 200 500))))
+  (results %fs9 %clk9 %key9 %st %err9 %say10 (select (prim eq %st 201) %total -1) (select (prim eq %st 201) (prim add %seq 1) %seq) %sha9))

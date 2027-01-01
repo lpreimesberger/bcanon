@@ -1,0 +1,60 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The signatures of a .bnr bundle against the rows of its marker: (status, error). Status 0 is good: an author in the
+; rows signed the bundle_id, and the file is the one of that author's record. A row without a file hash is a record from
+; before v0.33 and counts only with %legacy. ML-DSA-87 (2) counts, and Ed25519 (1) with %ed. With %any any signer will do.
+; 403 is a bundle signed by others only or backed only by what is not allowed here, 400 another file than the record's or
+; a missing, malformed or invalid signature. One invalid signature makes clients treat a bundle as unsigned, so every one
+; must hold, except those of an algorithm nobody knows, which clients pass over.
+(program [crypto] ((%f bytes) (%id bytes) (%rows bytes) (%ed bool) (%legacy bool) (%any bool)) -> (i64 str)
+  (%fh (bedrock blake3 %f))
+  ((%ok %tab) (call @bi_sections %f))
+  (%at (call @tp_u32 %tab 40)) (%len (call @tp_u32 %tab 44))
+  ((%ks %s) (prim bytes_slice %f %at %len))
+  (%n (select (prim and %ok (prim and %ks (prim lt 3 %len))) (call @tp_u32 %s 0) 0))
+  (%fits (prim and (prim lt 0 %n) (prim lt %n 17)))
+  ; First whether such an author is named at all, which is cheap. %best: 0 nobody, 1 by a legacy row that does not
+  ; count, 2 with another file, 3 good.
+  ((%i9 %p9 %good9 %best9)
+    (theta ((%i i64 0) (%p i64 4) (%good bool %fits) (%best i64 0))
+      (%pl (call @tp_u32 %s (prim add %p 2)))
+      ((%kp %pk) (prim bytes_slice %s (prim add %p 6) %pl))
+      (%q (prim add (prim add %p 6) %pl))
+      (%sl (call @tp_u32 %s %q))
+      ((%kg %sig) (prim bytes_slice %s (prim add %q 4) %sl))
+      (%alg (call @tp_u16 %s %p))
+      (%g (prim and %good (prim and %kp %kg)))
+      (%h (bedrock sha256 (select %g %pk #x"")))
+      (%may (prim and %g (prim or (prim eq %alg 2) (prim and %ed (prim eq %alg 1)))))
+      (%found (if (prim and %may (prim not %any)) (then (%x (call @ad_rows_match %rows %h %fh %legacy)) (results %x)) (else (results (select %may 3 0)))))
+      (%i2 (prim add %i 1))
+      (results (prim and %g (prim lt %i2 %n)) %i2 (prim add (prim add %q 4) %sl) %g (select (prim lt %best %found) %found %best))))
+  (%shape (prim and %good9 (prim eq %p9 %len)))
+  (%named9 (prim eq %best9 3))
+  (%valid
+    (if (prim and %shape %named9)
+      (then
+        ((%j9 %r9 %v9)
+          (theta ((%i i64 0) (%p i64 4) (%v bool true))
+            (%pl (call @tp_u32 %s (prim add %p 2)))
+            ((%kp %pk) (prim bytes_slice %s (prim add %p 6) %pl))
+            (%q (prim add (prim add %p 6) %pl))
+            (%sl (call @tp_u32 %s %q))
+            ((%kg %sig) (prim bytes_slice %s (prim add %q 4) %sl))
+            (%alg (call @tp_u16 %s %p))
+            (%g
+              (if (prim or (prim eq %alg 1) (prim eq %alg 2))
+                (then (%y (call @ad_sig_ok (prim str_as_bytes "bundle") %alg %pk %id %sig)) (results %y))
+                (else (results true))))
+            (%i2 (prim add %i 1))
+            (results (prim and %g (prim lt %i2 %n)) %i2 (prim add (prim add %q 4) %sl) %g)))
+        (results %v9))
+      (else (results false))))
+  (%st (select (prim not %shape) 400 (select %named9 (select %valid 0 400) (select (prim eq %best9 2) 400 403))))
+  (results %st
+    (select (prim eq %st 0) ""
+    (select (prim not %shape) "bundle has no signature, more than 16 or a malformed one"
+    (select %named9 "bundle has an invalid signature"
+    (select (prim eq %best9 2) "bundle is not the file its record names: bundle_file_blake3 differs"
+    (select (prim eq %best9 1) "the record of this bundle has no bundle_file_blake3 (allowed only with --allow-legacy-bundles)"
+      "bundle is not signed by the author of an admitted record")))))))

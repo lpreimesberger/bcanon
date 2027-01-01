@@ -1,0 +1,18 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; @bp_chunk_check on chunk 1 with 3 entries. %n are committed. %mode: 0 all in order, 1 frontier after 2 entries, 2 frontier from another history,
+; 3 wrong link, 4 wrong link right after a whole frontier chunk, 5 another head hash, 6 cut short.
+(program [crypto] ((%n i64) (%mode i64)) -> (str)
+  (%prev (bedrock sha256 #x"01")) (%zero (bedrock sha256 #x"02"))
+  (%h (call @chunk_header_line 1 %prev))
+  (%l0 (call @chunk_entry_line 100 (prim str_as_bytes "msg") %prev 5)) (%l1 (call @chunk_entry_line 101 (prim str_as_bytes "record") %zero 6))
+  (%l2 (call @chunk_entry_line 102 (prim str_as_bytes "bundle") %zero 7))
+  (%two (prim bytes_concat %h %l0 %l1))
+  (%raw (select (prim eq %mode 6) (prim bytes_concat %h %l0) (prim bytes_concat %two %l2)))
+  ((%k %at) (call @chunk_prefix %raw %n)) ((%ks %part) (prim bytes_slice %raw 0 %at))
+  (%sha (bedrock sha256 %part)) (%sha2 (bedrock sha256 %two))
+  (%first (prim and (prim lt 0 %mode) (prim lt %mode 3)))
+  (%link (prim or (prim eq %mode 3) (prim eq %mode 4)))
+  ((%r %c %got %end %e) (call @bp_chunk_check %raw 1 %n true (select (prim eq %mode 5) %zero %sha) %first (select %link %zero %prev)
+    (select (prim eq %mode 1) %sha2 (select (prim eq %mode 2) %zero #x"")) (prim eq %mode 4)))
+  (results (prim str_concat (prim i64_to_str %r) " " (prim i64_to_str %e))))

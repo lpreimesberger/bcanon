@@ -1,0 +1,34 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The task of one connection. Owns and closes everything it is given. Its last act is one message on %dn,
+; which @bs_reap counts.
+(program [fs net sched crypto] ((%c (cap conn)) (%r (cap fs_root)) (%tt (cap tx)) (%tr (cap rx)) (%jt (cap tx)) (%rr (cap rx)) (%dn (cap tx)) (%peer str) (%ip bytes) (%apath bytes) (%maxb i64) (%ed bool) (%legacy bool)) -> ()
+  ((%c0 %dok %derr) (bedrock conn_set_deadline %c 10000))
+  ((%c1 %any %whole %h %rest) (call @bs_recv_head %c0))
+  (%sub (prim and %whole (call @br_is_submit %h)))
+  ((%r2 %c2 %tt2 %tr2 %jt2 %rr2)
+    (if %any
+      (then
+        ((%ra %ca %ta %tb %ja %jb %st %meth %t)
+          (if %sub
+            (then
+              ((%lok %mc %me %tg) (call @bs_req_line %h))
+              ((%a %b %d %e %f %g %s) (call @br_submit %r %c1 %tt %tr %jt %rr %h %rest %ip %apath %maxb %ed %legacy))
+              (results %a %b %d %e %f %g %s %me %tg))
+            (else
+              ((%a %b %s %me %tg) (call @bs_answer %r %c1 %h %whole))
+              (results %a %b %tt %tr %jt %rr %s %me %tg))))
+        (%line (prim bytes_concat (prim str_as_bytes (prim str_concat "L " %peer " ")) %meth #x"20" %t (prim str_as_bytes (prim str_concat " " (prim i64_to_str %st) "\n"))))
+        ((%jc %k %e) (bedrock chan_send %ja %line))
+        (results %ra %ca %ta %tb %jc %jb))
+      (else (results %r %c1 %tt %tr %jt %rr))))
+  ((%ck %ce) (bedrock conn_close/2 %c2))
+  ((%rk %re) (bedrock fs_root_close/2 %r2))
+  ((%k1 %e1) (bedrock tx_close/2 %tt2))
+  ((%k2 %e2) (bedrock rx_close/2 %tr2))
+  ((%k3 %e3) (bedrock tx_close/2 %jt2))
+  ((%k4 %e4) (bedrock rx_close/2 %rr2))
+  ((%a1 %a2 %a3 %a4 %a5 %a6 %dn0) (seq %ck %rk %k1 %k2 %k3 %k4 %dn))
+  ((%dn1 %ok %err) (bedrock chan_send %dn0 #x"01"))
+  ((%dk %de) (bedrock tx_close/2 %dn1))
+  (results))

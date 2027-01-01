@@ -1,0 +1,9 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; %b with the first %from changed to %to.
+(program [] ((%b bytes) (%from bytes) (%to bytes)) -> (bytes)
+  ((%hit %i) (prim bytes_find %b 0 %from))
+  ((%k1 %a) (prim bytes_slice %b 0 %i))
+  (%at (prim add %i (prim bytes_len %from)))
+  ((%k2 %z) (prim bytes_slice %b %at (prim sub (prim bytes_len %b) %at)))
+  (results (select %hit (prim bytes_concat %a %to %z) %b)))

@@ -1,0 +1,9 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The 7 fields a takedown receipt signs: (ok, bytes). Not ok for a value the format does not allow.
+(program [] ((%fp bytes) (%kind i64) (%id bytes) (%at i64) (%reason bytes)) -> (bool bytes)
+  (%good (call @takedown_reason_ok %reason))
+  (%ok (prim and (prim and (prim eq (prim bytes_len %fp) 32) (prim eq (prim bytes_len %id) 32)) (prim and %good (prim and (prim lt 0 %kind) (prim lt %kind 4)))))
+  (%b (prim bytes_concat (prim str_as_bytes "binaric-canon-takedown-v1") #x"00" %fp (prim bytes_of_u8 %kind) %id (prim bytes_of_u64_le %at)
+    (prim bytes_of_u32_le (prim bytes_len %reason)) %reason))
+  (results %ok (select %ok %b #x"")))

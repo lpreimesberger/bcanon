@@ -1,0 +1,29 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; What has arrived of a response so far: (0 read more, 1 complete, 2 malformed or cut short, 3 body longer than %max; status, body).
+; %eof is true once the peer has ended the connection in order.
+(program [] ((%raw bytes) (%eof bool) (%max i64)) -> (i64 i64 bytes)
+  ((%k %at) (prim bytes_find %raw 0 #x"0d0a0d0a"))
+  (%n (prim bytes_len %raw))
+  ((%r %st %body)
+    (if %k
+      (then
+        ((%kh %head) (prim bytes_slice %raw 0 (prim add %at 4)))
+        ((%ok %code %len %chk) (call @bp_http_head %head))
+        (%b (prim add %at 4))
+        (%have (prim sub %n %b))
+        ((%r1 %b1)
+          (cond
+            ((prim not %ok) (results 2 #x""))
+            (%chk ((%s %x) (call @bp_dechunk %raw %b %max)) (results (select (prim and %eof (prim eq %s 0)) 2 %s) %x))
+            ((prim lt %max %len) (results 3 #x""))
+            ((prim lt -1 %len)
+              ((%kb %x) (prim bytes_slice %raw %b %len))
+              (results (select %kb 1 (select %eof 2 0)) %x))
+            ((prim lt %max %have) (results 3 #x""))
+            (else
+              ((%kb %x) (prim bytes_slice %raw %b (select %eof %have 0)))
+              (results (select %eof 1 0) %x))))
+        (results %r1 %code %b1))
+      (else (results (select (prim or %eof (prim lt 16384 %n)) 2 0) 0 #x""))))
+  (results %r %st (select (prim eq %r 1) %body #x"")))

@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; A C job of @br_gate: (fs, clock, key, answer).
+(program [fs clock crypto] ((%fs (cap fs_root)) (%clk (cap clock)) (%key (cap key:ml_dsa_87)) (%pk bytes) (%arg bytes)) -> ((cap fs_root) (cap clock) (cap key:ml_dsa_87) bytes)
+  ((%k0 %kb) (prim bytes_at %arg 0))
+  ((%k1 %id) (prim bytes_slice %arg 1 32))
+  ((%k2 %n) (prim bytes_at %arg 33))
+  ((%k3 %bid) (prim bytes_slice %arg 34 %n))
+  (%at (prim add 34 %n))
+  ((%k4 %data) (prim bytes_slice %arg %at (prim sub (prim bytes_len %arg) %at)))
+  (%kind (select (prim eq %kb 1) (prim str_as_bytes "record") (select (prim eq %kb 2) (prim str_as_bytes "msg") (prim str_as_bytes "bundle"))))
+  ((%fs1 %clk1 %key1 %st %err %ls %hs %sha %rc) (call @ad_commit %fs %clk %key %pk %kind %id %data %bid))
+  (%tail (select (prim eq %st 410) %rc (prim str_as_bytes %err)))
+  (results %fs1 %clk1 %key1 (prim bytes_concat (prim bytes_of_u64_le %st) (prim bytes_of_u64_le %ls) (prim bytes_of_u64_le %hs) (prim bytes_of_u8 (prim bytes_len %sha)) %sha %tail)))

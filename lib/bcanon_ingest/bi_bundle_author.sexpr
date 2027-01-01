@@ -1,0 +1,13 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Checks the signatures of a bundle to ingest against its marker: (fs, error or ""). Without an admitted record there is no
+; file hash to check, so it counts as legacy, and any valid signer will do.
+(program [fs crypto] ((%fs (cap fs_root)) (%id bytes) (%raw bytes) (%ed bool) (%legacy bool)) -> ((cap fs_root) str)
+  ((%fs1 %m %t %rows) (call @ad_marker %fs %id))
+  (%none (prim eq (prim bytes_len %rows) 0))
+  (%e
+    (cond
+      ((prim eq %m 2) (results "the marker of this bundle in v1/expected-bundle is damaged; restore it, or remove it and ingest the records of this bundle again"))
+      ((prim and %none (prim not %legacy)) (results "no admitted record names this bundle; ingest its record first (or allow it with --allow-legacy-bundles)"))
+      (else ((%st %x) (call @ad_bundle_signer %raw %id %rows %ed %legacy %none)) (results %x))))
+  (results %fs1 %e))

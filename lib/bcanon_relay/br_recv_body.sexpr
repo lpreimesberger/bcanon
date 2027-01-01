@@ -1,0 +1,15 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Reads a body of %n bytes that starts with %rest: (conn, complete, body). It grows by 1 MiB at a time, as each step
+; copies what is there already. The deadline is 30 s plus the time at 64 KiB/s.
+(program [net] ((%c (cap conn)) (%rest bytes) (%n i64)) -> ((cap conn) bool bytes)
+  ((%c0 %dok %derr) (bedrock conn_set_deadline %c (prim add 30000 (prim shr_s %n 6))))
+  (%have (prim bytes_len %rest))
+  ((%k0 %first) (prim bytes_slice %rest 0 (select (prim lt %n %have) %n %have)))
+  ((%c9 %acc9 %ok9)
+    (theta ((%cc (cap conn) %c0) (%acc bytes %first) (%ok bool true))
+      (%left (prim sub %n (prim bytes_len %acc)))
+      ((%c1 %g %part) (call @br_recv_part %cc (select (prim lt %left 1048576) %left 1048576)))
+      (%acc2 (if %g (then (results (prim bytes_concat %acc %part))) (else (results %acc))))
+      (results (prim and %g (prim lt (prim bytes_len %acc2) %n)) %c1 %acc2 %g)))
+  (results %c9 (prim and %ok9 (prim eq (prim bytes_len %acc9) %n)) %acc9))
