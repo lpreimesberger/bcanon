@@ -226,6 +226,8 @@ marker() { od -An -v -tx1 "$D/v1/expected-bundle/$1" | tr -d ' \n'; } # in hex, 
 line() { printf '%s %s\n' "$1" "$(field "$F/$2" bundle_file_blake3)" | od -An -v -tx1 | tr -d ' \n'; } # fingerprint, record
 
 # ---- submission and takedown --------------------------------------------------------------------------------
+cli() { timeout 60 binaric canon submit --relay "http://127.0.0.1:$PORT" --trust "$D/relay.bpub.json" "$@"; }
+
 section_submit() {
   D=$T/data; PORT=$P1; newdir "$D" relay; relay "$D" relay "$PORT" --rate-limit-per-min 1000000; serve "$D" "$P2"
   refused "a bundle before its record" 403 bundle one.bnr
@@ -330,9 +332,11 @@ R
     yes "binaric canon sync --relay" timeout 60 binaric canon sync --relay "http://127.0.0.1:$PORT" --trust "$D/relay.bpub.json" --cache "$T/cache"
   else echo "SKIP binaric canon sync: no --relay"; fi
   if binaric canon help 2>&1 | grep -q 'canon submit'; then
-    cli() { timeout 60 binaric canon submit --relay "http://127.0.0.1:$PORT" --trust "$D/relay.bpub.json" "$@"; }
     yes "canon submit --msg" cli --msg "$F/n2.json"; yes "canon submit --msg again" cli --msg "$F/n2.json"
-    yes "canon submit --record --bundle" cli --record "$F/one.pkg.json" --bundle "$F/one.bnr"
+    # A CLI that does not write bundle_file_blake3 refuses records that have it, before it sends them.
+    if grep -q bundle_file_blake3 "$F/legacy.one.pkg.json"; then
+      yes "canon submit --record --bundle" cli --record "$F/one.pkg.json" --bundle "$F/one.bnr"
+    else echo "SKIP canon submit of a record with bundle_file_blake3: the CLI does not know the field"; fi
     no "canon submit of an unknown signer" cli --msg "$F/outnote.json"
   else echo "SKIP binaric canon submit: $(binaric --version | sed -n 2p) does not have it"; fi
 
@@ -425,7 +429,10 @@ section_bundle() {
   no "  also by ingest" ingest "$D" relay --kind bundle --file in/seven.bnr
   rm -r "$T/copy"; cp -r "$D" "$T/copy"; yes "  ingest --allow-legacy-bundles" ingest "$T/copy" relay --kind bundle --file in/seven.bnr --allow-legacy-bundles
   PORT=$P16
-  added "  --allow-legacy-bundles" bundle seven.bnr "$x"; PORT=$P15
+  added "  --allow-legacy-bundles" bundle seven.bnr "$x"
+  if binaric canon help 2>&1 | grep -q 'canon submit'; then
+    yes "  canon submit of both" cli --record "$F/legacy.seven.pkg.json" --bundle "$F/seven.bnr"; fi
+  PORT=$P15
 
   added "record" record six.pkg.json "$(id record six.pkg.json)"
   added "unsorted table, 16 signatures, an unknown algorithm" bundle six.odd.bnr "$(field "$F/six.pkg.json" bundle_id)"

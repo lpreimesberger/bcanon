@@ -22,6 +22,10 @@ Needs `binaric` v0.31 (`0.1+56`) or later, for `compile --strip` and `project te
 `tests/verifier` is a separate Rust program written from the wire format. It shares no code with Binaric and uses
 another ML-DSA implementation (`ml-dsa`; the compiler uses `fips204`).
 
+GitHub Actions (`.github/workflows/build.yml`) does the same on x86_64 and aarch64 for each pull request. A push to
+`main` also publishes a release `0.1+N`: the tested binaries, and the bundle signed with the secret `AUT_KEY`, whose
+public half is `keys/author.bpub.json`. The compiler version is pinned in `.github/actions/setup/action.yml`.
+
 ## Run a relay
 
 ```sh
