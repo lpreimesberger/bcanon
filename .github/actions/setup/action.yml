@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+# SPDX-License-Identifier: MIT
+name: Set up Binaric
+description: Installs the pinned Binaric release, and clang, which `binaric compile` calls.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        # To upgrade: change the version, and the sums from SHA256SUMS of that release.
+        VERSION: "0.1+58"
+        SHA256_X64: 49fdf62c3c1976ffff839511d662c2e25bb626e3fcd0e2d78220ddd52c247edc
+        SHA256_ARM64: 272f89a3274a97a9d7d82d4dd935d499610efe633a8def5801736418c866a255
+      run: |
+        set -euo pipefail
+        case $RUNNER_ARCH in
+          X64) arch=x86_64 sum=$SHA256_X64 ;;
+          ARM64) arch=aarch64 sum=$SHA256_ARM64 ;;
+          *) echo "::error::no Binaric for $RUNNER_ARCH"; exit 1 ;;
+        esac
+        dir=$RUNNER_TEMP/binaric; mkdir -p "$dir"
+        curl -fsSL --retry 3 -o "$dir.tgz" \
+          "https://github.com/lpreimesberger/Binaric/releases/download/${VERSION/+/%2B}/binaric-$arch-unknown-linux-gnu.tar.gz"
+        echo "$sum  $dir.tgz" | sha256sum -c -
+        tar xzf "$dir.tgz" -C "$dir"
+        echo "$dir" >> "$GITHUB_PATH"
+        "$dir/binaric" --version
+        command -v clang || { sudo apt-get update; sudo apt-get install -y clang; }

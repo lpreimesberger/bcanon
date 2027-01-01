@@ -1,0 +1,131 @@
+# SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+# SPDX-License-Identifier: MIT
+#
+# Builds the four programs on x86_64 and aarch64 and runs every test suite on those binaries. A push to main (or a
+# manual run of it) then signs the bundle and publishes the tested binaries as release 0.1+N.
+# Secrets: AUT_KEY is the author key of keys/author.bpub.json. Only the release job sees it, and that runs no tests.
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# On main runs wait for each other, as each release counts up from the last.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: build (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-24.04 }
+          - { arch: aarch64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Build
+        run: |
+          set -euo pipefail
+          ./build.sh
+          binaric project build --all > /dev/null
+          binaric project sbom -o dist/bcanon.cdx.json > /dev/null
+      - name: The committed store matches the sources
+        run: |
+          git status --short
+          test -z "$(git status --porcelain)"
+      - name: Pack
+        run: tar czf "$RUNNER_TEMP/dist.tgz" dist # an artifact alone would lose the executable bits
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-${{ matrix.arch }}
+          path: ${{ runner.temp }}/dist.tgz
+          if-no-files-found: error
+
+  test:
+    name: ${{ matrix.suite }} (${{ matrix.arch }})
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64]
+        suite: [offline, integration_relay, integration_phase2]
+    runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-${{ matrix.arch }}
+          path: ${{ runner.temp }}
+      - name: Unpack the binaries and fetch the crates of the verifier
+        run: |
+          set -euo pipefail
+          tar xzf "$RUNNER_TEMP/dist.tgz"
+          cargo fetch --locked --manifest-path tests/verifier/Cargo.toml
+      - name: Test
+        run: tests/${{ matrix.suite }}.sh
+
+  release:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/in
+      - name: Unpack
+        run: |
+          set -euo pipefail
+          for a in x86_64 aarch64; do mkdir "$RUNNER_TEMP/$a"; tar xzf "$RUNNER_TEMP/in/dist-$a/dist.tgz" -C "$RUNNER_TEMP/$a"; done
+          cmp "$RUNNER_TEMP/x86_64/dist/bcanon.bnr" "$RUNNER_TEMP/aarch64/dist/bcanon.bnr"
+          mkdir release
+      - name: Sign the bundle
+        env:
+          AUT_KEY: ${{ secrets.AUT_KEY }}
+        run: |
+          set -euo pipefail
+          [ -n "$AUT_KEY" ] || { echo "::error::the secret AUT_KEY is not set"; exit 1; }
+          binaric bundle sign "$RUNNER_TEMP/x86_64/dist/bcanon.bnr" --key env:AUT_KEY -o release/bcanon.bnr
+      - name: Check the signature against keys/author.bpub.json
+        run: binaric bundle verify release/bcanon.bnr --trust keys/author.bpub.json --require-signed
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          last=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name' |
+            sed -n 's/^0\.1+\([0-9][0-9]*\)$/\1/p' | sort -n | tail -n 1)
+          version="0.1+$((${last:-0} + 1))"
+          cd release
+          mv bcanon.bnr "bcanon-$version.bnr"
+          cp "$RUNNER_TEMP/x86_64/dist/bcanon.cdx.json" "bcanon-$version.cdx.json"
+          for a in x86_64 aarch64; do
+            for b in serve ingest relay peer; do cp "$RUNNER_TEMP/$a/dist/bcanon_$b" "bcanon_$b-$version-$a-linux"; done
+          done
+          sha256sum -- * > SHA256SUMS
+          gh release create "$version" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "bcanon $version" \
+            --notes "Built and tested from $GITHUB_SHA by run $GITHUB_RUN_ID. The bundle is signed by the key in keys/author.bpub.json. The binaries are not signed; SHA256SUMS has their hashes." -- *
