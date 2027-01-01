@@ -1,0 +1,56 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; bcanon_serve: read-only HTTP/1.1 relay for binaric-canon-relay/1.
+;   bcanon_serve --fs-root <data_dir> --binaric-end <ip> <port> <max_conns>     (max_conns 0: serve forever)
+; Only GET and HEAD of /v1/log/head, /v1/log/NNNNNN.jsonl and /v1/{bundle,record,msg}/<64 hex>. Every file is opened
+; read-only. The exit status is 1 when it cannot listen or the listener dies, and 2 for bad arguments.
+(program [net fs sched clock io] ((%out (cap stdout)) (%sch (cap sched)) (%fs (cap fs_root)) (%net (cap net)) (%clk (cap clock)) (%mono (cap mono)) (%ex (cap exit)) (%host bytes) (%port i64) (%max i64)) -> ((cap sched) (cap fs_root) (cap net) (cap clock) (cap mono) (cap exit))
+  (%args (prim and (prim and (prim lt 0 %port) (prim lt %port 65536)) (prim lt -1 %max)))
+  ((%s9 %f9 %n9 %k9 %m9 %code)
+    (if %args
+      (then
+        ((%n1 %ls) (bedrock net_listen %net %host %port))
+        ((%s8 %f8 %k8 %m8 %c8)
+          (match %ls
+            (arm 0 (%l %bound)
+              ((%s1 %ch) (bedrock chan_new %sch))
+              ((%s7 %f7 %k7 %m7 %l7 %c7)
+                (match %ch
+                  (arm 0 (%tx %rx)
+                    ((%s2 %sp) (spawn @bs_log_writer %s1 %out %rx))
+                    ((%s6 %f6 %k6 %m6 %l6 %t6 %ok6)
+                      (match %sp
+                        (arm 0 ()
+                          ((%t1 %lw %le) (bedrock chan_send %tx (prim str_as_bytes (prim str_concat "listening on port " (prim i64_to_str %bound) "\n"))))
+                          ((%s3 %dch) (bedrock chan_new %s2))
+                          ((%a %b %c %d %e %f %g)
+                            (match %dch
+                              (arm 0 (%dt %dr)
+                                ((%a1 %b1 %c1 %d1 %e1 %f1 %dt1 %dr1 %g1) (call @bs_loop %s3 %fs %clk %mono %l %t1 %dt %dr %max))
+                                ((%x4 %y4) (bedrock tx_close/2 %dt1))
+                                ((%x5 %y5) (bedrock rx_close/2 %dr1))
+                                (results %a1 %b1 %c1 %d1 %e1 %f1 %g1))
+                              (arm 1 (%ce) (results %s3 %fs %clk %mono %l %t1 false))))
+                          (results %a %b %c %d %e %f %g))
+                        (arm 1 (%ro %rr %re)
+                          ((%x0 %y0) (bedrock stream_close/2 %ro))
+                          ((%x1 %y1) (bedrock rx_close/2 %rr))
+                          (results %s2 %fs %clk %mono %l %tx false))))
+                    ((%x2 %y2) (bedrock tx_close/2 %t6))
+                    (results %s6 %f6 %k6 %m6 %l6 (select %ok6 0 1)))
+                  (arm 1 (%e)
+                    ((%x0 %y0) (bedrock stream_close/2 %out))
+                    (results %s1 %fs %clk %mono %l 1))))
+              ((%x3 %y3) (bedrock listener_close/2 %l7))
+              (results %s7 %f7 %k7 %m7 %c7))
+            (arm 1 (%e)
+              (%o1 (bedrock stdout_write %out (prim str_concat "error: cannot listen, errno " (prim i64_to_str %e) "\n")))
+              ((%x0 %y0) (bedrock stream_close/2 %o1))
+              (results %sch %fs %clk %mono 1))))
+        (results %s8 %f8 %n1 %k8 %m8 %c8))
+      (else
+        (%o1 (bedrock stdout_write %out "error: port must be 1 to 65535 and max_conns 0 or more\n"))
+        ((%x0 %y0) (bedrock stream_close/2 %o1))
+        (results %sch %fs %net %clk %mono 2))))
+  ((%ex1 %xok %xe) (bedrock exit_set %ex %code))
+  (results %s9 %f9 %n9 %k9 %m9 %ex1))

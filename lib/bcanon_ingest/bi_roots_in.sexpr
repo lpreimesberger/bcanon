@@ -1,0 +1,25 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Checks ROOTS (u32 count, then u32-prefixed name and hash, names strictly ascending) and that INDEX has every root.
+(program [] ((%f bytes) (%at i64) (%len i64) (%rows i64) (%n i64)) -> (bool)
+  (%count (call @tp_u32 %f %at))
+  (%end (prim add %at %len))
+  ((%i9 %p9 %prev9 %ok9)
+    (theta ((%i i64 0) (%p i64 (prim add %at 4)) (%prev bytes #x"") (%ok bool true))
+      (%l (call @tp_u32 %f %p))
+      (%hp (prim add (prim add %p 4) %l))
+      (%next (prim add %hp 32))
+      (%fit (prim and (prim lt %i %count) (prim and (prim lt 0 %l) (prim not (prim lt %end %next)))))
+      ((%kn %name) (prim bytes_slice %f (prim add %p 4) %l))
+      ((%ku %txt) (prim str_from_bytes %name))
+      ((%kh %h) (prim bytes_slice %f %hp 32))
+      (%good
+        (if (prim and %fit (prim and %kn (prim and %ku %kh)))
+          (then
+            (%up (call @bi_bytes_lt %prev %name))
+            (%has (call @bi_index_has %f %rows %n %h))
+            (results (prim and %up %has)))
+          (else (results false))))
+      (%i2 (prim add %i 1))
+      (results (prim and %good (prim lt %i2 %count)) %i2 %next %name %good)))
+  (results (prim and %ok9 (prim eq %p9 %end))))

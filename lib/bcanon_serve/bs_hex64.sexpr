@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; True when %b holds exactly 64 lowercase hex digits from %o to its end.
+(program [] ((%b bytes) (%o i64)) -> (bool)
+  (%len (prim eq (prim sub (prim bytes_len %b) %o) 64))
+  ((%i9 %ok9)
+    (theta ((%i i64 0) (%ok bool %len))
+      ((%k %c) (prim bytes_at %b (prim add %o %i)))
+      (%dig (prim and (prim lt 47 %c) (prim lt %c 58)))
+      (%low (prim and (prim lt 96 %c) (prim lt %c 103)))
+      (%g (prim and %ok (prim and %k (prim or %dig %low))))
+      (%i2 (prim add %i 1))
+      (results (prim and %g (prim lt %i2 64)) %i2 %g)))
+  (results %ok9))

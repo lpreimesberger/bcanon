@@ -1,0 +1,776 @@
+{
+ "schema_version": 1,
+ "name": "bcanon",
+ "license": "MIT",
+ "copyright": [
+  "Copyright (c) 2026 Creative Artistic Technology Camp"
+ ],
+ "store": ".binaric",
+ "roots": {
+  "bcanon_ingest": "bcanon_ingest",
+  "bi_chunk_path": "bi_chunk_path",
+  "bi_effect_bit": "bi_effect_bit",
+  "bi_name_ok": "bi_name_ok",
+  "canonical_head_bytes": "canonical_head_bytes",
+  "chunk_entry_line": "chunk_entry_line",
+  "chunk_header_line": "chunk_header_line",
+  "chunk_verify": "chunk_verify",
+  "head_parse_json": "head_parse_json",
+  "head_sign": "head_sign",
+  "head_to_json": "head_to_json",
+  "head_verify": "head_verify",
+  "json_canonical_minify": "json_canonical_minify",
+  "t_blake3": "t_blake3",
+  "t_chunks": "t_chunks",
+  "t_head_bytes": "t_head_bytes",
+  "t_head_sign": "t_head_sign",
+  "t_minify": "t_minify",
+  "t_msg_error": "t_msg_error",
+  "t_rules": "t_rules",
+  "t_uint": "t_uint",
+  "t_serve_chunk_names": "t_serve_chunk_names",
+  "t_serve_committed": "t_serve_committed",
+  "t_serve_ids": "t_serve_ids",
+  "t_serve_if_none_match": "t_serve_if_none_match",
+  "t_serve_methods": "t_serve_methods",
+  "t_serve_route_ok": "t_serve_route_ok",
+  "t_serve_traversal": "t_serve_traversal",
+  "bcanon_serve": "bcanon_serve"
+ },
+ "targets": {
+  "bcanon": {
+   "kind": "bundle",
+   "roots": [
+    "bcanon_ingest",
+    "bcanon_serve"
+   ],
+   "out": "dist/bcanon.bnr"
+  }
+ },
+ "tests": [
+  {
+   "name": "head bytes: empty relay",
+   "root": "t_head_bytes",
+   "args": [
+    1,
+    1700000000,
+    0,
+    0,
+    "0x",
+    "0x"
+   ],
+   "expect_bytes": "0x62696e617269632d63616e6f6e2d686561642d763100bd803b937d25d5fa15432e0293ba47412b1be54dd8ae78acbc08db8923b47c21010000000000000000f1536500000000640000000000000000000000000000000000"
+  },
+  {
+   "name": "head bytes: both hashes",
+   "root": "t_head_bytes",
+   "args": [
+    7,
+    1767225600,
+    205,
+    2,
+    "0xabababababababababababababababababababababababababababababababab",
+    "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+   ],
+   "expect_bytes": "0x62696e617269632d63616e6f6e2d686561642d763100bd803b937d25d5fa15432e0293ba47412b1be54dd8ae78acbc08db8923b47c21070000000000000000b955690000000064000000cd000000000000000200000001abababababababababababababababababababababababababababababababab01cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+  },
+  {
+   "name": "head bytes: large numbers",
+   "root": "t_head_bytes",
+   "args": [
+    9223372036854775807,
+    72623859790382856,
+    429496729501,
+    4294967295,
+    "0x0101010101010101010101010101010101010101010101010101010101010101",
+    "0xfefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefe"
+   ],
+   "expect_bytes": "0x62696e617269632d63616e6f6e2d686561642d763100bd803b937d25d5fa15432e0293ba47412b1be54dd8ae78acbc08db8923b47c21ffffffffffffff7f0807060504030201640000009dffffff63000000ffffffff01010101010101010101010101010101010101010101010101010101010101010101fefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefe"
+  },
+  {
+   "name": "head bytes: short hash",
+   "root": "t_head_bytes",
+   "args": [
+    7,
+    1,
+    205,
+    2,
+    "0xabab",
+    "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+   ],
+   "expect_bytes": "0x"
+  },
+  {
+   "name": "head bytes: chunk index above u32",
+   "root": "t_head_bytes",
+   "args": [
+    7,
+    1,
+    205,
+    4294967296,
+    "0xabababababababababababababababababababababababababababababababab",
+    "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+   ],
+   "expect_bytes": "0x"
+  },
+  {
+   "name": "head rules: empty relay",
+   "root": "t_rules",
+   "args": [
+    1,
+    0,
+    0,
+    false,
+    false
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "head rules: 100 entries",
+   "root": "t_rules",
+   "args": [
+    2,
+    100,
+    0,
+    true,
+    true
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "head rules: 101 entries",
+   "root": "t_rules",
+   "args": [
+    2,
+    101,
+    1,
+    true,
+    true
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "head rules: seq 0",
+   "root": "t_rules",
+   "args": [
+    0,
+    0,
+    0,
+    false,
+    false
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "head rules: seq 1 with previous",
+   "root": "t_rules",
+   "args": [
+    1,
+    0,
+    0,
+    false,
+    true
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "head rules: seq 2 without previous",
+   "root": "t_rules",
+   "args": [
+    2,
+    1,
+    0,
+    true,
+    false
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "head rules: entries without chunk hash",
+   "root": "t_rules",
+   "args": [
+    2,
+    1,
+    0,
+    false,
+    true
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "head rules: chunk hash without entries",
+   "root": "t_rules",
+   "args": [
+    2,
+    0,
+    0,
+    true,
+    true
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "head rules: wrong chunk index",
+   "root": "t_rules",
+   "args": [
+    2,
+    100,
+    1,
+    true,
+    true
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "chunk header 0",
+   "root": "chunk_header_line",
+   "args": [
+    0,
+    "0x"
+   ],
+   "expect_bytes": "0x7b22666f726d6174223a2262696e617269632d63616e6f6e2d6368756e6b2d6865616465722f31222c226368756e6b5f696e646578223a302c22707265765f6368756e6b5f736861323536223a6e756c6c7d0a"
+  },
+  {
+   "name": "chunk header 1",
+   "root": "chunk_header_line",
+   "args": [
+    1,
+    "0xabababababababababababababababababababababababababababababababab"
+   ],
+   "expect_bytes": "0x7b22666f726d6174223a2262696e617269632d63616e6f6e2d6368756e6b2d6865616465722f31222c226368756e6b5f696e646578223a312c22707265765f6368756e6b5f736861323536223a2261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162227d0a"
+  },
+  {
+   "name": "chunk entry",
+   "root": "chunk_entry_line",
+   "args": [
+    205,
+    "bundle",
+    "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+    1767225600
+   ],
+   "expect_bytes": "0x7b22666f726d6174223a2262696e617269632d63616e6f6e2d6c6f672d656e7472792f31222c226c6f675f736571223a3230352c226b696e64223a2262756e646c65222c226964223a2263646364636463646364636463646364636463646364636463646364636463646364636463646364636463646364636463646364636463646364636463646364222c22696e6765737465645f6174223a313736373232353630307d0a"
+  },
+  {
+   "name": "chunk path",
+   "root": "bi_chunk_path",
+   "args": [
+    42
+   ],
+   "expect_bytes": "0x76312f6c6f672f3030303034322e6a736f6e6c"
+  },
+  {
+   "name": "minify: spaces go, strings stay",
+   "root": "t_minify",
+   "args": [
+    " { \"a b\" :\n[1, \"x\\\" , y\"] ,\"c\":\"\\\\\" }\t"
+   ],
+   "expect_str": "{\"a b\":[1,\"x\\\" , y\"],\"c\":\"\\\\\"}"
+  },
+  {
+   "name": "minify: order stays",
+   "root": "t_minify",
+   "args": [
+    "{\"b\":1, \"a\":2}"
+   ],
+   "expect_str": "{\"b\":1,\"a\":2}"
+  },
+  {
+   "name": "minify: trailing comma",
+   "root": "t_minify",
+   "args": [
+    "{\"a\":1,}"
+   ],
+   "expect_str": "invalid"
+  },
+  {
+   "name": "minify: two values",
+   "root": "t_minify",
+   "args": [
+    "1 2"
+   ],
+   "expect_str": "invalid"
+  },
+  {
+   "name": "minify: empty",
+   "root": "t_minify",
+   "args": [
+    ""
+   ],
+   "expect_str": "invalid"
+  },
+  {
+   "name": "minify: bad escape",
+   "root": "t_minify",
+   "args": [
+    "\"\\x\""
+   ],
+   "expect_str": "invalid"
+  },
+  {
+   "name": "u64 '0'",
+   "root": "t_uint",
+   "args": [
+    "0"
+   ],
+   "expect_str": "0"
+  },
+  {
+   "name": "u64 '42'",
+   "root": "t_uint",
+   "args": [
+    "42"
+   ],
+   "expect_str": "42"
+  },
+  {
+   "name": "u64 '18446744073709551615'",
+   "root": "t_uint",
+   "args": [
+    "18446744073709551615"
+   ],
+   "expect_str": "-1"
+  },
+  {
+   "name": "u64 '18446744073709551616'",
+   "root": "t_uint",
+   "args": [
+    "18446744073709551616"
+   ],
+   "expect_str": "invalid"
+  },
+  {
+   "name": "u64 '99999999999999999999'",
+   "root": "t_uint",
+   "args": [
+    "99999999999999999999"
+   ],
+   "expect_str": "invalid"
+  },
+  {
+   "name": "u64 '007'",
+   "root": "t_uint",
+   "args": [
+    "007"
+   ],
+   "expect_str": "invalid"
+  },
+  {
+   "name": "u64 '-1'",
+   "root": "t_uint",
+   "args": [
+    "-1"
+   ],
+   "expect_str": "invalid"
+  },
+  {
+   "name": "u64 '1.5'",
+   "root": "t_uint",
+   "args": [
+    "1.5"
+   ],
+   "expect_str": "invalid"
+  },
+  {
+   "name": "u64 '1e3'",
+   "root": "t_uint",
+   "args": [
+    "1e3"
+   ],
+   "expect_str": "invalid"
+  },
+  {
+   "name": "u64 ''",
+   "root": "t_uint",
+   "args": [
+    ""
+   ],
+   "expect_str": "invalid"
+  },
+  {
+   "name": "msg: sealed",
+   "root": "t_msg_error",
+   "args": [
+    "binaric-msg-sealed-v1",
+    "note",
+    "ml-dsa-87",
+    10
+   ],
+   "expect_str": "sealed messages (binaric-msg-sealed-v1) are not accepted"
+  },
+  {
+   "name": "msg: other format",
+   "root": "t_msg_error",
+   "args": [
+    "binaric-msg-v2",
+    "note",
+    "ml-dsa-87",
+    10
+   ],
+   "expect_str": "not a binaric-msg-v1 document"
+  },
+  {
+   "name": "msg: unknown kind",
+   "root": "t_msg_error",
+   "args": [
+    "binaric-msg-v1",
+    "gossip",
+    "ml-dsa-87",
+    10
+   ],
+   "expect_str": "unknown message kind (note, review, retract, vouch, mute_list, advisory)"
+  },
+  {
+   "name": "msg: ed25519",
+   "root": "t_msg_error",
+   "args": [
+    "binaric-msg-v1",
+    "note",
+    "ed25519",
+    10
+   ],
+   "expect_str": "message must be signed with ml-dsa-87"
+  },
+  {
+   "name": "msg: note over 64 KiB",
+   "root": "t_msg_error",
+   "args": [
+    "binaric-msg-v1",
+    "note",
+    "ml-dsa-87",
+    65537
+   ],
+   "expect_str": "message is too large for its kind"
+  },
+  {
+   "name": "msg: note of 64 KiB passes the size check",
+   "root": "t_msg_error",
+   "args": [
+    "binaric-msg-v1",
+    "note",
+    "ml-dsa-87",
+    65536
+   ],
+   "expect_str": "message has missing, repeated, unknown or malformed fields"
+  },
+  {
+   "name": "msg: review over 64 KiB",
+   "root": "t_msg_error",
+   "args": [
+    "binaric-msg-v1",
+    "review",
+    "ml-dsa-87",
+    65537
+   ],
+   "expect_str": "message is too large for its kind"
+  },
+  {
+   "name": "msg: review of 64 KiB passes the size check",
+   "root": "t_msg_error",
+   "args": [
+    "binaric-msg-v1",
+    "review",
+    "ml-dsa-87",
+    65536
+   ],
+   "expect_str": "message has missing, repeated, unknown or malformed fields"
+  },
+  {
+   "name": "msg: retract over 64 KiB",
+   "root": "t_msg_error",
+   "args": [
+    "binaric-msg-v1",
+    "retract",
+    "ml-dsa-87",
+    65537
+   ],
+   "expect_str": "message is too large for its kind"
+  },
+  {
+   "name": "msg: retract of 64 KiB passes the size check",
+   "root": "t_msg_error",
+   "args": [
+    "binaric-msg-v1",
+    "retract",
+    "ml-dsa-87",
+    65536
+   ],
+   "expect_str": "message has missing, repeated, unknown or malformed fields"
+  },
+  {
+   "name": "msg: vouch over 64 KiB",
+   "root": "t_msg_error",
+   "args": [
+    "binaric-msg-v1",
+    "vouch",
+    "ml-dsa-87",
+    65537
+   ],
+   "expect_str": "message is too large for its kind"
+  },
+  {
+   "name": "msg: vouch of 64 KiB passes the size check",
+   "root": "t_msg_error",
+   "args": [
+    "binaric-msg-v1",
+    "vouch",
+    "ml-dsa-87",
+    65536
+   ],
+   "expect_str": "message has missing, repeated, unknown or malformed fields"
+  },
+  {
+   "name": "msg: mute_list over 64 KiB",
+   "root": "t_msg_error",
+   "args": [
+    "binaric-msg-v1",
+    "mute_list",
+    "ml-dsa-87",
+    65537
+   ],
+   "expect_str": "message is too large for its kind"
+  },
+  {
+   "name": "msg: mute_list of 64 KiB passes the size check",
+   "root": "t_msg_error",
+   "args": [
+    "binaric-msg-v1",
+    "mute_list",
+    "ml-dsa-87",
+    65536
+   ],
+   "expect_str": "message has missing, repeated, unknown or malformed fields"
+  },
+  {
+   "name": "msg: advisory over 1 MiB",
+   "root": "t_msg_error",
+   "args": [
+    "binaric-msg-v1",
+    "advisory",
+    "ml-dsa-87",
+    1048577
+   ],
+   "expect_str": "message is too large for its kind"
+  },
+  {
+   "name": "msg: advisory of 1 MiB passes the size check",
+   "root": "t_msg_error",
+   "args": [
+    "binaric-msg-v1",
+    "advisory",
+    "ml-dsa-87",
+    1048576
+   ],
+   "expect_str": "message has missing, repeated, unknown or malformed fields"
+  },
+  {
+   "name": "package name 'demo/inc' 8",
+   "root": "bi_name_ok",
+   "args": [
+    "0x64656d6f2f696e63"
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "package name 'a' 1",
+   "root": "bi_name_ok",
+   "args": [
+    "0x61"
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "package name '' 0",
+   "root": "bi_name_ok",
+   "args": [
+    "0x"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "package name '/a' 2",
+   "root": "bi_name_ok",
+   "args": [
+    "0x2f61"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "package name 'a/' 2",
+   "root": "bi_name_ok",
+   "args": [
+    "0x612f"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "package name 'a//b' 4",
+   "root": "bi_name_ok",
+   "args": [
+    "0x612f2f62"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "package name 'a/../b' 6",
+   "root": "bi_name_ok",
+   "args": [
+    "0x612f2e2e2f62"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "package name '..' 2",
+   "root": "bi_name_ok",
+   "args": [
+    "0x2e2e"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "package name 'a b' 3",
+   "root": "bi_name_ok",
+   "args": [
+    "0x612062"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "package name 'aTABb' 3",
+   "root": "bi_name_ok",
+   "args": [
+    "0x610962"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "package name 'xxxxxxxxxxxx' 128",
+   "root": "bi_name_ok",
+   "args": [
+    "0x7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878"
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "package name 'xxxxxxxxxxxx' 129",
+   "root": "bi_name_ok",
+   "args": [
+    "0x787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "package name 'éééééééééééé' 50",
+   "root": "bi_name_ok",
+   "args": [
+    "0xc3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "package name 'éééééééééééé' 40",
+   "root": "bi_name_ok",
+   "args": [
+    "0xc3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9"
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "effect 'io'",
+   "root": "bi_effect_bit",
+   "args": [
+    "0x696f"
+   ],
+   "expect_i64": 1
+  },
+  {
+   "name": "effect 'trust'",
+   "root": "bi_effect_bit",
+   "args": [
+    "0x7472757374"
+   ],
+   "expect_i64": 32768
+  },
+  {
+   "name": "effect 'ui'",
+   "root": "bi_effect_bit",
+   "args": [
+    "0x7569"
+   ],
+   "expect_i64": 8192
+  },
+  {
+   "name": "effect 'nope'",
+   "root": "bi_effect_bit",
+   "args": [
+    "0x6e6f7065"
+   ],
+   "expect_i64": 0
+  },
+  {
+   "name": "effect ''",
+   "root": "bi_effect_bit",
+   "args": [
+    "0x"
+   ],
+   "expect_i64": 0
+  },
+  {
+   "name": "effect 'io kv'",
+   "root": "bi_effect_bit",
+   "args": [
+    "0x696f206b76"
+   ],
+   "expect_i64": 0
+  },
+  {
+   "name": "blake3 of nothing",
+   "root": "t_blake3",
+   "args": [
+    "0x"
+   ],
+   "expect_bytes": "0xaf1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+  },
+  {
+   "name": "serve: chunk names",
+   "root": "t_serve_chunk_names",
+   "args": [],
+   "expect_bool": true
+  },
+  {
+   "name": "serve: committed",
+   "root": "t_serve_committed",
+   "args": [],
+   "expect_bool": true
+  },
+  {
+   "name": "serve: ids",
+   "root": "t_serve_ids",
+   "args": [],
+   "expect_bool": true
+  },
+  {
+   "name": "serve: if none match",
+   "root": "t_serve_if_none_match",
+   "args": [],
+   "expect_bool": true
+  },
+  {
+   "name": "serve: methods",
+   "root": "t_serve_methods",
+   "args": [],
+   "expect_bool": true
+  },
+  {
+   "name": "serve: route ok",
+   "root": "t_serve_route_ok",
+   "args": [],
+   "expect_bool": true
+  },
+  {
+   "name": "serve: traversal",
+   "root": "t_serve_traversal",
+   "args": [],
+   "expect_bool": true
+  }
+ ]
+}

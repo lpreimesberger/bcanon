@@ -1,0 +1,13 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The public key of the golden vectors: 2592 bytes, byte i is i mod 251.
+(program [] () -> (bytes)
+  ((%k %b) (prim buf_new 2592 0))
+  ((%i9 %b9)
+    (theta ((%i i64 0) (%b1 buf %b))
+      ((%kr %r) (prim rem_u %i 251))
+      ((%b2 %w) (prim buf_set %b1 %i %r))
+      (%i2 (prim add %i 1))
+      (results (prim lt %i2 2592) %i2 %b2)))
+  (%r (prim buf_freeze %b9))
+  (results %r))

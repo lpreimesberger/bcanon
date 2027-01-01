@@ -1,0 +1,16 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; True when an If-None-Match value is "*" or lists the entity tag of %id (64 hex digits, so its quoted form
+; cannot be part of another tag). Weak tags (W/"...") match too, as RFC 9110 asks for GET and HEAD.
+(program [] ((%v bytes) (%id bytes)) -> (bool)
+  (%tag (prim bytes_concat #x"22" %id #x"22"))
+  ((%hit %at) (prim bytes_find %v 0 %tag))
+  (%n (prim bytes_len %v))
+  ((%i9 %star %other)
+    (theta ((%i i64 0) (%s i64 0) (%x bool false))
+      ((%k %c) (prim bytes_at %v %i))
+      (%ws (prim or (prim eq %c 32) (prim eq %c 9)))
+      (%is (prim eq %c 42))
+      (%i2 (prim add %i 1))
+      (results (prim lt %i2 %n) %i2 (prim add %s (select (prim and %k %is) 1 0)) (prim or %x (prim and %k (prim not (prim or %ws %is)))))))
+  (results (prim or (prim and %hit (prim eq (prim bytes_len %id) 64)) (prim and (prim eq %star 1) (prim not %other)))))

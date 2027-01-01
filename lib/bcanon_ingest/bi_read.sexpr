@@ -1,0 +1,25 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Reads a regular file of at most %max bytes: (fs, errno, bytes). Errno 0 is success, 2 no such file, 27 too large, 22 not a file.
+(program [fs] ((%fs (cap fs_root)) (%path bytes) (%max i64)) -> ((cap fs_root) i64 bytes)
+  ((%fs1 %sok %size %kind %mt %serr) (bedrock fs_stat/2 %fs %path))
+  (%pre (select (prim not %sok) %serr (select (prim not (prim eq %kind 1)) 22 (select (prim lt %max %size) 27 0))))
+  ((%fs9 %err9 %data9)
+    (if (prim eq %pre 0)
+      (then
+        ((%fs2 %op) (bedrock fs_open %fs1 %path 1))
+        ((%e %d)
+          (match %op
+            (arm 0 (%f)
+              ((%f9 %err %acc)
+                (theta ((%f1 (cap file) %f) (%er i64 0) (%a bytes #x""))
+                  ((%f2 %rok %b %re) (bedrock fs_read %f1 1048576))
+                  (%a2 (prim bytes_concat %a %b))
+                  (%er2 (select (prim not %rok) %re (select (prim lt %max (prim bytes_len %a2)) 27 0)))
+                  (results (prim and (prim eq %er2 0) (prim lt 0 (prim bytes_len %b))) %f2 %er2 %a2)))
+              ((%ck %ce) (bedrock fs_close/2 %f9))
+              (results %err %acc))
+            (arm 1 (%oe) (results %oe #x""))))
+        (results %fs2 %e %d))
+      (else (results %fs1 %pre #x""))))
+  (results %fs9 %err9 (select (prim eq %err9 0) %data9 #x"")))

@@ -1,0 +1,13 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; A chunk with header and %n entries of kind msg, numbered from %idx * 100.
+(program [] ((%idx i64) (%prev bytes) (%n i64)) -> (bytes)
+  (%h (call @chunk_header_line %idx %prev))
+  (%id (prim bytes_concat (prim bytes_of_u64_le 1) (prim bytes_of_u64_le 2) (prim bytes_of_u64_le 3) (prim bytes_of_u64_le 4)))
+  ((%i9 %c9)
+    (theta ((%i i64 0) (%c bytes %h))
+      (%line (call @chunk_entry_line (prim add (prim mul %idx 100) %i) (prim str_as_bytes "msg") %id 5))
+      (%in (prim lt %i %n))
+      (%i2 (prim add %i 1))
+      (results (prim lt %i2 %n) %i2 (select %in (prim bytes_concat %c %line) %c))))
+  (results %c9))

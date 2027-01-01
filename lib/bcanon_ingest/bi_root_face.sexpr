@@ -1,0 +1,16 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; One root's interface, the object at %p, as the author signs it: (ok, bytes).
+(program [] ((%j bytes) (%p i64)) -> (bool bytes)
+  (%q (prim add %p 1))
+  (%count (call @js_count %j %p))
+  ((%p0 %e0) (call @tp_js_find %j %q (prim str_as_bytes "args")))
+  ((%p1 %e1) (call @tp_js_find %j %q (prim str_as_bytes "results")))
+  ((%p2 %e2) (call @tp_js_find %j %q (prim str_as_bytes "declared_effects")))
+  ((%p3 %e3) (call @tp_js_find %j %q (prim str_as_bytes "derived_effects")))
+  ((%p4 %e4) (call @tp_js_find %j %q (prim str_as_bytes "entry_caps")))
+  (%n (prim add 2 (prim add (select (prim lt 0 %p2) 1 0) (prim add (select (prim lt 0 %p3) 1 0) (select (prim lt 0 %p4) 1 0)))))
+  ((%k0 %s0) (call @tp_js_strs %j %p0)) ((%k1 %s1) (call @tp_js_strs %j %p1))
+  ((%k2 %m2) (call @bi_effects %j %p2)) ((%k3 %m3) (call @bi_effects %j %p3)) ((%k4 %s4) (call @tp_js_strs %j %p4))
+  (%ok (prim and (prim and (prim eq %count %n) (prim and (prim lt 0 %p0) (prim lt 0 %p1))) (prim and (prim and %k0 %k1) (prim and %k2 (prim and %k3 %k4)))))
+  (results %ok (prim bytes_concat %s0 %s1 (prim bytes_of_u64_le %m2) (prim bytes_of_u64_le %m3) %s4)))

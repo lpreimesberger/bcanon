@@ -1,0 +1,23 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Checks every chunk from 0 to the head chunk %idx against the signed total and head chunk hash, and looks for an entry:
+; (fs, error or "", entry found, committed bytes of the head chunk).
+; Chunks before the last and full ones must be exact. In an open last chunk, lines after the signed ones were never
+; published (a crash between writing the chunk and the head) and are left out.
+(program [fs crypto] ((%fs (cap fs_root)) (%total i64) (%idx i64) (%want bytes) (%needle bytes)) -> ((cap fs_root) str bool bytes)
+  ((%fs9 %i9 %prev9 %err9 %found9 %tail9)
+    (theta ((%f (cap fs_root) %fs) (%i i64 0) (%prev bytes #x"") (%err str "") (%found bool false) (%tail bytes #x""))
+      (%path (call @bi_chunk_path %i))
+      ((%f1 %re %raw) (call @bi_read %f %path 65536))
+      (%last (prim eq %i %idx))
+      (%n (select %last (prim sub %total (prim mul %idx 100)) 100))
+      ((%kp %end) (call @chunk_prefix %raw %n))
+      (%exact (prim or (prim eq %end (prim bytes_len %raw)) (prim lt %n 100)))
+      ((%ks %c) (prim bytes_slice %raw 0 %end))
+      ((%kv %got) (call @chunk_verify %c %i %prev))
+      (%sha (bedrock sha256 %c))
+      ((%hit %at) (prim bytes_find %c 0 %needle))
+      (%good (prim and (prim and (prim eq %re 0) (prim and %kp %exact)) (prim and (prim and %ks %kv) (prim and (prim eq %got %n) (prim or (prim not %last) (prim bytes_eq %sha %want))))))
+      (%e2 (select %good "" (prim str_concat "log chunk " (prim i64_to_str %i) " is missing, damaged or does not match the signed head")))
+      (results (prim and %good (prim lt %i %idx)) %f1 (prim add %i 1) %sha %e2 (prim or %found %hit) %c)))
+  (results %fs9 %err9 %found9 %tail9))

@@ -1,0 +1,11 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The number of members of the object at %p (compact JSON), or -1 when there is no object there.
+(program [] ((%j bytes) (%p i64)) -> (i64)
+  ((%k %c) (prim bytes_at %j %p))
+  (%obj (prim and %k (prim eq %c 123)))
+  ((%m9 %n9)
+    (theta ((%m i64 (select %obj (prim add %p 1) -1)) (%n i64 0))
+      ((%a %b %v %e %nx) (call @tp_js_member %j %m))
+      (results (prim lt 0 %nx) %nx (prim add %n (select (prim lt 0 %v) 1 0)))))
+  (results (select %obj %n9 -1)))

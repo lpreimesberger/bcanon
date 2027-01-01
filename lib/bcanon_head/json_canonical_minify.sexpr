@@ -1,0 +1,27 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Strictly checks a JSON document (RFC 8259, UTF-8, at most 64 levels) and removes the white space between its tokens:
+; (ok, compact bytes). Member order and the spelling of strings and numbers stay as they are.
+(program [] ((%b bytes)) -> (bool bytes)
+  (%n (prim bytes_len %b))
+  ((%utf %s) (prim str_from_bytes %b))
+  ((%ok %out)
+    (if %utf
+      (then
+        ((%valid %type) (call @validate %b %n))
+        (results %valid %b))
+      (else (results false %b))))
+  (%z (call @tp_zeros (select %ok %n 0)))
+  ((%i9 %o9 %in9 %esc9 %z9)
+    (theta ((%i i64 (select %ok 0 %n)) (%o i64 0) (%in bool false) (%esc bool false) (%z2 buf %z))
+      ((%k %c) (prim bytes_at %b %i))
+      (%ws (prim or (prim eq %c 32) (prim or (prim eq %c 10) (prim or (prim eq %c 13) (prim eq %c 9)))))
+      (%keep (prim and %k (prim or %in (prim not %ws))))
+      ((%z3 %w) (prim buf_set %z2 (select %keep %o -1) %c))
+      (%q (prim and (prim eq %c 34) (prim not %esc)))
+      (%i2 (prim add %i 1))
+      (results (prim lt %i2 %n) %i2 (select %keep (prim add %o 1) %o) (select %q (prim not %in) %in)
+        (prim and %in (prim and (prim eq %c 92) (prim not %esc))) %z3)))
+  (%all (prim buf_freeze %z9))
+  ((%ks %r) (prim bytes_slice %all 0 %o9))
+  (results %ok (select %ok %r #x"")))

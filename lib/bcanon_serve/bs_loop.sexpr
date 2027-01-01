@@ -1,0 +1,70 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Accepts connections, each in its own @bs_worker task with its own fs root and log sender. A connection that
+; cannot get a task is closed. At most 256 tasks run at once; further clients wait in the listen queue. Ends after %max connections (never, when 0) or when the listener dies:
+; (sched, root, clock, mono, listener, log sender, both ends of the channel of ended workers, ok).
+(program [io fs net clock sched] ((%sch (cap sched)) (%fs (cap fs_root)) (%clk (cap clock)) (%mono (cap mono)) (%lst (cap listener)) (%tx (cap tx)) (%dtx (cap tx)) (%drx (cap rx)) (%max i64)) -> ((cap sched) (cap fs_root) (cap clock) (cap mono) (cap listener) (cap tx) (cap tx) (cap rx) bool)
+  ((%s9 %f9 %k9 %m9 %l9 %t9 %dt9 %dr9 %w9 %n9 %ok9)
+    (theta ((%s (cap sched) %sch) (%f (cap fs_root) %fs) (%k (cap clock) %clk) (%m (cap mono) %mono) (%l (cap listener) %lst) (%t (cap tx) %tx) (%dt (cap tx) %dtx) (%dr (cap rx) %drx) (%w i64 0) (%n i64 0) (%ok bool true))
+      ((%dr1 %w1) (call @bs_reap %dr %w 256))
+      ((%w2 %l0) (seq %w1 %l))
+      ((%l1 %a) (bedrock net_accept %l0))
+      ((%s1 %f1 %k1 %m1 %t1 %dt1 %new %got %live)
+        (match %a
+          (arm 0 (%c0)
+            ((%k2 %now) (bedrock clock_now_ms %k))
+            ((%c %pok %ip %port %pe) (bedrock conn_peer_addr %c0))
+            (%peer (call @bs_peer %pok %ip %port))
+            ((%f2 %sub) (bedrock fs_subdir %f #x"2e"))
+            ((%s2 %t2 %dt2 %new2)
+              (match %sub
+                (arm 0 (%r)
+                  ((%t3 %dup) (bedrock tx_dup %t))
+                  ((%dt3 %dup2) (bedrock tx_dup %dt))
+                  ((%s3 %new3)
+                    (match %dup
+                      (arm 0 (%td)
+                       ((%s6 %new6)
+                       (match %dup2
+                       (arm 0 (%dd)
+                        ((%s4 %sp) (spawn @bs_worker %s %c %r %td %dd %now %peer))
+                        (%z
+                          (match %sp
+                            (arm 0 () (results 1))
+                            (arm 1 (%rc %rr %rt %rd %rn %rp %re)
+                              ((%x0 %y0) (bedrock conn_close/2 %rc))
+                              ((%x1 %y1) (bedrock fs_root_close/2 %rr))
+                              ((%x2 %y2) (bedrock tx_close/2 %rt))
+                              ((%x3 %y3) (bedrock tx_close/2 %rd))
+                              (results 0))))
+                        (results %s4 %z))
+                       (arm 1 (%e)
+                        ((%x0 %y0) (bedrock conn_close/2 %c))
+                        ((%x1 %y1) (bedrock fs_root_close/2 %r))
+                        ((%x2 %y2) (bedrock tx_close/2 %td))
+                        (results %s 0))))
+                       (results %s6 %new6))
+                      (arm 1 (%e)
+                        ((%x0 %y0) (bedrock conn_close/2 %c))
+                        ((%x1 %y1) (bedrock fs_root_close/2 %r))
+                        (%z (match %dup2 (arm 0 (%dd) ((%x2 %y2) (bedrock tx_close/2 %dd)) (results 0)) (arm 1 (%e2) (results 0))))
+                        (results %s %z))))
+                  (results %s3 %t3 %dt3 %new3))
+                (arm 1 (%e)
+                  ((%x0 %y0) (bedrock conn_close/2 %c))
+                  (results %s %t %dt 0))))
+            (results %s2 %f2 %k2 %m %t2 %dt2 %new2 1 true))
+          (arm 1 (%e)
+            ; 9 and 22: the listener is gone. 103, 4 and 71 concern one client. Others, such as 24 (too many
+            ; files), would fail again at once, so wait first.
+            (%dead (prim or (prim eq %e 9) (prim eq %e 22)))
+            (%one (prim or (prim eq %e 103) (prim or (prim eq %e 4) (prim eq %e 71))))
+            (%m2
+              (if (prim or %dead %one)
+                (then (results %m))
+                (else (%m3 (bedrock sleep_ms %m 100)) (results %m3))))
+            (results %s %f %k %m2 %t %dt 0 0 (prim not %dead)))))
+      (%n1 (prim add %n %got))
+      (results (prim and %live (prim or (prim eq %max 0) (prim lt %n1 %max))) %s1 %f1 %k1 %m1 %l1 %t1 %dt1 %dr1 (prim add %w2 %new) %n1 %live)))
+
+  (results %s9 %f9 %k9 %m9 %l9 %t9 %dt9 %dr9 %ok9))

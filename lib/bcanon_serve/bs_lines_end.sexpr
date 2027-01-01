@@ -1,0 +1,10 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The offset just past the %n-th newline of %b, or -1 when it has fewer.
+(program [] ((%b bytes) (%n i64)) -> (i64)
+  ((%i9 %at9)
+    (theta ((%i i64 0) (%at i64 0))
+      ((%k %p) (prim bytes_find %b %at #x"0a"))
+      (%i2 (prim add %i 1))
+      (results (prim and %k (prim lt %i2 %n)) %i2 (select %k (prim add %p 1) -1))))
+  (results %at9))

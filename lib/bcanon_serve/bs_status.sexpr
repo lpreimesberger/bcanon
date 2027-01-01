@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The status line text of %code.
+(program [] ((%code i64)) -> (str)
+  (results (select (prim eq %code 200) "200 OK" (select (prim eq %code 304) "304 Not Modified" (select (prim eq %code 400) "400 Bad Request"
+    (select (prim eq %code 404) "404 Not Found" (select (prim eq %code 405) "405 Method Not Allowed" "500 Internal Server Error")))))))

@@ -1,0 +1,28 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Reads and checks the file to ingest: (fs, error or "", id, bytes to store).
+(program [fs crypto] ((%fs (cap fs_root)) (%kind bytes) (%file bytes) (%maxb i64)) -> ((cap fs_root) str bytes bytes)
+  (%isr (prim bytes_eq %kind (prim str_as_bytes "record")))
+  (%ism (prim bytes_eq %kind (prim str_as_bytes "msg")))
+  ((%fs1 %e %raw) (call @bi_read %fs %file (select %isr 262144 (select %ism 1048576 %maxb))))
+  ((%err9 %id9 %out9)
+    (if (prim not (prim eq %e 0))
+      (then (results (select (prim eq %e 27) "file is too large for its kind" (prim str_concat "cannot read the file: errno " (prim i64_to_str %e))) #x"" #x""))
+      (else
+        ((%err8 %id8 %out8)
+          (if (prim or %isr %ism)
+            (then
+              ((%kj %j) (call @json_canonical_minify %raw))
+              ((%err7 %id7 %out7)
+                (if (prim not %kj)
+                  (then (results "file is not valid JSON" #x"" #x""))
+                  (else
+                    ((%err6 %id6 %out6)
+                      (if %isr
+                        (then ((%a %b) (call @bi_record %j)) (results %a %b %j))
+                        (else ((%a %b %c) (call @bi_msg %j (prim bytes_len %raw))) (results %a %b %c))))
+                    (results %err6 %id6 %out6))))
+              (results %err7 %id7 %out7))
+            (else ((%a %b) (call @bi_bundle %raw)) (results %a %b %raw))))
+        (results %err8 %id8 %out8))))
+  (results %fs1 %err9 %id9 %out9))

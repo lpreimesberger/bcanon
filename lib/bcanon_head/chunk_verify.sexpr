@@ -1,0 +1,30 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Checks a whole chunk: (ok, entries). The header must name %idx and %prev, and there are at most 100 entries, numbered
+; from 100 * %idx without a gap. Every line must be byte for byte what this relay writes, so nothing can hide in one.
+(program [] ((%c bytes) (%idx i64) (%prev bytes)) -> (bool i64)
+  (%head (call @chunk_header_line %idx %prev))
+  (%hn (prim bytes_len %head))
+  ((%k0 %first) (prim bytes_slice %c 0 %hn))
+  (%len (prim bytes_len %c))
+  (%ok0 (prim and (prim and %k0 (prim bytes_eq %first %head)) (prim eq (prim bytes_len %prev) (select (prim eq %idx 0) 0 32))))
+  ((%at9 %n9 %ok9)
+    (theta ((%at i64 %hn) (%n i64 0) (%ok bool %ok0))
+      ((%at2 %n2 %ok2)
+        (if (prim and %ok (prim lt %at %len))
+          (then
+            ((%kn %nl) (prim bytes_find %c %at #x"0a"))
+            ((%kl %line) (prim bytes_slice %c %at (prim sub (prim add %nl 1) %at)))
+            ((%pk %e0) (call @tp_js_find %line 1 (prim str_as_bytes "kind")))
+            ((%pi %e1) (call @tp_js_find %line 1 (prim str_as_bytes "id")))
+            ((%pa %e2) (call @tp_js_find %line 1 (prim str_as_bytes "ingested_at")))
+            (%kr (call @js_is %line %pk "record")) (%km (call @js_is %line %pk "msg")) (%kb (call @js_is %line %pk "bundle"))
+            (%kind (select %kr (prim str_as_bytes "record") (select %km (prim str_as_bytes "msg") (prim str_as_bytes "bundle"))))
+            ((%ki %id) (call @js_hash %line %pi))
+            ((%ka %when %x) (call @js_uint %line %pa))
+            (%want (call @chunk_entry_line (prim add (prim mul %idx 100) %n) %kind %id %when))
+            (%good (prim and (prim and (prim and %kn %kl) (prim and %ki %ka)) (prim and (prim or %kr (prim or %km %kb)) (prim and (prim lt %n 100) (prim bytes_eq %want %line)))))
+            (results (prim add %nl 1) (prim add %n 1) %good))
+          (else (results %at %n %ok))))
+      (results (prim and %ok2 (prim lt %at2 %len)) %at2 %n2 %ok2)))
+  (results (prim and %ok9 (prim eq %at9 %len)) %n9))

@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; v1/log/NNNNNN.jsonl
+(program [] ((%idx i64)) -> (bytes)
+  (%d (prim str_as_bytes (prim i64_to_str (prim add 1000000 %idx))))
+  ((%k %six) (prim bytes_slice %d 1 6))
+  (results (prim bytes_concat (prim str_as_bytes "v1/log/") %six (prim str_as_bytes ".jsonl"))))

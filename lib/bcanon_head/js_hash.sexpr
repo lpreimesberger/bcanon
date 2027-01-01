@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The JSON string at %p, which must be 64 lowercase hex digits: (ok, 32 bytes).
+(program [] ((%j bytes) (%p i64)) -> (bool bytes)
+  ((%k %h) (call @tp_unhex_n %j %p 32))
+  (results %k %h))

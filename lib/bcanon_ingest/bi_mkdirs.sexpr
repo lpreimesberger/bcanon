@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Makes v1 and its four directories where missing, and syncs them: (fs, ok).
+(program [fs] ((%fs (cap fs_root))) -> ((cap fs_root) bool)
+  ((%a %k0 %e0) (bedrock fs_mkdir %fs (prim str_as_bytes "v1")))
+  ((%b %k1 %e1) (bedrock fs_mkdir %a (prim str_as_bytes "v1/bundle")))
+  ((%c %k2 %e2) (bedrock fs_mkdir %b (prim str_as_bytes "v1/record")))
+  ((%d %k3 %e3) (bedrock fs_mkdir %c (prim str_as_bytes "v1/msg")))
+  ((%e %k4 %e4) (bedrock fs_mkdir %d (prim str_as_bytes "v1/log")))
+  (%g (prim and (prim and (prim or %k0 (prim eq %e0 17)) (prim or %k1 (prim eq %e1 17)))
+    (prim and (prim or %k2 (prim eq %e2 17)) (prim and (prim or %k3 (prim eq %e3 17)) (prim or %k4 (prim eq %e4 17))))))
+  ((%f %k5 %e5) (bedrock fs_sync_dir %e (prim str_as_bytes "v1")))
+  ((%h %k6 %e6) (bedrock fs_sync_dir %f #x""))
+  (results %h (prim and %g (prim and %k5 %k6))))

@@ -1,0 +1,37 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Checks INDEX against OBJECTS: rows (hash, offset u64, length u32) in strictly ascending order, objects packed in that
+; order on 8-byte boundaries with zero padding, and every object hashing to its row: (ok, number of objects).
+(program [] ((%f bytes) (%iat i64) (%ilen i64) (%oat i64) (%olen i64)) -> (bool i64)
+  (%n (call @tp_u32 %f %iat))
+  (%shape (prim and (prim lt 0 %n) (prim eq (prim add 4 (prim mul %n 44)) %ilen)))
+  (%ok9
+    (if %shape
+      (then
+        ((%i9 %want9 %prev9 %ok8)
+          (theta ((%i i64 0) (%want i64 0) (%prev bytes #x"") (%ok bool true))
+            (%row (prim add (prim add %iat 4) (prim mul %i 44)))
+            ((%kh %h) (prim bytes_slice %f %row 32))
+            (%off (call @tp_u64 %f (prim add %row 32)))
+            (%l (call @tp_u32 %f (prim add %row 40)))
+            (%end (prim add %want %l))
+            (%i2 (prim add %i 1))
+            (%more (prim lt %i2 %n))
+            (%pad (select %more (prim bitand (prim sub 0 %end) 7) 0))
+            (%next (prim add %end %pad))
+            ((%kp %gap) (prim bytes_slice %f (prim add %oat %end) %pad))
+            ((%kz %zero) (prim bytes_slice #x"00000000000000" 0 %pad))
+            (%fit (prim and (prim lt 0 %l) (select %more (prim lt %next %olen) (prim eq %next %olen))))
+            (%lay (prim and (prim and %kh (prim eq %off %want)) (prim and %fit (prim and %kp (prim bytes_eq %gap %zero)))))
+            (%asc (call @bi_bytes_lt %prev %h))
+            (%good
+              (if (prim and %lay %asc)
+                (then
+                  ((%kb %body) (prim bytes_slice %f (prim add %oat %want) %l))
+                  (%got (bedrock blake3 %body))
+                  (results (prim and %kb (prim bytes_eq %got %h))))
+                (else (results false))))
+            (results (prim and %good %more) %i2 %next %h %good)))
+        (results %ok8))
+      (else (results false))))
+  (results %ok9 %n))

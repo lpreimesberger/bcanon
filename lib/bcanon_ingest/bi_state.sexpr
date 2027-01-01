@@ -1,0 +1,25 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Reads and checks what this relay has published, changing nothing:
+; (fs, error or "", entry found, seq, total entries, head_sha256, head chunk hash, committed bytes of the head chunk).
+; A relay with no head yet has seq 0. A log without a head is refused: starting again at seq 1 would contradict
+; whatever head was published before.
+(program [fs crypto] ((%fs (cap fs_root)) (%pk bytes) (%needle bytes)) -> ((cap fs_root) str bool i64 i64 bytes bytes bytes)
+  ((%fs1 %he %doc) (call @bi_read %fs (prim str_as_bytes "v1/log/head.json") 65536))
+  ((%fs2 %ok2 %s2 %k2 %m2 %log) (bedrock fs_stat/2 %fs1 (prim str_as_bytes "v1/log/000000.jsonl")))
+  (%fresh (prim eq %he 2))
+  ((%kp %hpk %fp %seq %ts %total %idx %chunk %prev %sha %sig) (call @head_parse_json %doc))
+  (%kv (call @head_verify %pk %hpk %fp %seq %ts %total %idx %chunk %prev %sha %sig))
+  (%mine (prim bytes_eq %hpk %pk))
+  (%err (select %fresh (select %ok2 "v1/log has chunks but no head.json; restore it (or remove the chunks if no head was ever published)" "")
+    (select (prim not (prim eq %he 0)) "cannot read v1/log/head.json"
+    (select (prim not %kp) "v1/log/head.json is malformed"
+    (select (prim not %mine) "v1/log/head.json was signed by another relay key"
+    (select (prim not %kv) "v1/log/head.json does not verify" ""))))))
+  ((%fs9 %err9 %found9 %tail9)
+    (if (prim and (prim str_eq %err "") (prim and (prim not %fresh) (prim lt 0 %total)))
+      (then
+        ((%f %e %h %t) (call @bi_chain %fs2 %total %idx %chunk %needle))
+        (results %f %e %h %t))
+      (else (results %fs2 %err false #x""))))
+  (results %fs9 %err9 %found9 (select %fresh 0 %seq) (select %fresh 0 %total) %sha %chunk %tail9))

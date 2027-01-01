@@ -1,0 +1,34 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Replaces a file whole: writes and syncs <path>.tmp, renames it and syncs %dir, the directory it is in. Readers and
+; crashes see the old or the new bytes, and on success the new ones survive a power cut.
+(program [fs] ((%fs (cap fs_root)) (%dir bytes) (%path bytes) (%data bytes)) -> ((cap fs_root) i64)
+  (%tmp (prim bytes_concat %path (prim str_as_bytes ".tmp")))
+  (%n (prim bytes_len %data))
+  ((%fs1 %op) (bedrock fs_open %fs %tmp 14))
+  (%err
+    (match %op
+      (arm 0 (%f)
+        ((%f9 %at9 %er9)
+          (theta ((%f1 (cap file) %f) (%at i64 0) (%er i64 0))
+            ((%k %part) (prim bytes_slice %data %at (prim sub %n %at)))
+            ((%f2 %wok %w) (bedrock fs_write %f1 %part))
+            (%at2 (select %wok (prim add %at %w) %at))
+            (%more (prim lt %at2 %n))
+            (%er2 (select (prim not %wok) %w (select (prim and %more (prim lt %w 1)) 5 0)))
+            (results (prim and %more (prim eq %er2 0)) %f2 %at2 %er2)))
+        ((%f3 %yok %ye) (bedrock fs_sync %f9))
+        ((%ck %ce) (bedrock fs_close/2 %f3))
+        (results (select (prim not (prim eq %er9 0)) %er9 (select (prim not %yok) %ye (select %ck 0 %ce)))))
+      (arm 1 (%oe) (results %oe))))
+  ((%fs9 %e9)
+    (if (prim eq %err 0)
+      (then
+        ((%fs2 %rk %re) (bedrock fs_rename %fs1 %tmp %path))
+        ((%fs3 %e3)
+          (if %rk
+            (then ((%a %sk %se) (bedrock fs_sync_dir %fs2 %dir)) (results %a (select %sk 0 %se)))
+            (else (results %fs2 %re))))
+        (results %fs3 %e3))
+      (else (results %fs1 %err))))
+  (results %fs9 %e9))

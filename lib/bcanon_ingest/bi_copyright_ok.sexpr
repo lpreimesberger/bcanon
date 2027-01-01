@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; 1 to 32 notices of 1 to 512 bytes, in the form @tp_js_strs returns.
+(program [] ((%l bytes)) -> (bool)
+  (%n (call @tp_u32 %l 0))
+  ((%i9 %at9 %ok9)
+    (theta ((%i i64 0) (%at i64 4) (%ok bool (prim and (prim lt 0 %n) (prim lt %n 33))))
+      (%len (call @tp_u32 %l %at))
+      ((%k %s) (prim bytes_slice %l (prim add %at 4) %len))
+      (%t (call @bi_text_ok %s 1 512))
+      (%g (prim and %ok (prim and %k %t)))
+      (%i2 (prim add %i 1))
+      (results (prim and %g (prim lt %i2 %n)) %i2 (prim add (prim add %at 4) %len) %g)))
+  (results %ok9))

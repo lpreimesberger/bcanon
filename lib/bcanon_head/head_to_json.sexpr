@@ -1,0 +1,17 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The head document, compact, fields in the order of the specification.
+(program [] ((%pk bytes) (%fp bytes) (%seq i64) (%ts i64) (%total i64) (%idx i64) (%chunk bytes) (%prev bytes) (%sha bytes) (%sig bytes)) -> (bytes)
+  (%xpk (call @tp_hex %pk)) (%xfp (call @tp_hex %fp)) (%xsha (call @tp_hex %sha)) (%xsig (call @tp_hex %sig))
+  (%jc (call @hash_or_null %chunk)) (%jp (call @hash_or_null %prev))
+  (results
+    (prim bytes_concat (prim str_as_bytes "{\"format\":\"binaric-canon-head/1\",\"relay_pubkey_alg\":\"ml-dsa-87\",\"relay_pubkey_hex\":\"") %xpk
+      (prim str_as_bytes "\",\"relay_fp\":\"") %xfp
+      (prim str_as_bytes "\",\"seq\":") (prim str_as_bytes (prim i64_to_str %seq))
+      (prim str_as_bytes ",\"timestamp_unix\":") (prim str_as_bytes (prim i64_to_str %ts))
+      (prim str_as_bytes ",\"chunk_size\":100,\"total_entries\":") (prim str_as_bytes (prim i64_to_str %total))
+      (prim str_as_bytes ",\"head_chunk_index\":") (prim str_as_bytes (prim i64_to_str %idx))
+      (prim str_as_bytes ",\"head_chunk_sha256\":") %jc
+      (prim str_as_bytes ",\"prev_head_sha256\":") %jp
+      (prim str_as_bytes ",\"head_sha256\":\"") %xsha
+      (prim str_as_bytes "\",\"signature_hex\":\"") %xsig (prim str_as_bytes "\"}"))))

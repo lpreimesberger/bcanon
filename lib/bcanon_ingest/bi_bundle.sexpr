@@ -1,0 +1,22 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The id of a .bnr file: (error or "", bundle_id). Checks the header and section layout, every object's hash, and that
+; the objects include every root. The id is BLAKE3 over the ROOTS section alone, so without the object check a damaged
+; file could take the place of the good one. Signatures and the programs themselves are left to clients.
+(program [] ((%f bytes)) -> (str bytes)
+  ((%ok %code %off %tab) (call @tp_sections %f))
+  (%at (call @tp_u32 %tab 0)) (%len (call @tp_u32 %tab 4))
+  (%iat (call @tp_u32 %tab 8)) (%ilen (call @tp_u32 %tab 12))
+  (%oat (call @tp_u32 %tab 16)) (%olen (call @tp_u32 %tab 20))
+  ((%err %id)
+    (if %ok
+      (then
+        ((%k %roots) (prim bytes_slice %f %at %len))
+        ((%kobj %n) (call @bi_objects %f %iat %ilen %oat %olen))
+        (%kin (if %kobj (then (%x (call @bi_roots_in %f %at %len (prim add %iat 4) %n)) (results %x)) (else (results false))))
+        (%h (bedrock blake3 (prim bytes_concat (prim str_as_bytes "binaric-bundle-v1") %roots)))
+        (%e (select (prim not %kobj) "bundle is damaged: an object does not match its hash"
+          (select (prim and %k %kin) "" "bundle has invalid roots")))
+        (results %e (select (prim str_eq %e "") %h #x"")))
+      (else (results "not a valid .bnr bundle" #x""))))
+  (results %err %id))

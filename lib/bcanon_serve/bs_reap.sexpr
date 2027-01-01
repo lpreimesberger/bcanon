@@ -1,0 +1,13 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Takes the messages of workers that ended off the channel: (rx, workers still live). Waits for one while %live is at
+; the limit of %max, so the accept loop never has more than %max workers.
+(program [sched] ((%rx (cap rx)) (%live i64) (%max i64)) -> ((cap rx) i64)
+  ((%r9 %n9)
+    (theta ((%r (cap rx) %rx) (%n i64 %live))
+      ((%r1 %ok)
+        (if (prim lt %n %max)
+          (then ((%a %k %d %e) (bedrock chan_try_recv %r)) (results %a %k))
+          (else ((%a %k %d %e) (bedrock chan_recv %r)) (results %a %k))))
+      (results %ok %r1 (select %ok (prim sub %n 1) %n))))
+  (results %r9 %n9))

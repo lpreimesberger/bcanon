@@ -1,0 +1,33 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Native only (fuel): a full chunk, its successor, and what chunk_verify must refuse. Exit status 0 when all hold.
+(program [crypto io] ((%exit (cap exit))) -> ((cap exit) bool)
+  (%c0 (call @t_fill 0 #x"" 100))
+  (%h0 (bedrock sha256 %c0))
+  (%c1 (call @t_fill 1 %h0 1))
+  (%other (bedrock sha256 %c1))
+  ((%a0 %n0) (call @chunk_verify %c0 0 #x""))
+  ((%a1 %n1) (call @chunk_verify %c1 1 %h0))
+  ((%ae %ne) (call @chunk_verify (call @t_fill 0 #x"" 0) 0 #x""))
+  (%good (prim and (prim and %a0 (prim eq %n0 100)) (prim and (prim and %a1 (prim eq %n1 1)) (prim and %ae (prim eq %ne 0)))))
+  ((%b0 %x0) (call @chunk_verify (call @t_fill 0 #x"" 101) 0 #x""))
+  ((%b1 %x1) (call @chunk_verify %c1 1 #x""))
+  ((%b2 %x2) (call @chunk_verify %c1 2 %h0))
+  ((%b3 %x3) (call @chunk_verify %c1 1 %other))
+  ; A gap: entry 0 removed from a chunk of two.
+  (%c2 (call @t_fill 0 #x"" 2)) (%hd (call @chunk_header_line 0 #x""))
+  ((%k %p1) (call @chunk_prefix %c2 1))
+  ((%k2 %rest) (prim bytes_slice %c2 %p1 (prim sub (prim bytes_len %c2) %p1)))
+  ((%b4 %x4) (call @chunk_verify (prim bytes_concat %hd %rest) 0 #x""))
+  ; No final newline, an empty line, an unknown kind, white space inside a line.
+  ((%k3 %cut) (prim bytes_slice %c2 0 (prim sub (prim bytes_len %c2) 1)))
+  ((%b5 %x5) (call @chunk_verify %cut 0 #x""))
+  ((%b6 %x6) (call @chunk_verify (prim bytes_concat %c2 #x"0a") 0 #x""))
+  (%line (call @chunk_entry_line 0 (prim str_as_bytes "note") %h0 5))
+  ((%b7 %x7) (call @chunk_verify (prim bytes_concat %hd %line) 0 #x""))
+  (%line2 (call @chunk_entry_line 0 (prim str_as_bytes "msg\" ") %h0 5))
+  ((%b8 %x8) (call @chunk_verify (prim bytes_concat %hd %line2) 0 #x""))
+  (%no (prim or (prim or (prim or %b0 %b1) (prim or %b2 %b3)) (prim or (prim or %b4 %b5) (prim or %b6 (prim or %b7 %b8)))))
+  (%all (prim and %good (prim not %no)))
+  ((%exit1 %xk %xe) (bedrock exit_set %exit (select %all 0 1)))
+  (results %exit1 %all))

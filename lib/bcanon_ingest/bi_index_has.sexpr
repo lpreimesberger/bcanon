@@ -1,0 +1,15 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Whether a hash is in the INDEX of %n ascending 44-byte rows at %at (binary search).
+(program [] ((%f bytes) (%at i64) (%n i64) (%h bytes)) -> (bool)
+  ((%lo9 %hi9 %r9)
+    (theta ((%lo i64 0) (%hi i64 %n) (%r bool false))
+      (%mid (prim shr_u (prim add %lo %hi) 1))
+      ((%k %row) (prim bytes_slice %f (prim add %at (prim mul %mid 44)) 32))
+      (%in (prim and %k (prim lt %lo %hi)))
+      (%hit (prim and %in (prim bytes_eq %row %h)))
+      (%up (call @bi_bytes_lt %row %h))
+      (%lo2 (select %up (prim add %mid 1) %lo))
+      (%hi2 (select %up %hi %mid))
+      (results (prim and (prim and %in (prim not %hit)) (prim lt %lo2 %hi2)) %lo2 %hi2 %hit)))
+  (results %r9))

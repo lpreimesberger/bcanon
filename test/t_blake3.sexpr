@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The BLAKE3 operation every id depends on.
+(program [] ((%b bytes)) -> (bytes)
+  (%h (bedrock blake3 %b))
+  (results %h))

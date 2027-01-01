@@ -1,0 +1,12 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; ASCII lowercase of a short header name (at most 64 bytes; longer gives empty).
+(program [] ((%b bytes)) -> (bytes)
+  (%n (prim bytes_len %b))
+  ((%i9 %o9)
+    (theta ((%i i64 (select (prim lt 64 %n) %n 0)) (%o bytes #x""))
+      ((%k %c) (prim bytes_at %b %i))
+      (%up (prim and (prim lt 64 %c) (prim lt %c 91)))
+      (%i2 (prim add %i 1))
+      (results (prim lt %i2 %n) %i2 (if %k (then (results (prim bytes_concat %o (prim bytes_of_u8 (select %up (prim add %c 32) %c))))) (else (results %o))))))
+  (results %o9))

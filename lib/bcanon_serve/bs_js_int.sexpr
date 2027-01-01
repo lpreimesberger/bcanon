@@ -1,0 +1,15 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Top-level member %name of compact JSON object %j as an unsigned number of at most 18 digits, or -1.
+(program [] ((%j bytes) (%name bytes)) -> (i64)
+  ((%v %e) (call @tp_js_find %j 1 %name))
+  ((%i9 %r9)
+    (theta ((%i i64 0) (%r i64 -1))
+      ((%k %c) (prim bytes_at %j (prim add %v %i)))
+      (%d (prim and (prim lt 0 %v) (prim and %k (prim and (prim lt 47 %c) (prim lt %c 58)))))
+      (%full (prim eq %i 18))
+      (%x (prim add (prim mul (select (prim lt %r 0) 0 %r) 10) (prim sub %c 48)))
+      (%end (prim or (prim eq %c 44) (prim eq %c 125)))
+      (results (prim and %d (prim not %full)) (prim add %i 1)
+        (select %d (select %full -1 %x) (select %end %r -1)))))
+  (results %r9))

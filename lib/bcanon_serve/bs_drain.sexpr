@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Ends the answer, so the client sees its end at once, then discards what the client still sends, for at most 1 s and
+; 1 MiB, so that closing does not reset the connection before the client has read the answer.
+(program [net] ((%c (cap conn))) -> ((cap conn))
+  ((%c0 %dok %derr) (bedrock conn_set_deadline %c 1000))
+  ((%cs %sok %serr) (bedrock conn_shutdown %c0 1))
+  ((%c9 %n9)
+    (theta ((%cc (cap conn) %cs) (%n i64 0))
+      ((%c1 %ok %d %err) (bedrock conn_read %cc 65536))
+      (%l (prim bytes_len %d))
+      (%n2 (prim add %n %l))
+      (results (prim and (prim and %ok (prim lt 0 %l)) (prim lt %n2 1048576)) %c1 %n2)))
+  (results %c9))

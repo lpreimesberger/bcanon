@@ -1,0 +1,34 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Offline admin tool of a Canon relay: checks one record, message or bundle, adds it to the log and signs the new head.
+; The data directory is the file system root, the relay key is keystore slot "relay". A second run waits for the first.
+; Exit status 0 on success and when the item was already there, 1 on any error.
+(program [fs clock crypto io] ((%fs (cap fs_root)) (%clk (cap clock)) (%ks (cap keystore)) (%args (cap args)) (%out (cap stdout)) (%serr (cap stderr)) (%exit (cap exit)))
+    -> ((cap fs_root) (cap clock) (cap keystore) (cap args) (cap stdout) (cap stderr) (cap exit))
+  ((%args1 %e0 %kind %file %max) (call @bi_args %args))
+  ((%fs1 %e1 %id %data)
+    (if (prim and (prim str_eq %e0 "") (prim lt 0 (prim bytes_len %kind)))
+      (then ((%a %b %c %d) (call @bi_load %fs %kind %file %max)) (results %a %b %c %d))
+      (else (results %fs %e0 #x"" #x""))))
+  ((%fs9 %clk9 %ks9 %err9 %say9)
+    (if (prim str_eq %e1 "")
+      (then
+        ((%ks1 %opened) (bedrock key_open_ml_dsa_87 %ks "relay"))
+        ((%fs2 %clk2 %err2 %say2)
+          (match %opened
+            (arm 0 (%key %pk)
+              ((%fs3 %clk3 %key3 %err3 %say3) (call @bi_locked %fs1 %clk %key %pk %kind %id %data))
+              ((%rk %re) (bedrock key_release_ml_dsa_87/2 %key3))
+              (results %fs3 %clk3 %err3 %say3))
+            (arm 1 (%ke) (results %fs1 %clk (prim str_concat "cannot open key slot relay: errno " (prim i64_to_str %ke)) ""))))
+        (results %fs2 %clk2 %ks1 %err2 %say2))
+      (else (results %fs1 %clk %ks %e1 ""))))
+  (%good (prim str_eq %err9 ""))
+  ((%out9 %serr9 %exit9)
+    (if %good
+      (then ((%o %k %e) (bedrock stream_write %out (prim str_as_bytes %say9))) (results %o %serr %exit))
+      (else
+        ((%s %k %e) (bedrock stderr_write %serr (prim str_as_bytes (prim str_concat "bcanon_ingest: " %err9 "\n"))))
+        ((%x %xk %xe) (bedrock exit_set %exit 1))
+        (results %out %s %x))))
+  (results %fs9 %clk9 %ks9 %args1 %out9 %serr9 %exit9))

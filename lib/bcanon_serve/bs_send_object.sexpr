@@ -1,0 +1,41 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Answers a request for a bundle, record or msg (%kind 3, 4, 5) stored at %p: (root, conn, status).
+; The file is streamed in 64 KiB pieces. A msg must begin like a canonical binaric-msg-v1 envelope: a sealed
+; one put there by hand is not served.
+(program [fs net] ((%r (cap fs_root)) (%c (cap conn)) (%h bytes) (%kind i64) (%p bytes) (%id bytes) (%mc i64)) -> ((cap fs_root) (cap conn) i64)
+  ((%r1 %sok %size %fk %mt %se) (bedrock fs_stat/2 %r %p))
+  ((%r2 %o)
+    (if (prim and %sok (prim eq %fk 1))
+      (then ((%q %x) (bedrock fs_open %r1 %p 1)) (results %q %x))
+      (else (%none (inject (sum ((cap file)) (i64)) 1 2)) (results %r1 %none))))
+  ((%c9 %st9)
+    (match %o
+      (arm 0 (%f)
+        ((%f1 %rok %d %re) (bedrock fs_read %f 65536))
+        (%pre (prim str_as_bytes "{\"format\":\"binaric-msg-v1\","))
+        ((%pk %start) (prim bytes_slice %d 0 (prim bytes_len %pre)))
+        (%fit (prim or (prim not (prim eq %kind 5)) (prim and %pk (prim bytes_eq %start %pre))))
+        (%st (select %rok (select %fit 200 404) 500))
+        (%ok (prim eq %st 200))
+        (%nm (call @bs_not_modified %h %id))
+        (%send (prim and %ok (prim and (prim not %nm) (prim eq %mc 1))))
+        (%out
+          (if %ok
+            (then
+              (%head (call @bs_ok_head %nm (select (prim eq %kind 3) "application/octet-stream" "application/json") %size %id true))
+              (results (if %send (then (results (prim bytes_concat %head %d))) (else (results %head)))))
+            (else (%e (call @bs_error %st %mc)) (results %e))))
+        ((%c1 %w) (call @bs_write_all %c %out %size))
+        ((%f2 %c2)
+          (if (prim and %send (prim and %w (prim lt (prim bytes_len %d) %size)))
+            (then ((%g %k) (call @bs_stream %f1 %c1 (prim sub %size (prim bytes_len %d)))) (results %g %k))
+            (else (results %f1 %c1))))
+        ((%ck %ce) (bedrock fs_close/2 %f2))
+        (results %c2 (select (prim and %ok %nm) 304 %st)))
+      (arm 1 (%e)
+        (%st (select (prim eq %e 2) 404 500))
+        (%out (call @bs_error %st %mc))
+        ((%c1 %w) (call @bs_write_all %c %out 0))
+        (results %c1 %st))))
+  (results %r2 %c9 %st9))

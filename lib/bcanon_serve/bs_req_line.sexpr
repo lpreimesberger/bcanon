@@ -1,0 +1,24 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The request line "METHOD SP TARGET SP HTTP/1.0|1.1" of %h: (ok, method code, method, target).
+; Method codes: 1 GET, 2 HEAD, 0 any other token of 1 to 16 capital letters. Everything else is not ok.
+(program [] ((%h bytes)) -> (bool i64 bytes bytes)
+  ((%k0 %e) (prim bytes_find %h 0 #x"0d0a"))
+  ((%s0 %line) (prim bytes_slice %h 0 (select %k0 %e 0)))
+  ((%k1 %a) (prim bytes_find %line 0 #x"20"))
+  ((%s1 %meth) (prim bytes_slice %line 0 (select %k1 %a 0)))
+  ((%k2 %b) (prim bytes_find %line (prim add %a 1) #x"20"))
+  (%ok2 (prim and %k1 %k2))
+  ((%s2 %target) (prim bytes_slice %line (prim add %a 1) (select %ok2 (prim sub (prim sub %b %a) 1) 0)))
+  ((%s3 %ver) (prim bytes_slice %line (prim add %b 1) (select %ok2 (prim sub (prim sub %e %b) 1) 0)))
+  (%vok (prim or (prim bytes_eq %ver (prim str_as_bytes "HTTP/1.1")) (prim bytes_eq %ver (prim str_as_bytes "HTTP/1.0"))))
+  (%ml (prim bytes_len %meth))
+  ((%i9 %mok)
+    (theta ((%i i64 0) (%g bool (prim and (prim lt 0 %ml) (prim lt %ml 17))))
+      ((%k %c) (prim bytes_at %meth %i))
+      (%g2 (prim and %g (prim and (prim lt 64 %c) (prim lt %c 91))))
+      (%i2 (prim add %i 1))
+      (results (prim and %g2 (prim lt %i2 %ml)) %i2 %g2)))
+  (%ok (prim and (prim and %ok2 %vok) (prim and %mok (prim lt 0 (prim bytes_len %target)))))
+  (%code (select (prim bytes_eq %meth (prim str_as_bytes "GET")) 1 (select (prim bytes_eq %meth (prim str_as_bytes "HEAD")) 2 0)))
+  (results %ok (select %ok %code 0) (select %ok %meth #x"2d") (select %ok %target #x"")))

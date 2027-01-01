@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; "v1/log/NNNNNN.jsonl" for a chunk index below 1000000.
+(program [] ((%ix i64)) -> (bytes)
+  ((%k %d) (prim bytes_slice (prim str_as_bytes (prim i64_to_str (prim add 1000000 %ix))) 1 6))
+  (results (prim bytes_concat (prim str_as_bytes "v1/log/") %d (prim str_as_bytes ".jsonl"))))

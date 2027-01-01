@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The signed bytes of a relay head, 9 fields: (ok, bytes). Absent hashes are empty bytes.
+; Not ok when a hash has a wrong length, a number is negative or a u32 is too large.
+(program [] ((%fp bytes) (%seq i64) (%ts i64) (%size i64) (%total i64) (%idx i64) (%chunk bytes) (%prev bytes)) -> (bool bytes)
+  ((%k0 %c) (call @opt_hash32 %chunk))
+  ((%k1 %p) (call @opt_hash32 %prev))
+  (%neg (prim lt (prim bitor (prim bitor %seq %ts) (prim bitor %size (prim bitor %total %idx))) 0))
+  (%big (prim or (prim lt 4294967295 %size) (prim lt 4294967295 %idx)))
+  (%ok (prim and (prim and (prim eq (prim bytes_len %fp) 32) (prim and %k0 %k1)) (prim not (prim or %neg %big))))
+  (%out
+    (prim bytes_concat (prim str_as_bytes "binaric-canon-head-v1\0") %fp (prim bytes_of_u64_le %seq) (prim bytes_of_u64_le %ts)
+      (prim bytes_of_u32_le %size) (prim bytes_of_u64_le %total) (prim bytes_of_u32_le %idx) %c %p))
+  (results %ok (select %ok %out #x"")))

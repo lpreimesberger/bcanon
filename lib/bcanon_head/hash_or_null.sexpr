@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; A 32-byte hash as a JSON string, or null for empty bytes.
+(program [] ((%h bytes)) -> (bytes)
+  (%x (call @tp_hex %h))
+  (results (select (prim eq (prim bytes_len %h) 0) (prim str_as_bytes "null") (prim bytes_concat #x"22" %x #x"22"))))

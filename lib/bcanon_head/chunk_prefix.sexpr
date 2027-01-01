@@ -1,0 +1,9 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The offset just past the header and the first %n entries of a chunk: (ok, offset). Not ok when there are fewer lines.
+(program [] ((%c bytes) (%n i64)) -> (bool i64)
+  ((%i9 %at9 %ok9)
+    (theta ((%i i64 0) (%at i64 0) (%ok bool true))
+      ((%k %nl) (prim bytes_find %c %at #x"0a"))
+      (results (prim and %k (prim lt %i %n)) (prim add %i 1) (select %k (prim add %nl 1) %at) %k)))
+  (results %ok9 %at9))

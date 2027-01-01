@@ -1,0 +1,8 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Line 1 of a log chunk. %prev is the SHA-256 of the chunk before it, empty for chunk 0.
+(program [] ((%idx i64) (%prev bytes)) -> (bytes)
+  (%h (call @hash_or_null %prev))
+  (results
+    (prim bytes_concat (prim str_as_bytes "{\"format\":\"binaric-canon-chunk-header/1\",\"chunk_index\":") (prim str_as_bytes (prim i64_to_str %idx))
+      (prim str_as_bytes ",\"prev_chunk_sha256\":") %h (prim str_as_bytes "}\n"))))

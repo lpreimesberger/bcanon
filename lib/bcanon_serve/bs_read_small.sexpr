@@ -1,0 +1,19 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; A whole file of at most 1 MiB: (root, status, bytes). Status is 200, 404 when there is no such file, else 500.
+(program [fs] ((%r (cap fs_root)) (%p bytes)) -> ((cap fs_root) i64 bytes)
+  ((%r1 %o) (bedrock fs_open %r %p 1))
+  ((%st %b)
+    (match %o
+      (arm 0 (%f)
+        ((%f9 %b9 %ok9)
+          (theta ((%ff (cap file) %f) (%a bytes #x"") (%ok bool true))
+            ((%f1 %rok %d %err) (bedrock fs_read %ff 65536))
+            (%got (prim and %rok (prim lt 0 (prim bytes_len %d))))
+            (%a2 (if %got (then (results (prim bytes_concat %a %d))) (else (results %a))))
+            (%fits (prim lt (prim bytes_len %a2) 1048577))
+            (results (prim and %got %fits) %f1 %a2 (prim and %rok %fits))))
+        ((%ck %ce) (bedrock fs_close/2 %f9))
+        (results (select %ok9 200 500) (select %ok9 %b9 #x"")))
+      (arm 1 (%e) (results (select (prim eq %e 2) 404 500) #x""))))
+  (results %r1 %st %b))

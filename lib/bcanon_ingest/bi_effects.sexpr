@@ -1,0 +1,16 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The JSON array of effect names at %p as a mask: (ok, mask). Unknown and repeated names are not ok. Missing is 0.
+(program [] ((%j bytes) (%p i64)) -> (bool i64)
+  ((%ok0 %l) (call @tp_js_strs %j %p))
+  (%n (call @tp_u32 %l 0))
+  ((%i9 %at9 %ok9 %m9)
+    (theta ((%i i64 0) (%at i64 4) (%ok bool %ok0) (%m i64 0))
+      (%in (prim and %ok (prim lt %i %n)))
+      (%len (call @tp_u32 %l %at))
+      ((%k %s) (prim bytes_slice %l (prim add %at 4) %len))
+      (%b (call @bi_effect_bit %s))
+      (%g (prim and %ok (prim or (prim not %in) (prim and %k (prim and (prim not (prim eq %b 0)) (prim eq (prim bitand %m %b) 0))))))
+      (%i2 (prim add %i 1))
+      (results (prim and %g (prim lt %i2 %n)) %i2 (prim add (prim add %at 4) %len) %g (select %in (prim bitor %m %b) %m))))
+  (results %ok9 %m9))

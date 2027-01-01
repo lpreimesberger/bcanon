@@ -1,0 +1,17 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Reads a request head, up to and including its blank line: (conn, anything received, complete, head).
+; At most 8192 bytes, however they are split; the connection's deadline bounds the time.
+(program [net] ((%c (cap conn))) -> ((cap conn) bool bool bytes)
+  ((%c9 %b9 %end9)
+    (theta ((%cc (cap conn) %c) (%b bytes #x"") (%end i64 -1))
+      (%n (prim bytes_len %b))
+      ((%c1 %ok %d %err) (bedrock conn_read %cc (prim sub 8192 %n)))
+      (%got (prim and %ok (prim lt 0 (prim bytes_len %d))))
+      (%b2 (if %got (then (results (prim bytes_concat %b %d))) (else (results %b))))
+      ((%k %at) (prim bytes_find %b2 (select (prim lt %n 3) 0 (prim sub %n 3)) #x"0d0a0d0a"))
+      (%more (prim and (prim and %got (prim not %k)) (prim lt (prim bytes_len %b2) 8192)))
+      (results %more %c1 %b2 (select %k (prim add %at 4) -1))))
+  (%whole (prim lt 0 %end9))
+  ((%k %head) (prim bytes_slice %b9 0 (select %whole %end9 0)))
+  (results %c9 (prim lt 0 (prim bytes_len %b9)) %whole %head))

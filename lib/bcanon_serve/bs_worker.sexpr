@@ -1,0 +1,17 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The task of one connection. Owns and closes everything it is given. Its last act is one message on %dn,
+; which @bs_reap counts.
+(program [fs net sched] ((%c (cap conn)) (%r (cap fs_root)) (%tx (cap tx)) (%dn (cap tx)) (%now i64) (%peer str)) -> ()
+  ((%r1 %c1 %line) (call @bs_handle %r %c %now %peer))
+  ((%ck %ce) (bedrock conn_close/2 %c1))
+  ((%rk %re) (bedrock fs_root_close/2 %r1))
+  (%tx1
+    (if (prim lt 0 (prim bytes_len %line))
+      (then ((%t1 %ok %err) (bedrock chan_send %tx %line)) (results %t1))
+      (else (results %tx))))
+  ((%tk %te) (bedrock tx_close/2 %tx1))
+  ((%ck2 %rk2 %tk2 %dn0) (seq %ck %rk %tk %dn))
+  ((%dn1 %dok %derr) (bedrock chan_send %dn0 #x"01"))
+  ((%dk %de) (bedrock tx_close/2 %dn1))
+  (results))

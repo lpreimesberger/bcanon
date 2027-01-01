@@ -1,0 +1,8 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The value at %p, 64 lowercase hex digits or null: (ok, 32 bytes or empty).
+(program [] ((%j bytes) (%p i64)) -> (bool bytes)
+  ((%kn %n) (prim bytes_slice %j %p 4))
+  (%null (prim and %kn (prim bytes_eq %n (prim str_as_bytes "null"))))
+  ((%k %h) (call @js_hash %j %p))
+  (results (prim or %null %k) (select %null #x"" %h)))

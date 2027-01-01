@@ -1,0 +1,15 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; True when a request target has only the bytes 0x21..0x7e, no percent sign, no backslash and no "..".
+; Nothing is ever percent-decoded, so %2e and %2f cannot reach the routing.
+(program [] ((%t bytes)) -> (bool)
+  (%n (prim bytes_len %t))
+  ((%i9 %ok9)
+    (theta ((%i i64 0) (%ok bool (prim lt 0 %n)))
+      ((%k %c) (prim bytes_at %t %i))
+      (%bad (prim or (prim or (prim lt %c 33) (prim lt 126 %c)) (prim or (prim eq %c 37) (prim eq %c 92))))
+      (%g (prim and %ok (prim not %bad)))
+      (%i2 (prim add %i 1))
+      (results (prim and %g (prim lt %i2 %n)) %i2 %g)))
+  ((%dd %at) (prim bytes_find %t 0 #x"2e2e"))
+  (results (prim and %ok9 (prim not %dd))))

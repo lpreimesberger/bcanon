@@ -1,0 +1,16 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Sends the next %n bytes of a file. Stops early when a read or write fails; the client then sees a short body.
+(program [fs net] ((%f (cap file)) (%c (cap conn)) (%n i64)) -> ((cap file) (cap conn))
+  ((%f9 %c9 %left9)
+    (theta ((%ff (cap file) %f) (%cc (cap conn) %c) (%left i64 %n))
+      ((%f1 %ok %d %e) (bedrock fs_read %ff (select (prim lt %left 65536) %left 65536)))
+      (%l (prim bytes_len %d))
+      (%got (prim and %ok (prim lt 0 %l)))
+      ((%c1 %w)
+        (if %got
+          (then ((%k %x) (call @bs_write_all %cc %d -1)) (results %k %x))
+          (else (results %cc false))))
+      (%left2 (prim sub %left %l))
+      (results (prim and %w (prim lt 0 %left2)) %f1 %c1 %left2)))
+  (results %f9 %c9))

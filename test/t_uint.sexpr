@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The number as decimal text (signed), or "invalid".
+(program [] ((%s str)) -> (str)
+  ((%k %v %e) (call @js_uint (prim str_as_bytes (prim str_concat "[" %s "]")) 1))
+  (results (select %k (prim i64_to_str %v) "invalid")))

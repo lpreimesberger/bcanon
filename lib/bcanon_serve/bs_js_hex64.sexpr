@@ -1,0 +1,11 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The 64 hex digits of top-level member %name of compact JSON object %j starting at byte 0: (ok, digits).
+(program [] ((%j bytes) (%name bytes)) -> (bool bytes)
+  ((%v %e) (call @tp_js_find %j 1 %name))
+  ((%k %q) (prim bytes_slice %j %v 66))
+  ((%k1 %d) (prim bytes_slice %q 1 64))
+  ((%k2 %a) (prim bytes_at %q 0)) ((%k3 %z) (prim bytes_at %q 65))
+  (%hex (call @bs_hex64 %d 0))
+  (%ok (prim and (prim and (prim lt 0 %v) %k) (prim and %hex (prim and (prim eq %a 34) (prim eq %z 34)))))
+  (results %ok (select %ok %d #x"")))

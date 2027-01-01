@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; True when the JSON value at %p is the string %s, written without escapes.
+(program [] ((%j bytes) (%p i64) (%s str)) -> (bool)
+  (%q (prim bytes_concat #x"22" (prim str_as_bytes %s) #x"22"))
+  ((%k %v) (prim bytes_slice %j %p (prim bytes_len %q)))
+  (results (prim and %k (prim bytes_eq %v %q))))

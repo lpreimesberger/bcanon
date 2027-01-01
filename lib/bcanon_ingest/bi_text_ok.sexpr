@@ -1,0 +1,12 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; True when the text has %min to %max bytes, no ASCII control characters, and something besides spaces if %min is above 0.
+(program [] ((%s bytes) (%min i64) (%max i64)) -> (bool)
+  (%n (prim bytes_len %s))
+  (%size (prim not (prim or (prim lt %n %min) (prim lt %max %n))))
+  ((%i9 %ok9 %ink9)
+    (theta ((%i i64 0) (%ok bool %size) (%ink bool false))
+      ((%k %c) (prim bytes_at %s %i))
+      (%g (prim and %ok (prim not (prim and %k (prim or (prim lt %c 32) (prim eq %c 127))))))
+      (results (prim and %g %k) (prim add %i 1) %g (prim or %ink (prim and %k (prim not (prim eq %c 32)))))))
+  (results (prim and %ok9 (prim or %ink9 (prim eq %min 0)))))

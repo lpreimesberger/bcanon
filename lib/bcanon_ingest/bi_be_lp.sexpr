@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Bytes after their length as a big-endian u32.
+(program [] ((%b bytes)) -> (bytes)
+  (%n (prim bytes_len %b))
+  (results (prim bytes_concat (prim bytes_of_u8 (prim shr_u %n 24)) (prim bytes_of_u8 (prim shr_u %n 16)) (prim bytes_of_u8 (prim shr_u %n 8)) (prim bytes_of_u8 %n) %b)))

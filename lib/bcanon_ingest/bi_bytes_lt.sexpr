@@ -1,0 +1,11 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Byte order: a < b.
+(program [] ((%a bytes) (%b bytes)) -> (bool)
+  ((%i9 %r9)
+    (theta ((%i i64 0) (%r bool false))
+      ((%ka %x) (prim bytes_at %a %i))
+      ((%kb %y) (prim bytes_at %b %i))
+      (%same (prim and (prim and %ka %kb) (prim eq %x %y)))
+      (results %same (prim add %i 1) (prim and %kb (prim or (prim not %ka) (prim lt %x %y))))))
+  (results %r9))

@@ -1,0 +1,23 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; True when any If-None-Match header of request head %h matches the entity tag of %id.
+(program [] ((%h bytes) (%id bytes)) -> (bool)
+  ((%k0 %e0) (prim bytes_find %h 0 #x"0d0a"))
+  ((%at9 %hit9)
+    (theta ((%at i64 (prim add %e0 2)) (%hit bool false))
+      ((%k1 %e) (prim bytes_find %h %at #x"0d0a"))
+      (%len (select %k1 (prim sub %e %at) 0))
+      ((%s1 %line) (prim bytes_slice %h %at %len))
+      ((%k2 %col) (prim bytes_find %line 0 #x"3a"))
+      (%m
+        (if (prim and %k2 (prim eq %col 13))
+          (then
+            ((%s2 %name) (prim bytes_slice %line 0 13))
+            (%low (call @bs_lower %name))
+            ((%s3 %v) (prim bytes_slice %line 14 (prim sub %len 14)))
+            (%y (call @bs_inm_value %v %id))
+            (results (prim and %y (prim bytes_eq %low (prim str_as_bytes "if-none-match")))))
+          (else (results false))))
+      (%more (prim and %k0 (prim lt 0 %len)))
+      (results (prim and %more (prim not %m)) (prim add %e 2) %m)))
+  (results %hit9))

@@ -1,0 +1,29 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Answers a request for the log head (%kind 1) or a chunk (2): (root, conn, status).
+(program [fs net] ((%r (cap fs_root)) (%c (cap conn)) (%h bytes) (%kind i64) (%p bytes) (%ix i64) (%mc i64)) -> ((cap fs_root) (cap conn) i64)
+  ((%r1 %hs %j) (call @bs_read_small %r (prim str_as_bytes "v1/log/head.json")))
+  ((%r2 %st %body %id %fixed)
+    (if (prim eq %hs 200)
+      (then
+        ((%q %s %b %i %f)
+          (if (prim eq %kind 1)
+            (then
+              ((%ok %d) (call @bs_js_hex64 %j (prim str_as_bytes "head_sha256")))
+              (results %r1 (select %ok 200 500) %j %d false))
+            (else
+              ((%q1 %s1 %b1 %i1 %f1) (call @bs_load_chunk %r1 %j %p %ix))
+              (results %q1 %s1 %b1 %i1 %f1))))
+        (results %q %s %b %i %f))
+      (else (results %r1 %hs #x"" #x"" false))))
+  (%ok (prim eq %st 200))
+  (%nm (call @bs_not_modified %h %id))
+  (%out
+    (if %ok
+      (then
+        (%mime (select (prim eq %kind 1) "application/json" "application/x-ndjson"))
+        (%head (call @bs_ok_head %nm %mime (prim bytes_len %body) %id %fixed))
+        (results (select (prim or %nm (prim eq %mc 2)) %head (prim bytes_concat %head %body))))
+      (else (%e (call @bs_error %st %mc)) (results %e))))
+  ((%c1 %w) (call @bs_write_all %c %out (prim bytes_len %out)))
+  (results %r2 %c1 (select (prim and %ok %nm) 304 %st)))

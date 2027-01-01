@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The minified text, or "invalid".
+(program [] ((%s str)) -> (str)
+  ((%k %b) (call @json_canonical_minify (prim str_as_bytes %s)))
+  ((%u %t) (prim str_from_bytes %b))
+  (results (select (prim and %k %u) %t "invalid")))

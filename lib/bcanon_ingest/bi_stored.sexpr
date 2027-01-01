@@ -1,0 +1,16 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; What to do about the file an item is stored in: (fs, 0 keep it, 1 write it, 2 another valid bundle with this id).
+; Bytes that differ are not always damage: signatures are randomized, and ids do not cover every field. A valid file
+; stays, as clients may have cached it for ever.
+(program [fs crypto] ((%fs (cap fs_root)) (%kind bytes) (%path bytes) (%id bytes) (%data bytes)) -> ((cap fs_root) i64)
+  ((%fs1 %e %old) (call @bi_read %fs %path 1073741824))
+  (%same (prim and (prim eq %e 0) (prim bytes_eq %old %data)))
+  ((%fs9 %r9)
+    (if (prim or %same (prim eq %e 2))
+      (then (results %fs1 (select %same 0 1)))
+      (else
+        ((%fs2 %err %id2 %out) (call @bi_load %fs1 %kind %path 1073741824))
+        (%valid (prim and (prim str_eq %err "") (prim bytes_eq %id %id2)))
+        (results %fs2 (select %valid (select (prim bytes_eq %kind (prim str_as_bytes "bundle")) 2 0) 1)))))
+  (results %fs9 %r9))

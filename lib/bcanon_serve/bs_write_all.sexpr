@@ -1,0 +1,20 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Sends all of %d: (conn, ok). One conn_write may take only part of it. %size is the length of the whole answer and sets
+; its one deadline, 30 s plus the time at 64 KiB/s; with -1 the deadline set before still counts.
+(program [net] ((%c (cap conn)) (%d bytes) (%size i64)) -> ((cap conn) bool)
+  (%n (prim bytes_len %d))
+  (%ms (prim add 30000 (prim shr_s %size 6)))
+  (%c0
+    (if (prim lt %size 0)
+      (then (results %c))
+      (else ((%x %dok %derr) (bedrock conn_set_deadline %c (select (prim lt %ms 86400000) %ms 86400000))) (results %x))))
+  ((%c9 %at9 %ok9)
+    (theta ((%cc (cap conn) %c0) (%at i64 0) (%ok bool true))
+      ((%k %part) (prim bytes_slice %d %at (prim sub %n %at)))
+      ((%c1 %wok %took) (bedrock conn_write %cc %part))
+      (%at2 (select %wok (prim add %at %took) %at))
+      (%done (prim eq %at2 %n))
+      (%moved (prim and %wok (prim lt 0 %took)))
+      (results (prim and %moved (prim not %done)) %c1 %at2 (prim or %done %moved))))
+  (results %c9 %ok9))

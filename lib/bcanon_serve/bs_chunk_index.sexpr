@@ -1,0 +1,13 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The index in a chunk name, ^[0-9]{6}\.jsonl$, that starts at %o and ends %b; -1 for any other name.
+(program [] ((%b bytes) (%o i64)) -> (i64)
+  ((%ks %ext) (prim bytes_slice %b (prim add %o 6) 6))
+  (%shape (prim and (prim eq (prim sub (prim bytes_len %b) %o) 12) (prim and %ks (prim bytes_eq %ext (prim str_as_bytes ".jsonl")))))
+  ((%i9 %v9)
+    (theta ((%i i64 0) (%v i64 (select %shape 0 -1)))
+      ((%k %c) (prim bytes_at %b (prim add %o %i)))
+      (%d (prim and (prim lt -1 %v) (prim and %k (prim and (prim lt 47 %c) (prim lt %c 58)))))
+      (%i2 (prim add %i 1))
+      (results (prim and %d (prim lt %i2 6)) %i2 (select %d (prim add (prim mul %v 10) (prim sub %c 48)) -1))))
+  (results %v9))

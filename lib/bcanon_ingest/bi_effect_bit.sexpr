@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The mask bit of an effect name, 0 when unknown.
+(program [] ((%s bytes)) -> (i64)
+  (%names (prim str_as_bytes " io kv secret clock http fs net crypto hw raw sched proc env ui clipboard trust "))
+  ((%sp %x) (prim bytes_find %s 0 #x"20"))
+  ((%k %at) (prim bytes_find %names 0 (prim bytes_concat #x"20" %s #x"20")))
+  ; The bit number is the count of spaces before the match.
+  ((%i9 %n9)
+    (theta ((%i i64 0) (%n i64 0))
+      ((%kk %c) (prim bytes_at %names %i))
+      (%in (prim lt %i %at))
+      (results %in (prim add %i 1) (prim add %n (select (prim and %in (prim eq %c 32)) 1 0)))))
+  (results (select (prim and %k (prim and (prim not %sp) (prim lt 0 (prim bytes_len %s)))) (prim shl 1 %n9) 0)))

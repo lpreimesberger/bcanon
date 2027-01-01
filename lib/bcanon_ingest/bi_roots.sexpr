@@ -1,0 +1,20 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The object of roots at %p as the author signs it: (ok, the names alone, u32 count and entries). With %faces the values are
+; interfaces, otherwise 32-byte hashes. Names must be in strictly ascending byte order, as every signer writes them.
+(program [] ((%j bytes) (%p i64) (%faces bool)) -> (bool bytes bytes)
+  (%count (call @js_count %j %p))
+  ((%m9 %ok9 %names9 %last9 %o9)
+    (theta ((%m i64 (select (prim lt 0 %count) (prim add %p 1) -1)) (%ok bool (prim lt 0 %count)) (%names bytes #x"") (%last bytes #x"") (%o bytes #x""))
+      ((%ks %kl %vs %ve %nx) (call @tp_js_member %j %m))
+      ((%k0 %name) (call @tp_js_str %j (prim sub %ks 1)))
+      (%has (prim and %ok (prim lt 0 %vs)))
+      ((%k1 %body)
+        (if (prim and %has %faces)
+          (then ((%a %b) (call @bi_root_face %j %vs)) (results %a %b))
+          (else ((%a %b) (call @js_hash %j %vs)) (results %a %b))))
+      (%up (prim or (prim eq (prim bytes_len %names) 0) (call @bi_bytes_lt %last %name)))
+      (%g (prim and %has (prim and %k0 (prim and %k1 %up))))
+      (%nl (call @bi_lp %name))
+      (results (prim and %g (prim lt 0 %nx)) %nx %g (prim bytes_concat %names %nl) %name (prim bytes_concat %o %nl %body))))
+  (results %ok9 %names9 (prim bytes_concat (prim bytes_of_u32_le %count) %o9)))

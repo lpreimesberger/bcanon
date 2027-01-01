@@ -1,0 +1,19 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Signs and writes the next head: (fs, clock, key, error or "").
+(program [fs clock crypto] ((%fs (cap fs_root)) (%clk (cap clock)) (%key (cap key:ml_dsa_87)) (%pk bytes) (%seq i64) (%total i64) (%idx i64) (%chunk bytes) (%prev bytes))
+    -> ((cap fs_root) (cap clock) (cap key:ml_dsa_87) str)
+  ((%clk1 %ms) (bedrock clock_now_ms %clk))
+  ((%kt %ts) (prim div_s %ms 1000))
+  ((%key1 %ok %sha %sig %se) (call @head_sign %key %pk %seq %ts %total %idx %chunk %prev))
+  (%fp (bedrock sha256 %pk))
+  (%doc (call @head_to_json %pk %fp %seq %ts %total %idx %chunk %prev %sha %sig))
+  ; A key that does not fit its public half must not publish a head nobody can verify.
+  (%check (call @head_verify %pk %pk %fp %seq %ts %total %idx %chunk %prev %sha %sig))
+  ((%fs9 %err9)
+    (if (prim and %ok %check)
+      (then
+        ((%fs1 %e) (call @bi_put %fs (prim str_as_bytes "v1/log") (prim str_as_bytes "v1/log/head.json") %doc))
+        (results %fs1 (select (prim eq %e 0) "" (prim str_concat "cannot write v1/log/head.json: errno " (prim i64_to_str %e)))))
+      (else (results %fs (prim str_concat "cannot sign the head: errno " (prim i64_to_str %se))))))
+  (results %fs9 %clk1 %key1 %err9))

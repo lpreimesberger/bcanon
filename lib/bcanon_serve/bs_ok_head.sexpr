@@ -1,0 +1,10 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The head of a 200 (or, when %nm, 304) response for the entity tag of %id.
+(program [] ((%nm bool) (%mime str) (%len i64) (%id bytes) (%fixed bool)) -> (bytes)
+  (%st (call @bs_status (select %nm 304 200)))
+  ((%k %tag) (prim str_from_bytes %id))
+  (%ent (select %nm "" (prim str_concat "Content-Type: " %mime "\r\nContent-Length: " (prim i64_to_str %len) "\r\n")))
+  (%cc (select %fixed "public, max-age=31536000, immutable" "no-cache"))
+  (results (prim str_as_bytes (prim str_concat "HTTP/1.1 " %st "\r\n" %ent "ETag: \"" %tag "\"\r\nCache-Control: " %cc
+    "\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n"))))

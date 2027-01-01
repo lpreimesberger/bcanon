@@ -1,0 +1,10 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; How many entries of chunk %ix the signed head %j covers: 0 to 100, or -1 when the head is not usable.
+(program [] ((%j bytes) (%ix i64)) -> (i64)
+  (%t (call @bs_js_int %j (prim str_as_bytes "total_entries")))
+  (%hi (call @bs_js_int %j (prim str_as_bytes "head_chunk_index")))
+  (%c (prim sub %t (prim mul %ix 100)))
+  ((%k %want) (prim div_s (prim sub %t 1) 100))
+  (%ok (prim and (prim lt -1 %t) (prim eq %hi %want)))
+  (results (select %ok (select (prim lt %c 0) 0 (select (prim lt 100 %c) 100 %c)) -1)))

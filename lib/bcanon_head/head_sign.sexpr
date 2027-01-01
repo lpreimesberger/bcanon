@@ -1,0 +1,16 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Signs a head: (key, ok, head_sha256, signature, errno). Errno 22 is a field combination the format does not allow.
+(program [crypto] ((%key (cap key:ml_dsa_87)) (%pk bytes) (%seq i64) (%ts i64) (%total i64) (%idx i64) (%chunk bytes) (%prev bytes))
+    -> ((cap key:ml_dsa_87) bool bytes bytes i64)
+  (%fp (bedrock sha256 %pk))
+  ((%k0 %msg) (call @canonical_head_bytes %fp %seq %ts 100 %total %idx %chunk %prev))
+  (%k1 (call @head_rules %seq %ts %total %idx %chunk %prev))
+  ((%key9 %ok9 %sha9 %sig9 %err9)
+    (if (prim and %k0 %k1)
+      (then
+        ((%key1 %ok %sig %err) (bedrock sign_mldsa87 %key %msg))
+        (%sha (bedrock sha256 %msg))
+        (results %key1 %ok %sha %sig %err))
+      (else (results %key false #x"" #x"" 22))))
+  (results %key9 %ok9 %sha9 %sig9 %err9))

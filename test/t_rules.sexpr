@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; head_rules with hashes of zeros where asked.
+(program [] ((%seq i64) (%total i64) (%idx i64) (%chunk bool) (%prev bool)) -> (bool)
+  ((%k %b) (prim buf_new 32 0)) (%z (prim buf_freeze %b))
+  (%r (call @head_rules %seq 1 %total %idx (select %chunk %z #x"") (select %prev %z #x"")))
+  (results %r))

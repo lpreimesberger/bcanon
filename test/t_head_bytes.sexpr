@@ -1,0 +1,8 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The head preimage for the key of the golden vectors. Empty hashes are null.
+(program [crypto] ((%seq i64) (%ts i64) (%total i64) (%idx i64) (%chunk bytes) (%prev bytes)) -> (bytes)
+  (%pk (call @t_pattern_key))
+  (%fp (bedrock sha256 %pk))
+  ((%ok %b) (call @canonical_head_bytes %fp %seq %ts 100 %total %idx %chunk %prev))
+  (results (select %ok %b #x"")))

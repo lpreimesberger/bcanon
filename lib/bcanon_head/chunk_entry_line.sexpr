@@ -1,0 +1,9 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; One log entry line.
+(program [] ((%seq i64) (%kind bytes) (%id bytes) (%at i64)) -> (bytes)
+  (%x (call @tp_hex %id))
+  (results
+    (prim bytes_concat (prim str_as_bytes "{\"format\":\"binaric-canon-log-entry/1\",\"log_seq\":") (prim str_as_bytes (prim i64_to_str %seq))
+      (prim str_as_bytes ",\"kind\":\"") %kind (prim str_as_bytes "\",\"id\":\"") %x
+      (prim str_as_bytes "\",\"ingested_at\":") (prim str_as_bytes (prim i64_to_str %at)) (prim str_as_bytes "}\n"))))

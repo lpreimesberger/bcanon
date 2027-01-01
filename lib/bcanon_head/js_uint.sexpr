@@ -1,0 +1,20 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The JSON number at %p as a u64 (bit pattern in an i64): (ok, value, end). Digits only, no leading zero, no overflow,
+; and compact JSON must go on after it.
+(program [] ((%j bytes) (%p i64)) -> (bool i64 i64)
+  ((%i9 %v9 %ok9)
+    (theta ((%i i64 %p) (%v i64 0) (%ok bool true))
+      ((%k %c) (prim bytes_at %j %i))
+      (%d (prim and %k (prim and (prim lt 47 %c) (prim lt %c 58))))
+      (%x (prim sub %c 48))
+      (%over (prim or (prim lt_u 1844674407370955161 %v) (prim and (prim eq %v 1844674407370955161) (prim lt 5 %x))))
+      (%g (prim and %ok (prim not (prim and %d %over))))
+      (results (prim and %d %g) (select %d (prim add %i 1) %i) (select %d (prim add (prim mul %v 10) %x) %v) %g)))
+  (%n (prim sub %i9 %p))
+  ((%kf %f) (prim bytes_at %j %p))
+  ((%ke %e) (prim bytes_at %j %i9))
+  (%stop (prim and %ke (prim or (prim eq %e 44) (prim or (prim eq %e 125) (prim eq %e 93)))))
+  (%lead (prim and (prim eq %f 48) (prim lt 1 %n)))
+  (%ok (prim and (prim and %ok9 (prim lt 0 %p)) (prim and (prim lt 0 %n) (prim and %stop (prim not %lead)))))
+  (results %ok (select %ok %v9 -1) %i9))

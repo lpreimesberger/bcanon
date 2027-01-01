@@ -1,0 +1,11 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The four checks a verifier must make on a parsed head, against the pinned relay key %trust.
+(program [crypto] ((%trust bytes) (%pk bytes) (%fp bytes) (%seq i64) (%ts i64) (%total i64) (%idx i64) (%chunk bytes) (%prev bytes) (%sha bytes) (%sig bytes)) -> (bool)
+  (%fp2 (bedrock sha256 %pk))
+  ((%k0 %msg) (call @canonical_head_bytes %fp %seq %ts 100 %total %idx %chunk %prev))
+  (%k1 (call @head_rules %seq %ts %total %idx %chunk %prev))
+  (%sha2 (bedrock sha256 %msg))
+  (%good (bedrock verify_mldsa87 %pk %msg %sig))
+  (results (prim and (prim and (prim and %k0 %k1) (prim and (prim bytes_eq %fp %fp2) (prim bytes_eq %pk %trust)))
+    (prim and (prim bytes_eq %sha %sha2) %good))))

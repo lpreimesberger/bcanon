@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; A hash that may be absent: 0x00 for none (empty bytes), 0x01 and the 32 bytes otherwise. Other lengths are not ok.
+(program [] ((%h bytes)) -> (bool bytes)
+  (%n (prim bytes_len %h))
+  (%none (prim eq %n 0))
+  (results (prim or %none (prim eq %n 32)) (select %none #x"00" (prim bytes_concat #x"01" %h))))

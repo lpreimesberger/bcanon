@@ -1,0 +1,29 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Chunk %ix as the signed head %j commits to it: (root, status, body, sha256 digits, sealed).
+; Entries past the head (an ingest still running, or one that died) are cut off, so a reader only ever sees
+; signed bytes. The digest comes from the head, or from the next chunk's header for an older chunk.
+(program [fs] ((%r (cap fs_root)) (%j bytes) (%p bytes) (%ix i64)) -> ((cap fs_root) i64 bytes bytes bool)
+  (%c (call @bs_committed %j %ix))
+  (%h (call @bs_js_int %j (prim str_as_bytes "head_chunk_index")))
+  ((%r9 %st9 %b9 %id9)
+    (if (prim lt 0 %c)
+      (then
+        ((%r1 %st %all) (call @bs_read_small %r %p))
+        (%end (call @bs_lines_end %all (prim add %c 1)))
+        ((%k %body) (prim bytes_slice %all 0 %end))
+        ((%r2 %iok %id)
+          (if (prim eq %ix %h)
+            (then
+              ((%a %d) (call @bs_js_hex64 %j (prim str_as_bytes "head_chunk_sha256")))
+              (results %r1 %a %d))
+            (else
+              (%np (call @bs_chunk_path (prim add %ix 1)))
+              ((%q1 %qs %next) (call @bs_read_small %r1 %np))
+              ((%a %d) (call @bs_js_hex64 %next (prim str_as_bytes "prev_chunk_sha256")))
+              (results %q1 (prim and (prim eq %qs 200) %a) %d))))
+        ; The head promises this chunk, so a missing or short file is damage, not a 404.
+        (%ok (prim and (prim eq %st 200) (prim and (prim lt 0 %end) (prim and %k %iok))))
+        (results %r2 (select %ok 200 500) (select %ok %body #x"") %id))
+      (else (results %r (select (prim lt %c 0) 500 404) #x"" #x""))))
+  (results %r9 %st9 %b9 %id9 (prim eq %c 100)))

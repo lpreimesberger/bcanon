@@ -1,0 +1,15 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The one task that owns stdout: writes each message of the log channel until every sender is closed.
+(program [io sched] ((%out (cap stdout)) (%rx (cap rx))) -> ()
+  ((%o9 %r9)
+    (theta ((%o (cap stdout) %out) (%r (cap rx) %rx))
+      ((%r1 %ok %d %e) (bedrock chan_recv %r))
+      (%o1
+        (if %ok
+          (then ((%o2 %w %we) (bedrock stream_write %o %d)) (results %o2))
+          (else (results %o))))
+      (results %ok %o1 %r1)))
+  ((%rk %re) (bedrock rx_close/2 %r9))
+  ((%ok %oe) (bedrock stream_close/2 %o9))
+  (results))

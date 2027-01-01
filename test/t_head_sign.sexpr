@@ -1,0 +1,32 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Native only (needs a key): sign, write as JSON, read back and verify; then one change at a time must fail.
+(program [crypto io] ((%rng (cap key_rng)) (%exit (cap exit))) -> ((cap key_rng) (cap exit) bool)
+  ((%rng1 %made) (bedrock keygen_mldsa87 %rng))
+  (%all
+    (match %made
+      (arm 0 (%key %pk)
+        (%h1 (bedrock sha256 #x"01")) (%h2 (bedrock sha256 #x"02"))
+        ((%key1 %ok %sha %sig %e) (call @head_sign %key %pk 7 1767225600 205 2 %h1 %h2))
+        ((%key2 %bad %x1 %x2 %e2) (call @head_sign %key1 %pk 1 1767225600 205 2 %h1 %h2))
+        ((%rk %re) (bedrock key_release_ml_dsa_87/2 %key2))
+        (%fp (bedrock sha256 %pk))
+        (%doc (call @head_to_json %pk %fp 7 1767225600 205 2 %h1 %h2 %sha %sig))
+        ((%kp %pk2 %fp2 %seq %ts %total %idx %ch %pv %sh %sg) (call @head_parse_json %doc))
+        (%v0 (call @head_verify %pk %pk2 %fp2 %seq %ts %total %idx %ch %pv %sh %sg))
+        (%other (call @t_pattern_key))
+        (%v1 (call @head_verify %other %pk2 %fp2 %seq %ts %total %idx %ch %pv %sh %sg))
+        (%v2 (call @head_verify %pk %pk2 %fp2 8 %ts %total %idx %ch %pv %sh %sg))
+        (%v3 (call @head_verify %pk %pk2 %h1 %seq %ts %total %idx %ch %pv %sh %sg))
+        (%v4 (call @head_verify %pk %pk2 %fp2 %seq %ts %total %idx %ch %pv %h1 %sg))
+        ((%kz %cut) (prim bytes_slice %sg 1 4626))
+        (%v5 (call @head_verify %pk %pk2 %fp2 %seq %ts %total %idx %ch %pv %sh (prim bytes_concat #x"00" %cut)))
+        (%v6 (call @head_verify %pk %pk2 %fp2 %seq %ts %total %idx %pv %ch %sh %sg))
+        ; The same document with a field twice is refused.
+        ((%kb %body) (prim bytes_slice %doc 1 (prim sub (prim bytes_len %doc) 1)))
+        ((%twice %d1 %d2 %d3 %d4 %d5 %d6 %d7 %d8 %d9 %d10) (call @head_parse_json (prim bytes_concat (prim str_as_bytes "{\"seq\":9,") %body)))
+        (%no (prim or (prim or (prim or %v1 %v2) (prim or %v3 %v4)) (prim or (prim or %v5 %v6) (prim or %twice %bad))))
+        (results (prim and (prim and %ok %kp) (prim and %v0 (prim not %no)))))
+      (arm 1 (%err) (results false))))
+  ((%exit1 %xk %xe) (bedrock exit_set %exit (select %all 0 1)))
+  (results %rng1 %exit1 %all))

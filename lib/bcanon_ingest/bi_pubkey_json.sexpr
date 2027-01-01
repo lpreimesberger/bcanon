@@ -1,0 +1,9 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The binaric-pubkey-v1 file of an ML-DSA-87 key, for --trust.
+(program [crypto] ((%pk bytes)) -> (bytes)
+  (%fp (bedrock sha256 %pk))
+  (%a (call @tp_hex %pk)) (%b (call @tp_hex %fp))
+  (results
+    (prim bytes_concat (prim str_as_bytes "{\n  \"format\": \"binaric-pubkey-v1\",\n  \"alg\": \"ml-dsa-87\",\n  \"alg_id\": 2,\n  \"pubkey_hex\": \"") %a
+      (prim str_as_bytes "\",\n  \"pubkey_sha256\": \"") %b (prim str_as_bytes "\"\n}\n"))))

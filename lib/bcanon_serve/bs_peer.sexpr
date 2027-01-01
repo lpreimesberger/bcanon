@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; "ip:port" of a client for the log, "-" when unknown.
+(program [] ((%ok bool) (%ip bytes) (%port i64)) -> (str)
+  ((%k %s) (prim str_from_bytes %ip))
+  (results (select (prim and %ok %k) (prim str_concat %s ":" (prim i64_to_str %port)) "-")))

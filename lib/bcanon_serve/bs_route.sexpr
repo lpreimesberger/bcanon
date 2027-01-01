@@ -1,0 +1,35 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Maps a request head to what it asks for, before any file is touched:
+; (status, kind, file path, id, chunk index, method code, method, target for the log).
+; Status is 0 when the request may be served, else 400, 404 or 405.
+; Kinds: 1 log head, 2 chunk, 3 bundle, 4 record, 5 msg. The path is always one of the fixed v1/ shapes.
+(program [] ((%h bytes)) -> (i64 i64 bytes bytes i64 i64 bytes bytes)
+  ((%lok %mc %meth %t) (call @bs_req_line %h))
+  (%tok (call @bs_target_ok %t))
+  ((%p0 %log) (prim bytes_slice %t 0 8))
+  (%is_log (prim and %p0 (prim bytes_eq %log (prim str_as_bytes "/v1/log/"))))
+  ((%p1 %msg) (prim bytes_slice %t 0 8))
+  (%is_msg (prim and %p1 (prim bytes_eq %msg (prim str_as_bytes "/v1/msg/"))))
+  ((%p2 %obj) (prim bytes_slice %t 0 11))
+  (%is_bun (prim and %p2 (prim bytes_eq %obj (prim str_as_bytes "/v1/bundle/"))))
+  (%is_rec (prim and %p2 (prim bytes_eq %obj (prim str_as_bytes "/v1/record/"))))
+  (%is_head (prim bytes_eq %t (prim str_as_bytes "/v1/log/head")))
+  (%ix (call @bs_chunk_index %t 8))
+  (%off (select %is_msg 8 11))
+  (%hex (call @bs_hex64 %t %off))
+  (%is_obj (prim or %is_msg (prim or %is_bun %is_rec)))
+  (%kind (select %is_head 1 (select %is_log 2 (select %is_bun 3 (select %is_rec 4 (select %is_msg 5 0))))))
+  (%named (select %is_head true (select %is_log (prim lt -1 %ix) %hex)))
+  (%found (prim or %is_log %is_obj))
+  (%code
+    (select (prim not %lok) 400
+      (select (prim eq %mc 0) 405
+        (select (prim not %tok) 400
+          (select (prim not %found) 404 (select %named 0 400))))))
+  (%ok (prim eq %code 0))
+  ((%p3 %rel) (prim bytes_slice %t 1 (prim sub (prim bytes_len %t) 1)))
+  ((%p4 %id) (prim bytes_slice %t %off 64))
+  (%path (select %is_head (prim str_as_bytes "v1/log/head.json") %rel))
+  (results %code (select %ok %kind 0) (select %ok %path #x"") (select (prim and %ok %is_obj) %id #x"") (select %ok %ix -1)
+    %mc %meth (select (prim and %lok %tok) %t #x"2d")))

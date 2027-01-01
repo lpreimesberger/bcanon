@@ -1,0 +1,12 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The rules between head fields: seq starts at 1, a previous head exists iff seq > 1, a chunk hash iff there are entries,
+; and the head chunk is the one that holds the last entry.
+(program [] ((%seq i64) (%ts i64) (%total i64) (%idx i64) (%chunk bytes) (%prev bytes)) -> (bool)
+  (%empty (prim eq %total 0))
+  ((%k %last) (prim div_s (prim sub %total 1) 100))
+  (%r0 (prim and (prim lt 0 %seq) (prim and (prim lt -1 %ts) (prim lt -1 %total))))
+  (%r1 (prim eq (prim bytes_len %prev) (select (prim eq %seq 1) 0 32)))
+  (%r2 (prim eq (prim bytes_len %chunk) (select %empty 0 32)))
+  (%r3 (prim eq %idx (select %empty 0 %last)))
+  (results (prim and (prim and %r0 %r1) (prim and %r2 %r3))))
