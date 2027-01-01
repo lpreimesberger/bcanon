@@ -1,7 +1,7 @@
 # Binaric findings
 
-Met while building this on `binaric 0.1+DEV` (`9ef33d4`), and checked again on v0.30 (`3fccd30`). No compiler file was
-changed.
+Met while building this on `binaric 0.1+DEV` (`9ef33d4`), and checked again on v0.30 (`3fccd30`) and v0.31
+(`ca056fc`). No compiler file was changed.
 
 ## Solved in v0.30
 
@@ -15,14 +15,16 @@ changed.
 
 v0.29 brought `canon sync --relay`, which reads this relay without changes on either side.
 
-## Smaller points, still open
+## Solved in v0.31
 
-- `project test` reads `expect_bytes` only as hex, while `args` also take UTF-8 text.
-- `pkg record` with a bundle the record key has not signed says "bundle signature did not match any trusted public key",
-  not that the record key must have signed it.
-- A `call` must return every capability it is given, even when the callee closes it with a `/2` contract. Only `spawn` can
-  hand one over for good. The error, "violates linear capability conservation", does not say so.
-- `compile` has no option to strip. `bcanon_ingest` is 14.9 MB (8.8 MB stripped).
+| Finding | Now |
+|---|---|
+| `project test` read `expect_bytes` only as hex | `expect_bytes_utf8` |
+| `pkg record` did not say that the record key must have signed the bundle | the error names the key and the command to run |
+| A `call` had to return every capability it was given | the callee may close it with a `/2` contract |
+| `compile` could not strip | `compile --strip` (`bcanon_ingest`: 14.9 MB, 8.8 MB stripped) |
+
+Nothing here uses these yet, so v0.30 is still enough to build. No finding is open.
 
 ## What worked well
 
