@@ -1,8 +1,9 @@
 ; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
 ; SPDX-License-Identifier: MIT
-; Steps 4 to 7 for a submitted body: strict parse, allowlist, takedown, duplicate. No signature is looked at yet.
+; Steps 4 to 7 for a submitted body: strict parse, allowlist, takedown, duplicate, and for a record whether its file could be stored. No signature is looked at yet.
 ; -> (fs, status, error, id, a record's bundle_id, signer fingerprint (of a bundle: the rows of its marker), algorithm, public key, signed bytes, signature,
-; stored form, head seq, head_sha256, receipt, whether the signer is unknown). Status 0 means go on; 200 is a duplicate.
+; stored form, head seq, head_sha256, receipt, whether the signer is unknown). Status 0 means go on; 200 is a duplicate,
+; 409 a record whose file could never be stored.
 ; An unknown signer is a 403, or with %room goes on.
 (program [fs crypto] ((%fs (cap fs_root)) (%apath bytes) (%kind bytes) (%body bytes) (%ed bool) (%room bool))
     -> ((cap fs_root) i64 str bytes bytes bytes i64 bytes bytes bytes bytes i64 bytes bytes bool)
@@ -44,4 +45,9 @@
             (else (results %f1 false 0 #x""))))
         (results %f2 (select %dup 200 0) %s %h))
       (else (results %fs3 %st3 0 #x""))))
-  (results %fs4 %st4 %err3 %id %bid %fp2 %alg %pk %msg %sig %out %seq %sha %rc %guest))
+  ((%fs5 %err5)
+    (if (prim and (prim eq %st4 0) (prim bytes_eq %kind (prim str_as_bytes "record")))
+      (then ((%a %b) (call @wt_refile %fs4 (prim bytes_concat %fp %bid) %id)) (results %a %b))
+      (else (results %fs4 ""))))
+  (%clash (prim not (prim str_eq %err5 "")))
+  (results %fs5 (select %clash 409 %st4) (select %clash %err5 %err3) %id %bid %fp2 %alg %pk %msg %sig %out %seq %sha %rc %guest))

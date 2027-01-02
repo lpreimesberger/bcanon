@@ -53,6 +53,12 @@ CELL=$(binaric store list --store "$W/store" | grep -o '"one": "[0-9a-f]*"' | cu
 q binaric bundle sign "$F/two.unsigned.bnr" --key "$K/out.bkey.json" -o "$F/two.foreign.bnr"
 q binaric bundle sign "$F/six.bnr" --key "$K/out.bkey.json" # now signed by both
 record six six.pkg.json; record seven seven.pkg.json; record two.foreign two_out.pkg.json out
+# The same bundle signed and recorded once more by the same author, as by a release in which no program changed.
+q binaric bundle sign "$F/one.unsigned.bnr" --key "$K/author.bkey.json" -o "$F/one.again.bnr"
+q binaric pkg record "$F/one.again.bnr" --key "$K/author.bkey.json" --name demo/one --seq 2 --license MIT --copyright "Copyright (c) 2026 Test" -o "$F/one_again.pkg.json"
+q binaric pkg record "$F/one.bnr" --key "$K/author.bkey.json" --name demo/one --seq 3 --license MIT --copyright "Copyright (c) 2026 Test" -o "$F/one_same.pkg.json"
+q binaric bundle sign "$F/one.unsigned.bnr" --key "$K/out.bkey.json" -o "$F/one.foreign.bnr"
+q binaric pkg record "$F/one.foreign.bnr" --key "$K/out.bkey.json" --name demo/one --seq 1 --license MIT --copyright "Copyright (c) 2026 Test" -o "$F/one_out.pkg.json"
 q binaric pkg retract "$CELL" --severity security --reason "wrong result" --key "$K/author.bkey.json" --seq 1 -o "$F/retract.json"
 q binaric advisory create --target "$CELL" --severity bug --title T --description D --key "$K/author.bkey.json" --seq 1 -o "$F/advisory.json"
 q binaric advisory runtime-create --component binaric --affected-before 0.1+9 --severity bug --title T --description D \
@@ -198,9 +204,9 @@ want = {"status": j.get("status"), "kind": sys.argv[2], "id": sys.argv[3], "head
 if j.get("status") == "accepted": want["log_seq"] = h["total_entries"] - 1
 print(j["status"] if j == want and j["status"] in ("accepted", "duplicate") else f"{j} instead of {want}")
 P
-read -r P1 P2 P3 P4 P5 P6 P7 P8 P9 P10 P11 P12 P13 P14 P15 P16 P17 P18 P19 P20 P21 P22 P23 P24 P25 P26 <<< "$(python3 -c '
+read -r P1 P2 P3 P4 P5 P6 P7 P8 P9 P10 P11 P12 P13 P14 P15 P16 P17 P18 P19 P20 P21 P22 P23 P24 P25 P26 P27 <<< "$(python3 -c '
 import socket
-s = [socket.socket() for _ in range(26)]
+s = [socket.socket() for _ in range(27)]
 for x in s: x.bind(("127.0.0.1", 0))
 print(*(x.getsockname()[1] for x in s))')"
 if [ "${1:-}" = --fixtures ]; then echo "fixtures are fine"; exit; fi
@@ -480,6 +486,22 @@ section_bundle() {
   no "  nor without a signature" ingest "$D" relay --kind bundle --file in/orphan.unsigned.bnr --allow-legacy-bundles
   yes "  only with --allow-legacy-bundles" ingest "$D" relay --kind bundle --file in/orphan.bnr --allow-legacy-bundles
   is "log" "$(total_of "$D")" 8; verified "after all that" "$D"
+
+  # A second file of a stored bundle. Until the first is stored either may still come.
+  local again; again=$(id record one_again.pkg.json); before=$T/second
+  added "one" record one.pkg.json "$REC"; cp -r "$D" "$before"
+  yes "a second file before the first is stored: ingest takes its record" ingest "$before" relay --kind record --file in/one_again.pkg.json
+  yes "  and the file" ingest "$before" relay --kind bundle --file in/one.again.bnr
+  yes "  the earlier record again is no error" ingest "$before" relay --kind record --file in/one.pkg.json
+  added "  its bundle" bundle one.bnr "$BUN"
+  refused "a record for a second file of a stored bundle" 409 record one_again.pkg.json; yes "  the answer says why" grep -q "another file of this bundle" "$T/b"
+  no "  canon submit" cli --record "$F/one_again.pkg.json" --bundle "$F/one.again.bnr"
+  no "  ingest" ingest "$D" relay --kind record --file in/one_again.pkg.json; is "  nothing is logged" "$(total_of "$D")" 10
+  added "a new record for the same file" record one_same.pkg.json "$(id record one_same.pkg.json)"
+  added "another author's record for another file" record one_out.pkg.json "$(id record one_out.pkg.json)"
+  rm "$D/v1/bundle/$BUN"; added "the stored file is lost, so the other may replace it" record one_again.pkg.json "$again"
+  is "  which it does" "$(post bundle one.again.bnr) $(cmp "$F/one.again.bnr" "$D/v1/bundle/$BUN" && echo same)" "200 same"
+  again "  the record again is a duplicate" record one_again.pkg.json "$again"; verified "after that" "$D"
 }
 
 section_ed25519() {
@@ -843,6 +865,12 @@ section_waiting() {
   empty "$D"; export F PORT; export -f one
   is "19 at once from one network" "$(seq 19 | xargs -P 19 -I{} bash -c 'one 192.0.2.1 {}' | sort | uniq -c | xargs) $(inroom "$D" msg)" "5 202 14 429 5"
   empty "$D"; is "one message from twenty at once" "$(seq 20 | xargs -P 20 -I{} bash -c 'one 192.0.2.{} 1' | sort | uniq -c | xargs) $(inroom "$D" msg)" "20 202 1"
+
+  # A package that waits from before its bundle was stored with another file.
+  empty "$D"; x=$(id record one_again.pkg.json); cp "$D/allow.json" "$T/allow"; printf '{"format":"binaric-canon-allowlist/1","allowed_fps":[]}' > "$D/allow.json"
+  is "a second file's package waits" "$(from 192.0.2.1 record one_again.pkg.json)" 202; cp "$T/allow" "$D/allow.json"
+  added "  the first file's record" record one.pkg.json "$REC"; added "  and the first file" bundle one.bnr "$BUN"
+  tool "  then it is not admitted" 1 "$D" admit "$x" --allow allow.json; yes "  says why" grep -q "another file of this bundle" "$T/e"; tool "  but dropped" 0 "$D" drop "$x"
   verified "at the end" "$D"
 }
 
@@ -862,6 +890,12 @@ section_waitpeer() {
   # What one operator admits waits at the next relay.
   serve "$B" "$P24"; C=$T/c; newdir "$C" third; A=$B peers "$C" "http://127.0.0.1:$P24"; yes "the next relay pulls it" timeout 60 "$DIST/bcanon_peer" --fs-root "$C" --key-slot "relay=file://$K/third.hex" --binaric-end --peers peers.json --allowlist allow.json --once --waiting-room
   is "  there it waits" "$(find "$C/waiting/msg" -name "*$OUTMSG.json" | wc -l)" 1
+
+  # A record for a second file of a bundle comes in from a peer, as its file may be served elsewhere.
+  A2=$T/second; newdir "$A2" third; put "$A2" third record one.pkg.json one_again.pkg.json; put "$A2" third bundle one.again.bnr
+  B=$T/hasone; newdir "$B" other; put "$B" other record one.pkg.json; put "$B" other bundle one.bnr
+  serve "$A2" "$P27"; A=$A2 peers "$B" "http://127.0.0.1:$P27"; pull "a peer with a second file of a bundle"
+  is "  its record comes in, its file does not" "$(total_of "$B") $(cmp "$F/one.bnr" "$B/v1/bundle/$BUN" && echo same)" "3 same"; verified "  after it" "$B"
 
   # A full room must not stop the sync.
   B=$T/full; newdir "$B" other; peers "$B" "http://127.0.0.1:$P23"; empty "$B"; fill "$B" msg 128 1000 peer; pull "peers have used up their half"

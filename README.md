@@ -51,8 +51,8 @@ Releases of bcanon are not sent by the workflow, as log entries are permanent. D
 `bcanon-0.1+N.pkg.json` from the release and submit them like this.
 
 **Do not submit a release whose programs did not change.** Its `bundle_id` is then the one already in the log, but each
-signing makes another file. The relay logs the new record and keeps the old file, which never has the hash in that
-record. Compare the `bundle_id` in both `.pkg.json` files first.
+signing makes another file, and a relay keeps the one it has. It answers the new record with `409`. Relays up to `0.1+5` log
+it, and then never have its file. Compare the `bundle_id` in both `.pkg.json` files first.
 
 ## Run a relay
 
@@ -151,6 +151,9 @@ What is accepted:
 - Several authors may have a record for one bundle, each with a line in the marker (at most 64; later records are still
   logged, but do not let their file in). But there is one file per `bundle_id`, the first one admitted: clients that
   check `bundle_file_blake3` will refuse it for the record of any other author.
+- A new record for another file of a bundle whose file is stored for an earlier record by the same author is a `409`, also
+  for ingest and `bcanon_waiting admit`: signing again makes another file, and that one could never be stored. Records from
+  peers and by other authors are still logged.
 - No record replaces a damaged marker, as other authors' lines may be in it. Restore it, or remove it and ingest the
   records of that bundle again.
 - A record's `mirrors` are not covered by its signature. They are stored as given.
