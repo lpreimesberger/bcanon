@@ -1,7 +1,7 @@
 # Message forms
 
-What a relay checks inside a `binaric-msg-v1` message before it accepts one. This is step 1 and 2 of the
-[roadmap](ROADMAP.md). Packages are not messages: they keep their own signed record and bundle.
+What a relay checks inside a `binaric-msg-v1` message before it accepts one. Packages are not messages: they keep their
+own signed record and bundle.
 
 The forms follow what the `binaric` CLI writes and checks. Where a relay is stricter than the CLI, this page says so.
 The relay checks form only. Whether a claim is true, and whether its signer counts, is for the client to decide.

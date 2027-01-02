@@ -6,27 +6,15 @@ How we get from the relay we have to the one in the [manifesto](MANIFESTO.md). S
 
 - A signed, hash-chained log that exposes rollbacks and rewritten history.
 - Submissions from authors on an allowlist, with size and rate limits.
+- A closed list of message kinds, each with a strict [form](MESSAGE_FORMS.md) that relay, ingest and peer all check.
+- The whole security story in one log: advisory, owner's response and retraction.
 - Peering between relays with pinned keys, which cuts off a peer caught rewriting history.
 - Takedowns that leave a signed receipt.
 - In the `binaric` CLI: a relay client, witness replay, and a read-only MCP server for agents.
 
 ## Next
 
-### 1. Lint what we already accept
-The relay checks a message's signature, size and kind, but never reads its payload.
-
-- Define a strict form for each kind: exact fields, short plain text, and the package, cell or advisory it is about. The forms are in [MESSAGE_FORMS.md](MESSAGE_FORMS.md).
-- Refuse anything else, and say which rule failed.
-- Stop accepting `note` and `review`, and `vouch` and `mute_list` until they have a form.
-
-**Done when** a picture, or 200,000 letter "a"s, is refused as an advisory.
-
-### 2. Carry the owner's response
-The CLI can write `advisory_response`, but the relay refuses it.
-
-**Done when** an advisory and its owner's response both reach a client through the relay.
-
-### 3. Open the front door
+### 1. Open the front door
 - Put well-formed messages from unknown signers in a waiting room, outside the public log.
 - Let the operator admit or drop each one, and allowlist its signer.
 - Limit strangers by network address, cap the room's size, and let entries expire.
@@ -35,14 +23,14 @@ The CLI can write `advisory_response`, but the relay refuses it.
 
 **Done when** a stranger's advisory can be admitted on one relay and then reach another relay's waiting room.
 
-### 4. Prove it with two relays
+### 2. Prove it with two relays
 - First settle [Binaric #87](https://github.com/lpreimesberger/Binaric/issues/87), which may change a bundle URL, and correct the spec error in [#86](https://github.com/lpreimesberger/Binaric/issues/86).
 - Run two relays with different operators.
 - Publish to them and read from both with the stock CLI.
 
 **Done when** one relay hides a report and the client still finds it through the other.
 
-### 5. Show agents the whole picture
+### 3. Show agents the whole picture
 This is mostly work in Binaric, in `binaric mcp`.
 
 - Show the advisory, whether it reproduced locally, and the owner's response together.
