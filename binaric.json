@@ -5068,7 +5068,7 @@
     "",
     7
    ],
-   "expect_str": ""
+   "expect_str": "runtime_advisory: affected_before must be a release such as 0.1+45"
   },
   {
    "name": "form: runtime: affected_before '0.1'",
@@ -5757,7 +5757,7 @@
     "",
     7
    ],
-   "expect_str": ""
+   "expect_str": "runtime_advisory: affected_effects must be names of effects, none repeated"
   },
   {
    "name": "form: runtime: a repeated effect",
@@ -5939,7 +5939,7 @@
     "\"}",
     7
    ],
-   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces"
+   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces or escapes"
   },
   {
    "name": "form: runtime: url \"http://example.com\"",
@@ -5952,7 +5952,7 @@
     "",
     7
    ],
-   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces"
+   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces or escapes"
   },
   {
    "name": "form: runtime: url \"HTTPS://example.com\"",
@@ -5965,7 +5965,7 @@
     "",
     7
    ],
-   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces"
+   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces or escapes"
   },
   {
    "name": "form: runtime: url \" https://example.com\"",
@@ -5978,7 +5978,7 @@
     "",
     7
    ],
-   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces"
+   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces or escapes"
   },
   {
    "name": "form: runtime: url \"https://a b\"",
@@ -5991,7 +5991,7 @@
     "",
     7
    ],
-   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces"
+   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces or escapes"
   },
   {
    "name": "form: runtime: url \"https://a\\tb\"",
@@ -6004,7 +6004,7 @@
     "",
     7
    ],
-   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces"
+   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces or escapes"
   },
   {
    "name": "form: runtime: url \"https://a\\u202eb\"",
@@ -6017,7 +6017,7 @@
     "",
     7
    ],
-   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces"
+   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces or escapes"
   },
   {
    "name": "form: runtime: url \"https:/\"",
@@ -6030,7 +6030,7 @@
     "",
     7
    ],
-   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces"
+   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces or escapes"
   },
   {
    "name": "form: runtime: url \"\"",
@@ -6043,7 +6043,7 @@
     "",
     7
    ],
-   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces"
+   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces or escapes"
   },
   {
    "name": "form: runtime: url null",
@@ -6056,7 +6056,7 @@
     "",
     7
    ],
-   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces"
+   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces or escapes"
   },
   {
    "name": "form: runtime: url with escaped slashes",
@@ -6069,7 +6069,7 @@
     "",
     7
    ],
-   "expect_str": ""
+   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces or escapes"
   },
   {
    "name": "form: 200,000 letters a are no advisory",

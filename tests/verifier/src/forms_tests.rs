@@ -279,8 +279,8 @@ fn hash_rules(c: &mut Cases, kind: &str, field: &str) {
     c.set(false, "empty", kind, field, "\"\"");
     c.set(false, "as number", kind, field, "1");
     c.set(
-        true,
-        "reading: with an escaped digit",
+        false,
+        "with an escaped digit",
         kind,
         field,
         &quote(&format!("\\u0030{}", &digits[1..])),
@@ -339,14 +339,26 @@ fn text_rules(c: &mut Cases, kind: &str, field: &str, max: usize, long: bool) {
     );
     add(
         true,
-        "with an escaped pair, 4 bytes, at the limit",
-        &format!("\\ud83d\\ude00{}", "x".repeat(max - 4)),
+        "with an emoji, 4 bytes, at the limit",
+        &format!("\u{1f600}{}", "x".repeat(max - 4)),
     );
     add(
         false,
-        "with an escaped pair, 4 bytes, over the limit",
-        &format!("\\uD83D\\uDE00{}", "x".repeat(max - 3)),
+        "with an emoji, 4 bytes, over the limit",
+        &format!("\u{1f600}{}", "x".repeat(max - 3)),
     );
+    add(
+        false,
+        "with an emoji as a pair of escapes",
+        "\\ud83d\\ude00",
+    );
+    add(false, "with the last pair", "\\uDBFF\\uDFFF");
+    add(
+        true,
+        "with the characters around the pairs",
+        "\\ud7ff\\ue000",
+    );
+    add(true, "with a backslash before ud83d", "\\\\ud83d");
     add(
         true,
         "with quote, slash and backslash escaped",
@@ -524,6 +536,12 @@ fn advisory(c: &mut Cases) {
             vec![" ".into(), "\\u0000\\u001b\u{7f}\u{202e}".into()],
         ),
         (false, "with half a surrogate pair", vec!["\\ud800".into()]),
+        (
+            false,
+            "with a pair of escapes",
+            vec!["\\ud83d\\ude00".into()],
+        ),
+        (true, "with an emoji", vec!["\u{1f600}".into()]),
         (true, "of 65536 bytes", vec!["x".repeat(65536)]),
         (false, "of 65537 bytes", vec!["x".repeat(65537)]),
         (true, "of 65536 bytes together", vec!["x".repeat(1024); 64]),
@@ -666,7 +684,7 @@ fn bundles(c: &mut Cases) {
     }
     let mut gap = sections(&four);
     gap[3].1 += 8;
-    c.bundle(true, "reading: with a gap between sections", &bnr(&gap, 40));
+    c.bundle(false, "with a gap between sections", &bnr(&gap, 40));
     for (name, at, byte) in [
         ("with another magic", 0, b'X'),
         ("with bundle version 2", 8, 2),
@@ -740,23 +758,22 @@ fn runtime(c: &mut Cases) {
         (false, "0.1++59"),
         (false, "+0.1+59"),
         (false, "0.1+\u{665}"),
+        (true, "0.10+100"),
+        (false, "00.1+59"),
+        (false, "0.01+59"),
+        (false, "0.1+059"),
+        (false, "0.1+00"),
     ] {
         c.set(ok, &format!("as '{r}'"), k, "affected_before", &quote(r));
     }
     c.set(
-        true,
-        "reading: with leading zeros",
+        false,
+        "with leading zeros",
         k,
         "affected_before",
         "\"00.01+0059\"",
     );
-    c.set(
-        true,
-        "reading: escaped",
-        k,
-        "affected_before",
-        "\"0.1\\u002b59\"",
-    );
+    c.set(false, "escaped", k, "affected_before", "\"0.1\\u002b59\"");
     c.set(false, "as number", k, "affected_before", "0.1");
     for (ok, from, before) in [
         (true, "0.1+58", "0.1+59"),
@@ -807,8 +824,8 @@ fn runtime(c: &mut Cases) {
     }
     c.set(true, "reading: with no names", k, "affected_effects", "[]");
     c.set(
-        true,
-        "reading: with an escaped name",
+        false,
+        "with an escaped name",
         k,
         "affected_effects",
         "[\"\\u0069o\"]",
@@ -856,7 +873,7 @@ fn runtime(c: &mut Cases) {
         c.set(ok, name, k, "url", &quote(&url));
     }
     c.set(
-        true,
+        false,
         "with slashes escaped",
         k,
         "url",

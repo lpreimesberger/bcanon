@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
 ; SPDX-License-Identifier: MIT
 ; The string at %p of a valid document as a release, [v]<major>.<minor>+<build>: (ok, major, minor, build). Major and
-; minor fit in 32 bits, build in 64.
+; minor fit in 32 bits, build in 64. No part has a leading zero, so a release is short, and nothing is escaped.
 (program [] ((%j bytes) (%p i64)) -> (bool i64 i64 i64)
   ((%k %q) (prim bytes_at %j %p))
   ((%i9 %part9 %any9 %v9 %a9 %b9 %ok9)
@@ -11,11 +11,13 @@
       (%last (prim eq %part 2))
       (%big (prim or (prim lt_u 1844674407370955161 %v) (prim and (prim eq %v 1844674407370955161) (prim lt 5 %d))))
       (%v2 (prim add (prim mul %v 10) %d))
-      (%digit (prim and (prim and (prim lt 47 %c) (prim lt %c 58)) (prim not (select %last %big (prim lt 4294967295 %v2)))))
+      (%zero (prim and %any (prim eq %v 0)))
+      (%plain (prim eq %i2 (prim add %i 1)))
+      (%digit (prim and (prim and (prim lt 47 %c) (prim lt %c 58)) (prim not (prim or %zero (select %last %big (prim lt 4294967295 %v2))))))
       (%dot (prim and %any (prim or (prim and (prim eq %c 46) (prim eq %part 0)) (prim and (prim eq %c 43) (prim eq %part 1)))))
       (%vee (prim and (prim eq %c 118) (prim eq %i (prim add %p 1))))
       (%end (prim and (prim eq %c -1) (prim and %any %last)))
-      (%g (prim and %ok (prim or (prim or %digit %dot) (prim or %vee %end))))
+      (%g (prim and (prim and %ok %plain) (prim or (prim or %digit %dot) (prim or %vee %end))))
       (results (prim and %g (prim not %end)) %i2 (select %dot (prim add %part 1) %part) (select %dot false (prim or %any %digit)) (select %digit %v2 (select %dot 0 %v))
         (select (prim and %dot (prim eq %part 0)) %v %a) (select (prim and %dot (prim eq %part 1)) %v %b) %g)))
   (results %ok9 %a9 %b9 %v9))

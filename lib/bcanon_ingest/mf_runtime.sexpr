@@ -16,8 +16,10 @@
         (%ko (prim or (prim or (prim eq %os 0) (call @js_is %j %os "any")) (prim or (call @js_is %j %os "linux") (prim or (call @js_is %j %os "windows") (call @js_is %j %os "macos")))))
         ((%kf %f0 %f1 %f2) (call @mf_release %j %from))
         (%less (prim or (prim lt %f0 %b0) (prim and (prim eq %f0 %b0) (prim or (prim lt %f1 %b1) (prim and (prim eq %f1 %b1) (prim lt_u %f2 %b2))))))
-        ; All names once, each letter as an escape, are below 512 bytes. A longer array is not read: its cost is quadratic.
-        (%short (prim lt (prim sub (call @tp_js_skip %j %eff) %eff) 512))
+        ; All names once are below 512 bytes. A longer array is not read: its cost is quadratic. Nor is one with an escape.
+        ((%ke %raw) (prim bytes_slice %j %eff (prim sub (call @tp_js_skip %j %eff) %eff)))
+        ((%esc %ex) (prim bytes_find %raw 0 #x"5c"))
+        (%short (prim and (prim lt (prim bytes_len %raw) 512) (prim not %esc)))
         (%kx (if (prim or (prim eq %eff 0) (prim not %short)) (then (results (prim eq %eff 0))) (else ((%k %m) (call @bi_effects %j %eff)) (results %k))))
         (%ku (prim or (prim eq %url 0) (call @mf_url %j %url)))
         (results (select (prim not %kc) "component must be binaric, binaric-ui, binaric-embed or any"
@@ -29,6 +31,6 @@
           (select (prim not %ko) "os must be any, linux, windows or macos"
           (select (prim not (prim or (prim eq %from 0) (prim and %kf %less))) "affected_from must be a release lower than affected_before"
           (select (prim not %kx) "affected_effects must be names of effects, none repeated"
-          (select (prim not %ku) "url must be at most 512 bytes of text, start with https:// and have no spaces" ""))))))))))))
+          (select (prim not %ku) "url must be at most 512 bytes of text, start with https:// and have no spaces or escapes" ""))))))))))))
       (else (results %e))))
   (results %err))

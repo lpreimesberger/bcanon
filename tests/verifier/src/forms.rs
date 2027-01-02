@@ -92,13 +92,14 @@ fn runtime_advisory(f: &Fields) -> Res<()> {
     if f.optional("affected_from", |n| f.release(n))? >= Some(before) {
         return Err(f.fail("affected_from", "must be lower than affected_before"));
     }
-    if let Some(names) = f.optional("affected_effects", |n| f.strings(n))? {
+    if let Some(names) = f.optional("affected_effects", |n| f.strings(n, false))? {
         for (i, name) in names.iter().enumerate() {
             if !EFFECTS.contains(name) || names[..i].contains(name) {
                 return Err(f.fail("affected_effects", "must be effect names, none repeated"));
             }
         }
     }
+    f.optional("url", |n| f.plain(n))?;
     if let Some(url) = f.optional("url", |n| f.text(n, 512, false))? {
         if !url.starts_with("https://") || url.contains(' ') {
             return Err(f.fail("url", "must start with https:// and have no spaces"));
@@ -116,7 +117,7 @@ fn witness(advisory: &Fields, name: &str, target: &str) -> Res<()> {
     if f.hash("target_hash")? != target {
         return Err(f.fail("target_hash", "must be the target_hash of the advisory"));
     }
-    if let Some(args) = f.optional("args", |n| f.strings(n))? {
+    if let Some(args) = f.optional("args", |n| f.strings(n, true))? {
         if args.len() > 64 || args.iter().map(|a| a.len()).sum::<usize>() > 65536 {
             return Err(f.fail("args", "must be at most 64 strings of together 65536 bytes"));
         }
@@ -126,8 +127,8 @@ fn witness(advisory: &Fields, name: &str, target: &str) -> Res<()> {
             return Err(f.fail("fuel", "must be 1 to 10000000"));
         }
     }
-    if let Some(hex) = f.optional("store_bundle_hex", |n| f.string(n))? {
-        unhex(&hex.text)
+    if let Some(hex) = f.optional("store_bundle_hex", |n| f.plain(n))? {
+        unhex(hex)
             .and_then(|raw| bundle_outline(&raw))
             .map_err(|e| f.fail("store_bundle_hex", &format!("must be a bundle in hex: {e}")))?;
     }
@@ -141,7 +142,7 @@ fn witness(advisory: &Fields, name: &str, target: &str) -> Res<()> {
     Ok(())
 }
 
-/// Header and section table of a `.bnr` file, by BUNDLE_v0.1.md of Binaric. The contents are not looked at.
+/// Header and section table of a `.bnr` file, as MESSAGE_FORMS.md outlines it. The contents are not looked at.
 fn bundle_outline(raw: &[u8]) -> Res<()> {
     let num = |at: usize, n: usize| -> Res<u64> {
         let bytes = raw.get(at..at + n).ok_or("truncated header")?;
@@ -171,8 +172,8 @@ fn bundle_outline(raw: &[u8]) -> Res<()> {
     spans.sort_unstable();
     let mut end = 16 + 18 * count as u64;
     for span in spans {
-        if span.0 < end {
-            return Err("overlapping sections".into());
+        if span.0 != end {
+            return Err("sections with a gap or overlap".into());
         }
         end = span.1;
     }
@@ -189,7 +190,7 @@ fn release(s: &str) -> Option<(u32, u32, u64)> {
     // `parse` alone takes a plus sign.
     if ![major, minor, build]
         .iter()
-        .all(|p| p.bytes().all(|b| b.is_ascii_digit()))
+        .all(|p| p.bytes().all(|b| b.is_ascii_digit()) && (*p == "0" || !p.starts_with('0')))
     {
         return None;
     }
@@ -280,6 +281,15 @@ impl<'a> Fields<'a> {
         )
     }
 
+    /// A string that may not have escapes.
+    fn plain(&self, name: &str) -> Res<&'a str> {
+        let s = self.string(name)?;
+        if s.escaped {
+            return Err(self.fail(name, "must be written without escapes"));
+        }
+        Ok(&s.text)
+    }
+
     fn string(&self, name: &str) -> Res<&'a Text> {
         match self.get(name) {
             Some(Value::String(s)) => Ok(s),
@@ -287,13 +297,19 @@ impl<'a> Fields<'a> {
         }
     }
 
-    fn strings(&self, name: &str) -> Res<Vec<&'a str>> {
-        let fail = || self.fail(name, "must be an array of strings");
+    fn strings(&self, name: &str, escapes: bool) -> Res<Vec<&'a str>> {
+        let rule = ["without escapes", ""][usize::from(escapes)];
+        let fail = || {
+            self.fail(
+                name,
+                format!("must be an array of strings {rule}").trim_end(),
+            )
+        };
         let Some(Value::Array(list)) = self.get(name) else {
             return Err(fail());
         };
         let text = |v: &'a Value| match v {
-            Value::String(s) => Ok(s.text.as_str()),
+            Value::String(s) if escapes || !s.escaped => Ok(s.text.as_str()),
             _ => Err(fail()),
         };
         list.iter().map(text).collect()
@@ -312,7 +328,7 @@ impl<'a> Fields<'a> {
     }
 
     fn hash(&self, name: &str) -> Res<&'a str> {
-        let s = &self.string(name)?.text;
+        let s = self.plain(name)?;
         if s.len() != 64 || unhex(s).is_err() {
             return Err(self.fail(name, "must be 64 lowercase hex digits"));
         }
@@ -329,7 +345,7 @@ impl<'a> Fields<'a> {
     }
 
     fn release(&self, name: &str) -> Res<(u32, u32, u64)> {
-        release(&self.string(name)?.text)
+        release(self.plain(name)?)
             .ok_or_else(|| self.fail(name, "must be a release, <major>.<minor>+<build>"))
     }
 
@@ -468,8 +484,33 @@ impl<'a> Parser<'a> {
         self.at += 1;
         let text = serde_json::from_str(&self.text[start..self.at])
             .map_err(|_| format!("has a malformed string (byte {start})"))?;
+        if escaped && has_pair(&self.text[start..self.at]) {
+            return Err(format!(
+                "has a character as a pair of escapes (byte {start})"
+            ));
+        }
         Ok(Text { text, escaped })
     }
+}
+
+/// Whether a well-formed string has a `\u` escape for half of a surrogate pair.
+fn has_pair(s: &str) -> bool {
+    let b = s.as_bytes();
+    let mut at = 0;
+    while at < b.len() {
+        if b[at] != b'\\' {
+            at += 1;
+            continue;
+        }
+        if b[at + 1] == b'u'
+            && matches!(b[at + 2], b'd' | b'D')
+            && !matches!(b[at + 3], b'0'..=b'7')
+        {
+            return true;
+        }
+        at += 2;
+    }
+    false
 }
 
 #[cfg(test)]
