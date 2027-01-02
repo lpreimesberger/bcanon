@@ -4,7 +4,7 @@
 ; (net, fs, clock, key, 0 done or not wanted | 1 soft error | 2 forged takedown | 3 not served, words for the log or "", bundle_id of a record added).
 ; An answer of 410 never removes anything here.
 (program [net fs clock crypto] ((%net (cap net)) (%fs (cap fs_root)) (%clk (cap clock)) (%key (cap key:ml_dsa_87)) (%pk bytes) (%tls bool) (%host bytes) (%port i64) (%auth bytes) (%base bytes)
-      (%peer bytes) (%table bytes) (%ed bool) (%legacy bool) (%maxb i64) (%kb i64) (%id bytes))
+      (%peer bytes) (%table bytes) (%ed bool) (%legacy bool) (%room bool) (%maxb i64) (%kb i64) (%id bytes))
     -> ((cap net) (cap fs_root) (cap clock) (cap key:ml_dsa_87) i64 str bytes)
   (%kind (call @bp_kind_name %kb))
   (%hex (call @tp_hex %id))
@@ -13,7 +13,7 @@
   ((%f2 %down) (call @ad_exists %f1 %gone))
   ((%f3 %want %rows) (if (prim eq %kb 3) (then ((%a %m %t %b) (call @ad_marker %f2 %id)) (results %a (prim lt 0 (prim bytes_len %b)) %b)) (else (results %f2 true #x""))))
   ; A file without its log entry was left by a crash, so the item still has to be added.
-  ((%f4 %have) (if (prim and %has (prim and %want (prim not %down))) (then ((%a %b) (call @bp_logged %f3 %kind %id)) (results %a %b)) (else (results %f3 false))))
+  ((%f4 %have) (if (prim and %has (prim and %want (prim not %down))) (then ((%a %b) (call @wt_logged %f3 %kind %id)) (results %a %b)) (else (results %f3 false))))
   ((%ks %ktext) (prim str_from_bytes (prim bytes_concat %kind #x"20" %hex #x"20")))
   ((%n9 %f9 %c9 %k9 %r9 %w9 %b9)
     (if (prim or %down (prim or %have (prim not %want)))
@@ -34,6 +34,10 @@
                 (cond
                   ((prim and (prim lt 0 (prim bytes_len %aid)) (prim not (prim bytes_eq %aid %id))) (results %f4 %clk %key 3 "the peer serves something else under this id" #x""))
                   ((prim and (prim eq %as 400) (prim not %other)) (results %f4 %clk %key 3 (prim str_concat "is served damaged: " %ae) #x""))
+                  ; Only an unknown signer is a 403 with an id. The message may wait for the operator, and is done with either way.
+                  ((prim and %room (prim and (prim eq %kb 2) (prim and (prim eq %as 403) (prim lt 0 (prim bytes_len %aid)))))
+                    ((%a %b %wr %ww) (call @bp_guest %f4 %clk %peer %body %ed))
+                    (results %a %b %key %wr %ww #x""))
                   ((prim not (prim eq %as 0)) (results %f4 %clk %key 0 (prim str_concat "refused: " %ae) #x""))
                   (else
                     ((%a %b %c %cs %ce %ls %hs %hh %rc) (call @ad_commit %f4 %clk %key %pk %kind %id %out %abid))

@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The listing of a directory of the room, empty when it does not exist yet: (fs, ok, listing).
+(program [fs] ((%fs (cap fs_root)) (%dir bytes)) -> ((cap fs_root) bool bytes)
+  ((%f %ok %l %e) (bedrock fs_list %fs %dir))
+  (results %f (prim or %ok (prim eq %e 2)) (select %ok %l #x"")))

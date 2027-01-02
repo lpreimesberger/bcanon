@@ -1,0 +1,13 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Counts a directory of four items at time %now: two of 10 and 20 bytes from one network at 1000 and 2000, one of 40
+; bytes from a peer at 3000, one of 80 bytes from another network at 4000, and a file that is none.
+(program [] ((%now i64)) -> (str)
+  (%a (prim str_as_bytes "c0000201")) (%p (prim str_as_bytes "1111111111111111111111111111111111111111111111111111111111111111")) (%b (prim str_as_bytes "20010db800000001"))
+  (%i (prim str_as_bytes "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"))
+  (%n1 (call @wt_name 1000 10 %a %i)) (%n2 (call @wt_name 2000 20 %a %p)) (%n3 (call @wt_name 3000 40 %p %p)) (%n4 (call @wt_name 4000 80 %b %p))
+  (%n5 (prim bytes_concat %n4 (prim str_as_bytes ".tmp")))
+  (%l (prim bytes_concat (prim bytes_of_u32_le (prim bytes_len %n1)) %n1 (prim bytes_of_u32_le (prim bytes_len %n2)) %n2 (prim bytes_of_u32_le (prim bytes_len %n3)) %n3
+    (prim bytes_of_u32_le (prim bytes_len %n4)) %n4 (prim bytes_of_u32_le (prim bytes_len %n5)) %n5))
+  ((%n %s %m %pn %ps %h) (call @wt_tally %l %now %a %i))
+  (results (prim str_concat (prim i64_to_str %n) " " (prim i64_to_str %s) " " (prim i64_to_str %m) " " (prim i64_to_str %pn) " " (prim i64_to_str %ps) (select (prim lt 0 (prim bytes_len %h)) " found" ""))))

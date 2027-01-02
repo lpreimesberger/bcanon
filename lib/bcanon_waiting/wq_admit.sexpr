@@ -1,0 +1,26 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Puts a waiting item into the log, its signer first onto the allowlist if that is asked for: (fs, clock, key, error or "", report).
+; The item leaves the room last, so all of it can be repeated after a crash.
+(program [fs clock crypto] ((%fs (cap fs_root)) (%clk (cap clock)) (%key (cap key:ml_dsa_87)) (%pk bytes) (%hex bytes) (%allow bytes)) -> ((cap fs_root) (cap clock) (cap key:ml_dsa_87) str str)
+  ((%f1 %e1 %kind %path %id %fp %mark %data) (call @wq_check %fs %hex))
+  (%listed (prim lt 0 (prim bytes_len %allow)))
+  (%e2 (select (prim not (prim str_eq %e1 "")) %e1 (select (prim and (prim bytes_eq %kind (prim str_as_bytes "record")) (prim not %listed))
+    "a package needs --allow <allowlist>: only an author on it can send the bundle" "")))
+  ((%f3 %e3 %new) (if (prim and (prim str_eq %e2 "") %listed) (then ((%a %b %c) (call @wq_allow %f1 %allow %fp)) (results %a %b %c)) (else (results %f1 %e2 false))))
+  ((%f9 %c9 %k9 %e9 %s9)
+    (if (prim str_eq %e3 "")
+      (then
+        ((%a %b %c %st %e %say %ls %hs %sha) (call @bi_locked %f3 %clk %key %pk %kind %id %data %mark))
+        ((%f5)
+          (if (prim str_eq %e "")
+            (then
+              ((%x %rk %re) (bedrock fs_remove %a %path))
+              ((%y %sk %se) (bedrock fs_sync_dir %x (call @wt_dir %kind)))
+              (results %y))
+            (else (results %a))))
+        (results %f5 %b %c %e %say))
+      (else (results %f3 %clk %key %e3 ""))))
+  (%x (call @tp_hex %fp))
+  ((%kx %who) (prim str_from_bytes %x))
+  (results %f9 %c9 %k9 %e9 (prim str_concat (select %new (prim str_concat "allowed " %who "\n") "") %s9)))

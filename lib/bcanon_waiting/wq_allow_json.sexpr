@@ -1,0 +1,10 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; An allowlist file with these fingerprints, one on each line.
+(program [] ((%t bytes)) -> (bytes)
+  ((%at9 %o9)
+    (theta ((%at i64 0) (%o bytes #x""))
+      ((%k %fp) (prim bytes_slice %t %at 32))
+      (%x (call @tp_hex %fp))
+      (results %k (prim add %at 32) (select %k (prim bytes_concat %o (prim str_as_bytes (select (prim eq %at 0) "\n  \"" ",\n  \"")) %x #x"22") %o))))
+  (results (prim bytes_concat (prim str_as_bytes "{\"format\":\"binaric-canon-allowlist/1\",\"allowed_fps\":[") %o9 (prim str_as_bytes "\n]}\n"))))

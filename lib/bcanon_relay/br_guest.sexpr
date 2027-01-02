@@ -1,0 +1,37 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; A good record or message of an unknown signer: into the waiting room, if it may: (the four channel ends, status, response).
+; The signature comes last, as always, so the room is asked before it and again when the item is stored.
+(program [sched crypto] ((%tt (cap tx)) (%tr (cap rx)) (%jt (cap tx)) (%rr (cap rx)) (%kind bytes) (%src bytes) (%id bytes) (%alg i64) (%pk bytes) (%msg bytes) (%sig bytes) (%out bytes))
+    -> ((cap tx) (cap rx) (cap tx) (cap rx) i64 bytes)
+  (%record (prim bytes_eq %kind (prim str_as_bytes "record")))
+  (%clean (if %record (then (%c (call @wt_clean %out)) (results %c)) (else (results true))))
+  (%head (prim bytes_concat (prim bytes_of_u8 (select %record 1 2)) (prim bytes_of_u8 (prim bytes_len %src)) %src %id))
+  ((%tt1 %tr1 %jt1 %rr1 %st1)
+    (if %clean
+      (then
+        ((%a %b %c %d %ok %ans) (call @br_ask %tt %tr %jt %rr (prim bytes_concat (prim str_as_bytes "Q") %head (prim bytes_of_u64_le (prim bytes_len %out)))))
+        ((%k %s) (prim bytes_u64_le %ans 0))
+        (results %a %b %c %d (select (prim and %ok %k) %s 500)))
+      (else (results %tt %tr %jt %rr 422))))
+  (%st2 (if (prim eq %st1 0) (then (%g (call @ad_sig_ok %kind %alg %pk %msg %sig)) (results (select %g 0 400))) (else (results %st1))))
+  ((%tt3 %tr3 %jt3 %rr3 %st3)
+    (if (prim eq %st2 0)
+      (then
+        ((%a %b %c %d %ok %ans) (call @br_ask %tt1 %tr1 %jt1 %rr1 (prim bytes_concat (prim str_as_bytes "W") %head %out)))
+        ((%k %s) (prim bytes_u64_le %ans 0))
+        (results %a %b %c %d (select (prim and %ok %k) %s 500)))
+      (else (results %tt1 %tr1 %jt1 %rr1 %st2))))
+  ; 200 and 410 from the store: it was admitted or taken down since @br_check looked.
+  (%moved (prim or (prim eq %st3 200) (prim eq %st3 410)))
+  (%st (select (prim eq %st3 201) 202 (select %moved 503 %st3)))
+  (%full
+    (if (prim eq %st 202)
+      (then (%r (call @br_waits %kind %id)) (results %r))
+      (else
+        (%r (call @br_error %st (select %moved "this has just been decided here; submit it again to see the outcome" (select (prim eq %st 400) "signature is not valid"
+          (select (prim eq %st 403) "not accepted by this relay" (select (prim eq %st 413) "larger than 256 KiB, the limit for a signer this relay does not know"
+          (select (prim eq %st 422) "record: text must not have control characters or change the direction of text" (select (prim eq %st 429) "too many submissions from this network are waiting already"
+          (select (prim eq %st 503) "the waiting room of this relay is full; try another relay" "the relay cannot store this now"))))))) 0 false))
+        (results %r))))
+  (results %tt3 %tr3 %jt3 %rr3 %st %full))

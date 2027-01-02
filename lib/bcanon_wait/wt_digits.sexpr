@@ -1,0 +1,11 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; %v in exactly %n decimal digits, so that names sort by number.
+(program [] ((%v i64) (%n i64)) -> (bytes)
+  ((%i9 %v9 %o9)
+    (theta ((%i i64 0) (%x i64 %v) (%o bytes #x""))
+      ((%k %q) (prim div_s %x 10))
+      (%d (prim sub %x (prim mul %q 10)))
+      (%i2 (prim add %i 1))
+      (results (prim lt %i2 %n) %i2 %q (prim bytes_concat (prim bytes_of_u8 (prim add 48 %d)) %o))))
+  (results %o9))

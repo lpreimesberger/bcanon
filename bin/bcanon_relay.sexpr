@@ -2,12 +2,12 @@
 ; SPDX-License-Identifier: MIT
 ; bcanon_relay: a relay for binaric-canon-relay/1 that also takes submissions from the authors on its allowlist.
 ;   bcanon_relay --fs-root <data_dir> --key-slot relay=<uri> --binaric-end --listen <ip:port> --allowlist <path in data_dir>
-;     [--max-bundle-bytes <n>] [--rate-limit-per-min <n>] [--allow-ed25519] [--allow-legacy-bundles]
+;     [--max-bundle-bytes <n>] [--rate-limit-per-min <n>] [--allow-ed25519] [--allow-legacy-bundles] [--waiting-room]
 ; GET and HEAD are answered as by bcanon_serve. It speaks plain HTTP: bind it to loopback, behind a TLS reverse proxy.
 ; It runs until it is killed, which is safe at any time. Exit status 1 when it cannot start or the listener dies, 2 for bad arguments.
 (program [net fs sched clock crypto io] ((%out (cap stdout)) (%serr (cap stderr)) (%sch (cap sched)) (%fs (cap fs_root)) (%net (cap net)) (%clk (cap clock)) (%mono (cap mono)) (%gmono (cap mono)) (%ks (cap keystore)) (%args (cap args)) (%ex (cap exit)))
     -> ((cap stderr) (cap sched) (cap fs_root) (cap net) (cap mono) (cap keystore) (cap args) (cap exit) (sum () ((cap clock) (cap mono))))
-  ((%args1 %e0 %ip %port %apath %maxb %rate %ed %legacy) (call @br_args %args))
+  ((%args1 %e0 %ip %port %apath %maxb %rate %ed %legacy %room) (call @br_args %args))
   (%good (prim str_eq %e0 ""))
   ((%fs1 %aok)
     (if %good
@@ -24,7 +24,7 @@
               ((%s7 %f7 %m7 %b7 %e7)
                 (match %ls
                   (arm 0 (%l %bound)
-                    ((%a %b %c %d) (call @br_serve %sch %fs1 %mono %gmono %clk %out %key %pk %l %bound %apath %maxb %rate %ed %legacy))
+                    ((%a %b %c %d) (call @br_serve %sch %fs1 %mono %gmono %clk %out %key %pk %l %bound %apath %maxb %rate %ed %legacy %room))
                     (results %a %b %c %d "the relay has stopped: it cannot accept connections"))
                   (arm 1 (%e)
                     ((%k1 %e1) (bedrock key_release_ml_dsa_87/2 %key))

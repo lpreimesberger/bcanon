@@ -2,9 +2,10 @@
 ; SPDX-License-Identifier: MIT
 ; Steps 4 to 7 for a submitted body: strict parse, allowlist, takedown, duplicate. No signature is looked at yet.
 ; -> (fs, status, error, id, a record's bundle_id, signer fingerprint (of a bundle: the rows of its marker), algorithm, public key, signed bytes, signature,
-; stored form, head seq, head_sha256, receipt). Status 0 means go on; 200 is a duplicate.
-(program [fs crypto] ((%fs (cap fs_root)) (%apath bytes) (%kind bytes) (%body bytes) (%ed bool))
-    -> ((cap fs_root) i64 str bytes bytes bytes i64 bytes bytes bytes bytes i64 bytes bytes)
+; stored form, head seq, head_sha256, receipt, whether the signer is unknown). Status 0 means go on; 200 is a duplicate.
+; An unknown signer is a 403, or with %room goes on.
+(program [fs crypto] ((%fs (cap fs_root)) (%apath bytes) (%kind bytes) (%body bytes) (%ed bool) (%room bool))
+    -> ((cap fs_root) i64 str bytes bytes bytes i64 bytes bytes bytes bytes i64 bytes bytes bool)
   (%bundle (prim bytes_eq %kind (prim str_as_bytes "bundle")))
   ((%st1 %err1 %id %fp %bid %alg %pk %msg %sig %out)
     (if %bundle
@@ -13,7 +14,7 @@
         (results (select %k 0 400) (select %k "" "body is not a valid .bnr bundle") %h #x"" #x"" 0 #x"" #x"" #x"" %body))
       (else ((%a %b %c %d %e %f %g %h %i %o) (call @ad_parse %kind %body %ed)) (results %a %b %c %d %e %f %g %h %i %o))))
   ; The list is read for each submission, so an edit counts at once. One that cannot be read lets nobody in.
-  ((%fs2 %st2 %err2 %fp2)
+  ((%fs2 %st2 %err2 %fp2 %guest)
     (if (prim eq %st1 0)
       (then
         ((%f1 %k %t) (call @ad_allow_load %fs %apath))
@@ -21,9 +22,10 @@
           (if %bundle
             (then ((%a %m %t2 %x) (call @ad_marker %f1 %id)) (results %a (select (prim and (prim eq %m 1) (prim eq (prim bytes_len %x) 0)) 0 %m) %x))
             (else (%h (call @ad_allow_has %t %fp)) (results %f1 (select %h 1 0) %fp))))
-        (results %f2 (select %k (select (prim eq %in 1) 0 (select (prim eq %in 0) 403 500)) 500)
-          (select %k (select (prim eq %in 1) "" (select (prim eq %in 2) "the marker of this bundle cannot be read" (select %bundle "no admitted record names this bundle" "signer is not on the allowlist"))) "the allowlist cannot be read") %who))
-      (else (results %fs %st1 %err1 %fp))))
+        (%wait (prim and (prim and %room %k) (prim and (prim not %bundle) (prim eq %in 0))))
+        (results %f2 (select %wait 0 (select %k (select (prim eq %in 1) 0 (select (prim eq %in 0) 403 500)) 500))
+          (select %k (select (prim eq %in 1) "" (select (prim eq %in 2) "the marker of this bundle cannot be read" (select %bundle "no admitted record names this bundle" "signer is not on the allowlist"))) "the allowlist cannot be read") %who %wait))
+      (else (results %fs %st1 %err1 %fp false))))
   ((%fs3 %st3 %err3 %rc)
     (if (prim eq %st2 0)
       (then
@@ -42,4 +44,4 @@
             (else (results %f1 false 0 #x""))))
         (results %f2 (select %dup 200 0) %s %h))
       (else (results %fs3 %st3 0 #x""))))
-  (results %fs4 %st4 %err3 %id %bid %fp2 %alg %pk %msg %sig %out %seq %sha %rc))
+  (results %fs4 %st4 %err3 %id %bid %fp2 %alg %pk %msg %sig %out %seq %sha %rc %guest))

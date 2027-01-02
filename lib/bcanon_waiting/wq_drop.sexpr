@@ -1,0 +1,31 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Remembers a waiting item as dropped, and then deletes it: (fs, error or "").
+(program [fs] ((%fs (cap fs_root)) (%now i64) (%hex bytes)) -> ((cap fs_root) str)
+  ((%f1 %lk) (call @bi_lock %fs))
+  ((%f9 %e9)
+    (match %lk
+      (arm 0 (%lf)
+        ((%lf1 %f1a) (seq %lf %f1))
+        ((%f2 %kind %path) (call @wq_find %f1a %hex))
+        ((%f6 %e6)
+          (if (prim eq (prim bytes_len %kind) 0)
+            (then (results %f2 "nothing with this id is waiting"))
+            (else
+              (%t (call @wt_digits %now 10))
+              (%d (prim str_as_bytes "waiting/dropped"))
+              ((%f3 %e) (call @bi_put %f2 %d (prim bytes_concat %d #x"2f" %t #x"2d" %hex) #x""))
+              ((%f5 %x)
+                (if (prim eq %e 0)
+                  (then
+                    ((%a %rk %re) (bedrock fs_remove %f3 %path))
+                    ((%b %sk %se) (bedrock fs_sync_dir %a (call @wt_dir %kind)))
+                    (%c (call @wt_sweep_all %b %now))
+                    (results %c (select %rk "" "the item cannot be deleted")))
+                  (else (results %f3 (prim str_concat "cannot write to waiting/dropped: errno " (prim i64_to_str %e))))))
+              (results %f5 %x))))
+        ((%f7 %lf2) (seq %f6 %lf1))
+        ((%ck %ce) (bedrock fs_close/2 %lf2))
+        (results %f7 %e6))
+      (arm 1 (%m) (results %f1 %m))))
+  (results %f9 %e9))

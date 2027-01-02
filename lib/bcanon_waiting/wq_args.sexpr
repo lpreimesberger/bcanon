@@ -1,0 +1,17 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; list | show <id> | admit <id> [--allow <path>] | drop <id>: (args, 1 list | 2 show | 3 admit | 4 drop | 0 anything else, id in hex, allowlist path).
+(program [io] ((%args (cap args))) -> ((cap args) i64 bytes bytes)
+  ((%a0 %n) (bedrock args_count %args))
+  ((%a1 %k0 %v) (bedrock args_get %a0 0))
+  ((%a2 %k1 %id) (bedrock args_get %a1 1))
+  ((%a3 %k2 %f) (bedrock args_get %a2 2))
+  ((%a4 %k3 %path) (bedrock args_get %a3 3))
+  (%hex (call @bs_hex64 %id 0))
+  (%two (prim and (prim eq %n 2) %hex))
+  (%allow (prim and (prim and (prim eq %n 4) %hex) (prim and (prim bytes_eq %f (prim str_as_bytes "--allow")) (prim lt 0 (prim bytes_len %path)))))
+  (%op (select (prim and (prim eq %n 1) (prim bytes_eq %v (prim str_as_bytes "list"))) 1
+    (select (prim and %two (prim bytes_eq %v (prim str_as_bytes "show"))) 2
+    (select (prim and (prim or %two %allow) (prim bytes_eq %v (prim str_as_bytes "admit"))) 3
+    (select (prim and %two (prim bytes_eq %v (prim str_as_bytes "drop"))) 4 0)))))
+  (results %a4 %op (select (prim lt 1 %op) %id #x"") (select %allow %path #x"")))

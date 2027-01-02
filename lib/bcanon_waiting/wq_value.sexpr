@@ -1,0 +1,16 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Member %name of the object whose members start at %p, as it stands in the JSON, escapes and all, but without quotes and
+; cut after about 160 bytes.
+(program [] ((%j bytes) (%p i64) (%name str)) -> (bytes)
+  ((%v %x) (call @tp_js_find %j %p (prim str_as_bytes %name)))
+  (%e (call @tp_js_skip %j %v))
+  ((%k %q) (prim bytes_at %j %v))
+  (%str (prim eq %q 34))
+  (%from (select %str (prim add %v 1) %v))
+  (%n (prim sub (select %str (prim sub %e 1) %e) %from))
+  (%long (prim lt 160 %n))
+  ; Never in the middle of a character.
+  ((%c9) (theta ((%c i64 (select %long 160 %n))) ((%k1 %b) (prim bytes_at %j (prim add %from %c))) (%mid (prim and %long (prim eq (prim bitand %b 192) 128))) (results %mid (select %mid (prim sub %c 1) %c))))
+  ((%ks %t) (prim bytes_slice %j %from %c9))
+  (results (select (prim and (prim lt 0 %v) %ks) (prim bytes_concat %t (select %long (prim str_as_bytes "...") #x"")) #x"")))

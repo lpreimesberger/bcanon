@@ -6,7 +6,7 @@
 # their own data directories and ports and run at the same time; the rate limit section takes a minute by design.
 #   tests/integration_phase2.sh                     everything (run build.sh first; DIST=<dir> for other binaries)
 #   tests/integration_phase2.sh --fixtures          only make the fixtures and check them
-#   tests/integration_phase2.sh submit peer ...     only some of: submit bundle ed25519 response forms rollover rate peer breakers
+#   tests/integration_phase2.sh submit peer ...     only some of: submit bundle ed25519 response forms rollover rate peer breakers waiting waitpeer waitkill
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 ROOT=$PWD; DIST=$(realpath -m "${DIST:-dist}")
@@ -71,6 +71,12 @@ printf '{"target_hash":"%s","severity":"bug","title":"","description":"D","seq":
 printf '{"component":"binaric","affected_before":"0.1+DEV","severity":"bug","title":"T","description":"D","seq":1}' > p; msg p runtime_advisory form_runtime
 printf '{"advisory_hash":"%s","status":"fixed","rationale":"R","seq":1}' "$CELL" > p; msg p advisory_response form_response
 retraction bad | sed 's/"bug"/"low"/' > p; msg p retract form_retract; msg p retract form_outmsg out
+# Of a signer that no allowlist has at first.
+for i in $(seq 20); do retraction "strange $i" > p; msg p retract "x$i" out; done
+retraction urgent | sed 's/"bug"/"security"/' > p; msg p retract xsec out
+record six six_out.pkg.json out
+q binaric pkg record "$F/foreign.bnr" --key "$K/out.bkey.json" --name demo/bidi --seq 1 --license MIT --copyright "Copyright (c) 2026 Test" --summary $'a\u202eb' -o "$F/bidi.pkg.json"
+q binaric pkg record "$F/foreign.bnr" --key "$K/out.bkey.json" --name demo/foreign --seq 2 --license MIT --copyright "Copyright (c) 2026 Test" --summary more -o "$F/third_out.pkg.json"
 MSGS=140
 for i in $(seq $MSGS); do retraction "number $i" > "p$i"; done
 seq $MSGS | xargs -P 8 -I{} binaric msg sign p{} --kind retract --key "$K/author.bkey.json" --seq 1 -o "$F/n{}.json" > /dev/null
@@ -101,10 +107,14 @@ at = next(o + 30 for k, o, l in rows if k == 3)
 wr("two.damaged.bnr", b[:at] + bytes([b[at] ^ 1]) + b[at + 1:])
 # An advisory of more than 400 KB: a witness with a bundle and long arguments.
 adv = json.loads(bytes.fromhex(json.loads(rd("advisory.json"))["payload_hex"])); one = rd("one.bnr"); n1, = struct.unpack_from("<H", one, 14)
-one = one[:14] + struct.pack("<H", n1 + 1) + b"".join(struct.pack("<HQQ", k, o + 18, l) for k, o, l in (struct.unpack_from("<HQQ", one, 16 + 18 * i) for i in range(n1))) \
-    + struct.pack("<HQQ", 0x9000, len(one) + 18, 60000) + one[16 + 18 * n1:] + bytes(60000)
-adv["witness"] = {"target_hash": adv["target_hash"], "store_bundle_hex": one.hex(), "args": ["x" * 65536], "fuel": 10000, "expected": {"kind": "trap", "detail": "x"}}
+def padded(n): return one[:14] + struct.pack("<H", n1 + 1) + b"".join(struct.pack("<HQQ", k, o + 18, l) for k, o, l in (struct.unpack_from("<HQQ", one, 16 + 18 * i) for i in range(n1))) \
+    + struct.pack("<HQQ", 0x9000, len(one) + 18, n) + one[16 + 18 * n1:] + bytes(n)
+adv["witness"] = {"target_hash": adv["target_hash"], "store_bundle_hex": padded(60000).hex(), "args": ["x" * 65536], "fuel": 10000, "expected": {"kind": "trap", "detail": "x"}}
 open("big", "w").write(json.dumps(adv, separators=(",", ":")))
+# 123400 bytes of payload make an envelope of just under 256 KiB.
+adv["witness"]["store_bundle_hex"] = padded(1000).hex()
+adv["witness"]["store_bundle_hex"] = padded(1000 + (123400 - len(json.dumps(adv, separators=(",", ":")))) // 2).hex()
+open("below", "w").write(json.dumps(adv, separators=(",", ":")))
 wr("garbage.json", b"{]"); wr("over.bnr", bytes((4 << 20) + 1))
 def pack(parts, table=lambda rows: rows): # (kind, bytes) in file order, and a change of the table
     at = 16 + 18 * len(parts); rows = []
@@ -134,7 +144,8 @@ for n, v in [("upper", h.upper()), ("short", h[:-1]), ("long", h + "0"), ("other
 del j["bundle_file_blake3"]; wr("seven.removed.pkg.json", json.dumps(j).encode())
 e = parts_of(rd("edone.bnr")); wr("edone.sidecar.bnr", pack(e + [(0x9000, b"a")]))
 P
-msg big advisory big_advisory
+msg big advisory big_advisory; msg big advisory big_out out
+msg below advisory below_out out
 id() { "$V" object "$1" "$F/$2"; }
 cli_id() { binaric msg verify "$F/$1" --trust "$K/author.bpub.json" --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["message_id"])'; }
 REC=$(id record one.pkg.json); BUN=$(id bundle one.bnr); REC2=$(id record two.pkg.json); BUN2=$(id bundle two.bnr)
@@ -187,13 +198,13 @@ want = {"status": j.get("status"), "kind": sys.argv[2], "id": sys.argv[3], "head
 if j.get("status") == "accepted": want["log_seq"] = h["total_entries"] - 1
 print(j["status"] if j == want and j["status"] in ("accepted", "duplicate") else f"{j} instead of {want}")
 P
-read -r P1 P2 P3 P4 P5 P6 P7 P8 P9 P10 P11 P12 P13 P14 P15 P16 P17 P18 P19 P20 <<< "$(python3 -c '
+read -r P1 P2 P3 P4 P5 P6 P7 P8 P9 P10 P11 P12 P13 P14 P15 P16 P17 P18 P19 P20 P21 P22 P23 P24 P25 P26 <<< "$(python3 -c '
 import socket
-s = [socket.socket() for _ in range(20)]
+s = [socket.socket() for _ in range(26)]
 for x in s: x.bind(("127.0.0.1", 0))
 print(*(x.getsockname()[1] for x in s))')"
 if [ "${1:-}" = --fixtures ]; then echo "fixtures are fine"; exit; fi
-for b in bcanon_ingest bcanon_serve bcanon_relay bcanon_peer; do
+for b in bcanon_ingest bcanon_serve bcanon_relay bcanon_peer bcanon_waiting; do
   [ -x "$DIST/$b" ] || { echo "$DIST/$b is missing: run ./build.sh"; exit 1; }; done
 
 (cd "$ROOT"; q binaric compile test/t_log_any.sexpr --store .binaric -o "$W/log_any")
@@ -722,8 +733,187 @@ P
   is "  state" "$(state "$B" consecutive_errors) $(state "$B" cooldown_until_unix) $(total_of "$B")" "0 0 4"
 }
 
+# ---- the waiting room ---------------------------------------------------------------------------------------
+waiting() { # data dir, key name, arguments; CLOCK: host options
+  local dir=$1 key=$2; shift 2
+  # shellcheck disable=SC2086
+  timeout 60 "$DIST/bcanon_waiting" --fs-root "$dir" --key-slot "relay=file://$K/$key.hex" ${CLOCK:-} --binaric-end "$@"; }
+from() { local ip=$1; shift; post "$@" -H "X-Forwarded-For: $ip"; } # address, kind, file
+inroom() { find "$1/waiting/$2" -type f 2> /dev/null | wc -l; } # data dir, kind
+waits() { # name, address, kind, file, id: a 202, and nothing in the log
+  local before st; before=$(tree "$D"); st=$(from "$2" "$3" "$4")
+  is "$1" "$st|$(hdr Content-Type)|$(cat "$T/b")" "202|application/json|{\"status\":\"waiting\",\"kind\":\"$3\",\"id\":\"$5\",\"error\":\"waiting for the operator of this relay\"}"
+  is "  the log is untouched" "$(tree "$D")" "$before"; is "  one file" "$(find "$D/waiting/$3" -name "*-$5.json" | wc -l)" 1; }
+turned() { local n=$1 want=$2 ip=$3; shift 3; refused "$n" "$want" "$@" -H "X-Forwarded-For: $ip"; } # name, status, address, kind, file
+tool() { # name, exit status, data dir, arguments
+  local n=$1 want=$2 dir=$3 c=0; shift 3; waiting "$dir" relay "$@" > "$T/o" 2> "$T/e" || c=$?
+  if [ "$c" = "$want" ]; then ok "$n"; else bad "$n: exit $c, want $want: $(head -c 300 "$T/e")"; fi; }
+empty() { rm -rf "$1/waiting"; mkdir -p "$1"/waiting/{msg,record,dropped}; }
+fill() { # data dir, kind, number, size, first IPv4 network in hex or "peer": empty files, as the limits only read names
+  python3 - "$@" <<'P'
+import sys, time
+d, kind, n, size, src = sys.argv[1:]
+for i in range(int(n)):
+    s = f"{i // 64 + 1:064x}" if src == "peer" else f"{int(src, 16) + i:08x}"
+    open(f"{d}/waiting/{kind}/{int(time.time())}-{int(size):06d}-{s}-{i + 1:064x}.json", "w").close()
+P
+}
+allowed() { python3 -c 'import json,sys; print(*json.load(open(sys.argv[1]))["allowed_fps"])' "$1/allow.json"; }
+
+section_waiting() {
+  local x o i before list; D=$T/data; PORT=$P21; newdir "$D" relay; relay "$D" relay "$PORT" --waiting-room --rate-limit-per-min 1000000; serve "$D" "$P22"
+  tool "the list of a relay without a room" 0 "$D" list; is "  is empty" "$(cat "$T/o" "$T/e")" ""
+  added "a known signer" msg small.json "$(id msg small.json)"; refused "  with a bad signature" 400 record one.badsig.pkg.json
+  no "  neither makes a room" test -e "$D/waiting"
+  turned "a stranger with a bad signature" 400 192.0.2.1 msg outmsg.badsig.json; turned "  a package" 400 192.0.2.1 record foreign.badsig.pkg.json
+  waits "a message of a stranger" 192.0.2.1 msg outmsg.json "$OUTMSG"; waits "  again, from elsewhere" 192.0.2.9 msg outmsg.json "$OUTMSG"
+  is "  the relay logs it once" "$(grep -c "^[0-9]* waiting msg $OUTMSG$" "$T/relay.$PORT")" 1
+  waits "  a copy with a bad signature changes nothing" 192.0.2.9 msg outmsg.badsig.json "$OUTMSG"
+  waits "a package of a stranger" 192.0.2.1 record foreign.pkg.json "$OUTREC"
+  for x in "$P21" "$P22"; do
+    is "  neither is served" "$(http "http://127.0.0.1:$x/v1/msg/$OUTMSG") $(http "http://127.0.0.1:$x/v1/record/$OUTREC")" "404 404"
+    for o in "$D"/waiting/msg/*; do no "  nor is the room" grep -q 200 <<< "$(http "http://127.0.0.1:$x/waiting/msg/${o##*/}") $(http "http://127.0.0.1:$x/v1/../waiting/msg/${o##*/}")"; done; done
+  o=$(cli --msg "$F/outmsg.json" 2>&1 || true); if grep -q "waiting for the operator" <<< "$o"; then ok "  today's CLI says what happens"; else bad "  the CLI says: ${o:0:300}"; fi
+  turned "a bundle does not wait" 403 192.0.2.2 bundle foreign.bnr
+  turned "nor a broken form" 422 192.0.2.2 msg form_outmsg.json; turned "nor Ed25519" 403 192.0.2.2 msg edmsg.json
+  turned "nor garbage" 400 192.0.2.2 msg garbage.json; is "  the room has one of each" "$(inroom "$D" msg) $(inroom "$D" record)" "1 1"
+
+  tool "list" 0 "$D" list; list=$(cat "$T/o"); is "  both, the message first" "$(awk '$1 == "id" { print $2 }' <<< "$list" | xargs)" "$OUTMSG $OUTREC"
+  for x in "retract bug, just now, from 192.0.2.1" "  signer  $OUT_FP" "  about   $CELL" "  says    small" "package seq 1, just now, from 192.0.2.1" "  about   demo/foreign" '  says    a \"quoted\" é'; do
+    yes "  has: $x" grep -qxF -- "$x" "$T/o"; done
+  tool "show" 0 "$D" show "$OUTMSG"; is "  it is the message" "$("$V" object msg "$T/o" 2>&1)" "$OUTMSG"
+  yes "  the CLI takes it" binaric msg verify "$T/o" --trust "$K/out.bpub.json"
+  tool "show a package" 0 "$D" show "$OUTREC"; is "  it is the package" "$("$V" object record "$T/o" 2>&1)" "$OUTREC"
+  nokey() { timeout 60 "$DIST/bcanon_waiting" --fs-root "$D" --allow-keystore --binaric-end "$@" 2>&1; }
+  is "  none of it needs the key" "$(nokey list)|$(nokey show "$OUTREC" | cmp - "$T/o" 2>&1)" "$list|"; no "  but admit does" nokey admit "$OUTMSG"
+  x=$(printf '%064d' 7); snap() { find "$D" -type f ! -name .lock | LC_ALL=C sort | xargs sha256sum; }; before=$(snap)
+  for o in show admit drop; do tool "$o an id that is not there" 1 "$D" "$o" "$x"; yes "  says so" grep -q "nothing with this id is waiting" "$T/e"; done
+  for o in "" "lists" "list $x" "show" "show ${x:1}" "show ../../allow.json" "admit $x --allow" "admit $x --force allow.json" "drop $x $x"; do
+    # shellcheck disable=SC2086
+    tool "bad arguments: '${o:0:20}'" 2 "$D" $o; yes "  usage" grep -q "usage:" "$T/e"; done
+  tool "admit a package without --allow" 1 "$D" admit "$OUTREC"; yes "  says why" grep -q -- "--allow" "$T/e"
+  tool "admit with an allowlist that is not there" 1 "$D" admit "$OUTREC" --allow none.json
+  is "  none of this changed anything" "$(snap)" "$before"
+  echo '{' > "$D/broken.json"; tool "admit with a broken allowlist" 1 "$D" admit "$OUTREC" --allow broken.json; is "  which stays" "$(cat "$D/broken.json")" '{'
+
+  tool "admit the message" 0 "$D" admit "$OUTMSG"; has "  it is stored" "$D" "msg/$OUTMSG"; is "  and logged" "$(total_of "$D") $(inroom "$D" msg)" "2 0"; verified "  after it" "$D"
+  is "  served" "$(http "http://127.0.0.1:$P22/v1/msg/$OUTMSG")" 200; again "  the sender hears of it" msg outmsg.json "$OUTMSG"
+  is "  the allowlist is as before" "$(cat "$D/allow.json")" "$(cat "$W/allow.json")"; waits "  the signer's next one waits" 192.0.2.1 msg x20.json "$(id msg x20.json)"
+  tool "admit the package and its author" 0 "$D" admit "$OUTREC" --allow allow.json; verified "  after it" "$D"
+  is "  the author is allowed, and the others still are" "$(allowed "$D")" "$ED_FP $AUTHOR_FP $OUT_FP"
+  added "  now the bundle comes in" bundle foreign.bnr "$OUTBUN"; again "  and the package is a duplicate" record foreign.pkg.json "$OUTREC"
+  added "a waiting message sent again, as the signer is known now" msg x20.json "$(id msg x20.json)"
+  tool "  list" 0 "$D" list; is "  it no longer waits" "$(cat "$T/o")|$(inroom "$D" msg)" "|0"
+  cp "$W/allow.json" "$D/allow.json"
+
+  x=$(id msg x1.json); waits "a message to drop" 192.0.2.1 msg x1.json "$x"; is "  drop, without the key" "$(nokey drop "$x")" "dropped $x"; is "  it is gone" "$(inroom "$D" msg)" 0
+  turned "  and stays away" 403 192.0.2.1 msg x1.json; says "not accepted by this relay"
+  waits "  another one may wait" 192.0.2.1 msg x2.json "$(id msg x2.json)"; o=$(date +%s)
+  CLOCK="--clock-ms $(((o + 3887900) * 1000))" tool "just before 45 days" 0 "$D" list; yes "  it still waits" grep -q "44 days ago" "$T/o"
+  CLOCK="--clock-ms $(((o + 3888100) * 1000))" tool "after 45 days" 0 "$D" list; is "  it does not, and the drop is forgotten" "$(cat "$T/o")|$(inroom "$D" msg) $(inroom "$D" dropped)" "|0 0"
+  waits "  the one dropped may come again" 192.0.2.1 msg x1.json "$x"
+  ingest "$D" relay --takedown --kind msg --id "$OUTMSG" --reason spam > /dev/null || bad "takedown"; is "one taken down does not wait" "$(from 192.0.2.3 msg outmsg.json)" 410
+
+  # Limits by network.
+  empty "$D"; for x in 1 2 3 4 5; do is "message $x of a network" "$(from "2001:db8:0:1::$x" msg "x$x.json")" 202; done
+  turned "the sixth, from another address of the same /64" 429 2001:db8:0:1:ffff::1 msg x6.json; is "  no promise when to come back" "$(hdr Retry-After)" ""
+  is "  one that waits already is no sixth" "$(from 2001:db8:0:1::1 msg x1.json)" 202
+  is "  the next /64 is another network" "$(from 2001:db8:0:2::1 msg x6.json)" 202
+  is "a security report after them" "$(from 192.0.2.1 msg xsec.json)" 202; tool "  list" 0 "$D" list; is "  it comes first" "$(head -n 1 "$T/o" | cut -d, -f1)" "retract security"
+  for x in two_out six_out; do is "package $x of a network" "$(from 192.0.2.1 record "$x.pkg.json")" 202; done
+  turned "  the third" 429 192.0.2.1 record third_out.pkg.json
+  turned "a message over 256 KiB" 413 192.0.2.7 msg big_out.json; is "  one just below" "$(from 192.0.2.7 msg below_out.json)" 202
+  turned "a package whose text changes direction" 422 192.0.2.7 record bidi.pkg.json
+
+  # A full room.
+  empty "$D"; fill "$D" record 64 1000 0a000000; turned "64 packages wait: no more" 503 192.0.2.1 record two_out.pkg.json; says "the waiting room of this relay is full; try another relay"
+  is "  messages have their own space" "$(from 192.0.2.1 msg x1.json)" 202
+  fill "$D" msg 255 1000 0a000000; turned "256 messages wait: no more" 503 192.0.2.2 msg x2.json; is "  one of them may ask" "$(from 192.0.2.2 msg x1.json)" 202
+  added "  a known signer goes straight in" msg n3.json "$(id msg n3.json)"; is "  past the room" "$(inroom "$D" msg)" 256
+  empty "$D"; fill "$D" msg 128 262144 0a000000; turned "32 MiB wait: no more" 503 192.0.2.2 msg x2.json
+  empty "$D"; fill "$D" msg 128 1000 peer; for x in 1 2 3; do is "peers use all of their half, stranger $x still comes in" "$(from 192.0.2.1 msg "x$x.json")" 202; done
+  empty "$D"; o=$(date +%s); for i in $(seq 1030); do : > "$D/waiting/dropped/$((o - 2000 + i))-$(printf '%064d' "$i")"; done
+  : > "$D/waiting/dropped/1700000000-$(printf '%064d' 9999)"; : > "$D/waiting/msg/$o-000010-c0000201-$(id msg x1.json).json.tmp"; : > "$D/waiting/msg/README"
+  is "the room cleans up" "$(from 192.0.2.1 msg x1.json) $(inroom "$D" dropped)" "202 1024"
+  is "  the oldest drops go first" "$(find "$D/waiting/dropped" -type f | sort | head -n 1 | grep -o '[0-9]*$')" "$(printf '%064d' 7)"
+  is "  and what was half written" "$(find "$D/waiting" -name '*.tmp' | wc -l)" 0; yes "  but not what it does not know" test -e "$D/waiting/msg/README"
+
+  # Many at once.
+  one() { curl -sS --max-time 60 -o /dev/null -w '%{http_code}\n' -H Expect: -H "X-Forwarded-For: $1" --data-binary "@$F/x$2.json" "http://127.0.0.1:$PORT/v1/submit/msg"; }
+  empty "$D"; export F PORT; export -f one
+  is "19 at once from one network" "$(seq 19 | xargs -P 19 -I{} bash -c 'one 192.0.2.1 {}' | sort | uniq -c | xargs) $(inroom "$D" msg)" "5 202 14 429 5"
+  empty "$D"; is "one message from twenty at once" "$(seq 20 | xargs -P 20 -I{} bash -c 'one 192.0.2.{} 1' | sort | uniq -c | xargs) $(inroom "$D" msg)" "20 202 1"
+  verified "at the end" "$D"
+}
+
+section_waitpeer() {
+  A=$T/a; newdir "$A" relay; put "$A" relay msg outmsg.json x1.json x2.json x3.json big_out.json retract.json; put "$A" relay record foreign.pkg.json; serve "$A" "$P23"
+  local fp; B=$T/off; newdir "$B" other; peers "$B" "http://127.0.0.1:$P23"; once "without --waiting-room" 0 "$B"; no "  there is no room" test -e "$B/waiting"
+  B=$T/b; newdir "$B" other; peers "$B" "http://127.0.0.1:$P23"
+  pull() { local c=0; peer "$B" --once --waiting-room > "$T/o" 2>&1 || c=$?; if [ "$c" = 0 ]; then ok "$1"; else bad "$1: exit $c: $(tail -c 300 "$T/o")"; fi; }
+  empty "$B"; : > "$B/waiting/dropped/$(date +%s)-$(id msg x2.json)"
+  pull "with it"; is "  messages of strangers wait, packages do not" "$(inroom "$B" msg) $(inroom "$B" record) $(total_of "$B")" "3 0 1"; has "  what is known comes in" "$B" "msg/$RETRACT"
+  yes "  the output says so" grep -q "msg $OUTMSG waits for the operator" "$T/o"; yes "  and what is too large" grep -q "refused: larger than 256 KiB" "$T/o"
+  is "  what was dropped here stays away" "$(find "$B/waiting/msg" -name "*$(id msg x2.json)*" | wc -l)" 0
+  fp=$(field "$A/relay.bpub.json" pubkey_sha256); is "  the list names the peer" "$(waiting "$B" other list | grep -c "from peer $fp")" 3
+  is "  nothing is owed" "$(state "$B" consecutive_errors) $(grep -c ' 0 not served' "$T/o")" "0 1"
+  rm "$B"/v1/peer-state/*.json; pull "everything again"; is "  the same three" "$(inroom "$B" msg) $(total_of "$B")" "3 1"
+  yes "admit one" waiting "$B" other admit "$OUTMSG"; has "  it is in the log" "$B" "msg/$OUTMSG"; verified "  after it" "$B"
+  # What one operator admits waits at the next relay.
+  serve "$B" "$P24"; C=$T/c; newdir "$C" third; A=$B peers "$C" "http://127.0.0.1:$P24"; yes "the next relay pulls it" timeout 60 "$DIST/bcanon_peer" --fs-root "$C" --key-slot "relay=file://$K/third.hex" --binaric-end --peers peers.json --allowlist allow.json --once --waiting-room
+  is "  there it waits" "$(find "$C/waiting/msg" -name "*$OUTMSG.json" | wc -l)" 1
+
+  # A full room must not stop the sync.
+  B=$T/full; newdir "$B" other; peers "$B" "http://127.0.0.1:$P23"; empty "$B"; fill "$B" msg 128 1000 peer; pull "peers have used up their half"
+  is "  what is known still comes" "$(total_of "$B") $(inroom "$B" msg)" "1 128"; is "  the output names the others" "$(grep -c 'skipped: the waiting room has no space' "$T/o")" 4
+  is "  and nothing is tried again" "$(state "$B" consecutive_errors) $(grep -c ' 0 not served' "$T/o")" "0 1"
+  cp -r "$A" "$T/bad"; python3 - "$T/bad/v1/msg/$OUTMSG" <<'P'
+import sys
+t = open(sys.argv[1]).read(); k = t.index('"sig_hex":"') + 100
+open(sys.argv[1], "w").write(t[:k] + ("0" if t[k] != "0" else "1") + t[k + 1:])
+P
+  serve "$T/bad" "$P25"; B=$T/forged; newdir "$B" other; peers "$B" "http://127.0.0.1:$P25"; pull "a stranger's message with a bad signature"
+  yes "  is refused" grep -q "msg $OUTMSG refused: signature is not valid" "$T/o"; is "  and does not wait" "$(find "$B/waiting/msg" -name "*$OUTMSG*" | wc -l)" 0
+}
+
+# Any program killed at any point: nothing admitted is lost, and nothing is half written.
+cat > "$W/kill.py" <<'P'
+# Runs the program after the longest delay in ms and "--", kills it after a random part of that delay, and exits 0 if that
+# was in time. With a port and a file first it is a relay that already runs, by its pid, which is sent the file.
+import os, random, signal, subprocess, sys, time
+a = sys.argv[1:]; most = float(a.pop(0)) / 1000
+if a[0] == "--":
+    p = subprocess.Popen(a[1:], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(random.random() * most); p.kill(); sys.exit(p.wait() != -signal.SIGKILL)
+import socket
+pid, port, file, ip = a; body = open(file, "rb").read(); s = socket.create_connection(("127.0.0.1", int(port)))
+s.sendall(f"POST /v1/submit/msg HTTP/1.1\r\nX-Forwarded-For: {ip}\r\nContent-Length: {len(body)}\r\n\r\n".encode() + body)
+time.sleep(random.random() * most); os.kill(int(pid), signal.SIGKILL); s.settimeout(5)
+try: got = s.recv(9)
+except OSError: got = b""
+sys.exit(got != b"")
+P
+section_waitkill() {
+  local i x n=0 left ids=(); D=$T/data; PORT=$P26; newdir "$D" relay
+  for i in $(seq 20); do ids+=("$(id msg "x$i.json")"); done
+  for i in $(seq 20); do
+    relay "$D" relay "$PORT" --waiting-room; if python3 "$W/kill.py" 4 "$LAST" "$PORT" "$F/x$i.json" "192.0.2.$i"; then n=$((n + 1)); fi; { wait "$LAST"; } 2> /dev/null
+    for left in "$D"/waiting/msg/*.json; do if [ -e "$left" ] && ! "$V" object msg "$left" > /dev/null 2>&1; then bad "half written: $left"; fi; done; done
+  if [ "$n" -gt 0 ]; then ok "the relay was killed before its answer $n times in 20, with $(inroom "$D" msg) messages in"; else bad "the relay was never killed in time"; fi
+  relay "$D" relay "$PORT" --waiting-room; for i in $(seq 20); do x=$(from "192.0.2.$i" msg "x$i.json"); if [ "$x" != 202 ]; then bad "message $i after the kills: $x"; fi; done
+  is "all of them wait, once each" "$(inroom "$D" msg) $(find "$D/waiting/msg" -name '*.json' | wc -l)" "20 20"
+  n=0
+  for i in $(seq 0 19); do
+    for _ in 1 2 3; do if python3 "$W/kill.py" 5 -- "$DIST/bcanon_waiting" --fs-root "$D" --key-slot "relay=file://$K/relay.hex" --binaric-end admit "${ids[$i]}" --allow allow.json; then n=$((n + 1)); fi; done
+    left=$(find "$D/waiting/msg" -name "*${ids[$i]}.json" | wc -l)
+    if [ "$left" = 1 ] && ! waiting "$D" relay admit "${ids[$i]}" --allow allow.json > "$T/o" 2>&1; then bad "item $i cannot be admitted again: $(head -c 200 "$T/o")"; fi
+    if [ "$(grep -c "${ids[$i]}" "$D/v1/log/000000.jsonl")" != 1 ]; then bad "item $i is not in the log once"; fi; done
+  if [ "$n" -gt 0 ]; then ok "admit was killed $n times in 60"; else bad "admit was never killed in time"; fi
+  is "all are in the log" "$(total_of "$D") $(inroom "$D" msg)" "20 0"; verified "after the kills" "$D"
+  is "the allowlist is whole" "$(allowed "$D")" "$ED_FP $AUTHOR_FP $OUT_FP"
+}
+
 # ---- run ----------------------------------------------------------------------------------------------------
-LIST=("$@"); if [ $# = 0 ]; then LIST=(submit bundle ed25519 response forms rollover rate peer breakers); fi
+LIST=("$@"); if [ $# = 0 ]; then LIST=(submit bundle ed25519 response forms rollover rate peer breakers waiting waitpeer waitkill); fi
 JOBS=()
 for s in "${LIST[@]}"; do
   mkdir "$W/$s"

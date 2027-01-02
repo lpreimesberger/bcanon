@@ -1,12 +1,13 @@
 # bcanon
 
 A federated Canon relay in pure Binaric, speaking `binaric-canon-relay/1`. Phases 1 and 2 of the federated Canon
-(Refs #67). Four native programs work on one data directory:
+(Refs #67). Five native programs work on one data directory:
 
 - **`bcanon_serve`**: read-only HTTP/1.1 server. It has no key, no crypto and opens files read-only.
 - **`bcanon_relay`**: the same, and takes submissions from the authors on an allowlist. Holds the relay key.
 - **`bcanon_peer`**: pulls new items from other relays over HTTPS, under this relay's own allowlist. Holds the key.
 - **`bcanon_ingest`**: offline admin tool. Adds a record, message or bundle, or takes one down. Holds the key.
+- **`bcanon_waiting`**: lists, admits and drops what unknown signers sent, if they may wait. Needs the key to admit.
 
 ## Build and test
 
@@ -14,7 +15,7 @@ Needs `binaric` v0.31 (`0.1+56`) or later, for `compile --strip` and `project te
 tests need the CLI of v0.33 (`0.1+59`) or later.
 
 ```sh
-./build.sh                     # the four programs, stripped, in dist/
+./build.sh                     # the five programs, stripped, in dist/
 ./tests/offline.sh             # unit tests, golden vectors, verifier tests
 ./tests/integration_relay.sh   # ingest and serve: real fixtures, tampering, crash recovery
 ./tests/integration_phase2.sh  # submissions, takedowns, peering; about a minute
@@ -70,6 +71,18 @@ dist/bcanon_peer --fs-root data $K --binaric-end --peers peers.json --allowlist 
 
 `--tls-ca <pem>`, before `--binaric-end`, trusts a private CA. `--once` exits 0 when every peer synced, 1 when one
 failed or is in cooldown, 2 for a bad configuration.
+
+Let unknown signers knock. With `--waiting-room`, relay and peer keep their messages, and the relay their packages, in a
+private room until you decide, see [WAITING_ROOM.md](WAITING_ROOM.md):
+
+```sh
+N="--allow-keystore"    # instead of the key, which only admit needs
+dist/bcanon_waiting --fs-root data $N --binaric-end list         # prints nothing when nothing waits, so cron stays quiet
+dist/bcanon_waiting --fs-root data $N --binaric-end show <id>
+dist/bcanon_waiting --fs-root data $N --binaric-end drop <id>
+dist/bcanon_waiting --fs-root data $K --binaric-end admit <id>   # this item only
+dist/bcanon_waiting --fs-root data $K --binaric-end admit <id> --allow allow.json   # and everything by its signer from now on
+```
 
 **Back up `v1/log/`**: if `head.json` is lost, nothing starts over at `seq` 1, as clients would see that as
 equivocation.
@@ -128,9 +141,18 @@ Submissions:
 - The rate limit has fixed windows of 60 s. It counts requests by address, once their head is in order, and validly
   signed records and messages by author. For a proxy on the same host the address is the last `X-Forwarded-For` entry,
   so the proxy must set or append that header. After 4096 clients in one window, new ones get 429. IPv6 addresses
-  are not grouped by network.
+  are not grouped by network. The waiting room does group them.
 - At most 256 connections are served at once, each with its body in memory, and a stalled one is dropped after 10 s.
   Limit connections per address in the proxy.
+
+The waiting room, off unless `--waiting-room`:
+
+- What waits is not in the log, not served and not passed on. The sender gets a `202`, and hears what became of it by sending
+  it again. Bundles never wait, nor do packages from peers.
+- At most 256 messages and 64 packages wait, 5 and 2 from one network, for 45 days. So the proxy must set
+  `X-Forwarded-For`, or all strangers count as one.
+- A full room does not affect known signers, and does not stop a sync: what a peer has for it is then skipped for good.
+- `waiting/` has the addresses of senders in its file names. They are deleted with the item.
 
 Takedowns:
 
@@ -151,8 +173,8 @@ Peering:
 ## Layout
 
 `lib/bcanon_head` head, chunk and receipt formats, `lib/bcanon_ingest` storing and log, `lib/bcanon_admit` rules for
-submitted and pulled items, `lib/bcanon_serve`, `lib/bcanon_relay`, `lib/bcanon_peer`, `bin` entry points.
-`lib/vendor_*` are unchanged MIT-licensed copies: JSON walking cells from binaric-topos, the JSON validator
-from binaric-json.
+submitted and pulled items, `lib/bcanon_wait` the waiting room, `lib/bcanon_waiting` its tool, `lib/bcanon_serve`,
+`lib/bcanon_relay`, `lib/bcanon_peer`, `bin` entry points. `lib/vendor_*` are unchanged MIT-licensed copies: JSON
+walking cells from binaric-topos, the JSON validator from binaric-json.
 
 MIT, see [LICENSE](LICENSE).

@@ -1,16 +1,17 @@
 ; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
 ; SPDX-License-Identifier: MIT
 ; Reads the arguments of bcanon_relay: (args, error or "", ip, port, allowlist path, bundle limit, requests per minute,
-; whether Ed25519 and whether bundles of records without bundle_file_blake3 are allowed).
-(program [io] ((%args (cap args))) -> ((cap args) str bytes i64 bytes i64 i64 bool bool)
+; whether Ed25519 and whether bundles of records without bundle_file_blake3 are allowed, whether unknown signers may wait).
+(program [io] ((%args (cap args))) -> ((cap args) str bytes i64 bytes i64 i64 bool bool bool)
   ((%ar0 %n) (bedrock args_count %args))
-  ((%ar9 %i9 %bad9 %lis9 %al9 %mb9 %rl9 %ed9 %lg9)
-    (theta ((%ar (cap args) %ar0) (%i i64 0) (%bad bool false) (%lis bytes #x"") (%al bytes #x"") (%mb i64 -1) (%rl i64 -1) (%ed bool false) (%lg bool false))
+  ((%ar9 %i9 %bad9 %lis9 %al9 %mb9 %rl9 %ed9 %lg9 %wr9)
+    (theta ((%ar (cap args) %ar0) (%i i64 0) (%bad bool false) (%lis bytes #x"") (%al bytes #x"") (%mb i64 -1) (%rl i64 -1) (%ed bool false) (%lg bool false) (%wr bool false))
       ((%ar1 %k0 %a) (bedrock args_get %ar %i))
       ((%ar2 %k1 %v) (bedrock args_get %ar1 (prim add %i 1)))
       (%f0 (prim bytes_eq %a (prim str_as_bytes "--allow-ed25519")))
       (%f5 (prim bytes_eq %a (prim str_as_bytes "--allow-legacy-bundles")))
-      (%flag (prim or %f0 %f5))
+      (%f6 (prim bytes_eq %a (prim str_as_bytes "--waiting-room")))
+      (%flag (prim or %f0 (prim or %f5 %f6)))
       (%f1 (prim bytes_eq %a (prim str_as_bytes "--listen")))
       (%f2 (prim bytes_eq %a (prim str_as_bytes "--allowlist")))
       (%f3 (prim bytes_eq %a (prim str_as_bytes "--max-bundle-bytes")))
@@ -25,8 +26,8 @@
       (%good (prim or %flag (prim and %k1 (prim or (prim or %g1 %g2) (prim or %g3 %g4)))))
       (%bad2 (prim or %bad (prim and %k0 (prim not %good))))
       (%i2 (prim add %i (select %flag 1 2)))
-      (results (prim and %k0 (prim and (prim not %bad2) (prim lt %i2 %n))) %ar2 %i2 %bad2 (select %f1 %v %lis) (select %f2 %v %al) (select %f3 %num %mb) (select %f4 %num %rl) (prim or %ed %f0) (prim or %lg %f5))))
+      (results (prim and %k0 (prim and (prim not %bad2) (prim lt %i2 %n))) %ar2 %i2 %bad2 (select %f1 %v %lis) (select %f2 %v %al) (select %f3 %num %mb) (select %f4 %num %rl) (prim or %ed %f0) (prim or %lg %f5) (prim or %wr %f6))))
   ((%lok %ip %port) (call @br_listen %lis9))
   (%ok (prim and (prim not %bad9) (prim and %lok (prim lt 0 (prim bytes_len %al9)))))
-  (results %ar9 (select %ok "" "usage: bcanon_relay --fs-root <data_dir> --key-slot relay=<uri> --binaric-end --listen <ip:port> --allowlist <path in data_dir> [--max-bundle-bytes <1..62914560>] [--rate-limit-per-min <1..1000000>] [--allow-ed25519] [--allow-legacy-bundles]")
-    %ip %port %al9 (select (prim eq %mb9 -1) 4194304 %mb9) (select (prim eq %rl9 -1) 60 %rl9) %ed9 %lg9))
+  (results %ar9 (select %ok "" "usage: bcanon_relay --fs-root <data_dir> --key-slot relay=<uri> --binaric-end --listen <ip:port> --allowlist <path in data_dir> [--max-bundle-bytes <1..62914560>] [--rate-limit-per-min <1..1000000>] [--allow-ed25519] [--allow-legacy-bundles] [--waiting-room]")
+    %ip %port %al9 (select (prim eq %mb9 -1) 4194304 %mb9) (select (prim eq %rl9 -1) 60 %rl9) %ed9 %lg9 %wr9))

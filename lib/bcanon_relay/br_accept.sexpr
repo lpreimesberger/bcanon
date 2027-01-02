@@ -1,56 +1,11 @@
 ; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
 ; SPDX-License-Identifier: MIT
 ; Steps 4 to 9 for a submission whose body has arrived: (fs, the four channel ends, status, response).
-(program [fs sched crypto] ((%fs (cap fs_root)) (%tt (cap tx)) (%tr (cap rx)) (%jt (cap tx)) (%rr (cap rx)) (%apath bytes) (%kind bytes) (%body bytes) (%ed bool) (%legacy bool))
+(program [fs sched crypto] ((%fs (cap fs_root)) (%tt (cap tx)) (%tr (cap rx)) (%jt (cap tx)) (%rr (cap rx)) (%apath bytes) (%kind bytes) (%body bytes) (%ed bool) (%legacy bool) (%room bool) (%src bytes))
     -> ((cap fs_root) (cap tx) (cap rx) (cap tx) (cap rx) i64 bytes)
-  (%bundle (prim bytes_eq %kind (prim str_as_bytes "bundle")))
-  ((%fs1 %st0 %err0 %id %bid %fp %alg %pk %msg %sig %out %seq0 %sha0 %rc0) (call @br_check %fs %apath %kind %body %ed))
-  ; An author over the limit costs no signature check. Only a valid signature counts against an author, or anybody
-  ; could use up another author's share.
-  (%who (prim bytes_concat (prim str_as_bytes "fp ") %fp))
-  ((%tt1 %tr1 %jt1 %rr1 %st1 %wait1)
-    (if (prim and (prim eq %st0 0) (prim not %bundle))
-      (then ((%a %b %c %d %s %w) (call @br_limit %tt %tr %jt %rr "P" %who)) (results %a %b %c %d %s %w))
-      (else (results %tt %tr %jt %rr %st0 0))))
-  ((%st2 %err2)
-    (if (prim eq %st1 0)
-      (then
-        ((%s %e)
-          (if %bundle
-            (then ((%a %b %c) (call @ad_bundle_ok %body %fp %ed %legacy)) (results %a %b))
-            (else (%g (call @ad_sig_ok %kind %alg %pk %msg %sig)) (results (select %g 0 400) (select %g "" "signature is not valid")))))
-        (results %s %e))
-      (else (results %st1 %err0))))
-  ((%tt2 %tr2 %jt2 %rr2 %st3 %wait3)
-    (if (prim and (prim eq %st2 0) (prim not %bundle))
-      (then ((%a %b %c %d %s %w) (call @br_limit %tt1 %tr1 %jt1 %rr1 "I" %who)) (results %a %b %c %d %s %w))
-      (else (results %tt1 %tr1 %jt1 %rr1 %st2 %wait1))))
-  ((%tt3 %tr3 %jt3 %rr3 %st %err %ls %hs %sha %rc)
-    (if (prim eq %st3 0)
-      (then
-        (%kb (call @takedown_kind %kind))
-        (%mark (select (prim eq %kb 1) (prim bytes_concat %fp %bid) #x""))
-        (%job (prim bytes_concat (prim str_as_bytes "C") (prim bytes_of_u8 %kb) %id (prim bytes_of_u8 (prim bytes_len %mark)) %mark %out))
-        ((%a %b %c %d %ok %ans) (call @br_ask %tt2 %tr2 %jt2 %rr2 %job))
-        ((%k0 %s) (prim bytes_u64_le %ans 0)) ((%k1 %l) (prim bytes_u64_le %ans 8)) ((%k2 %h) (prim bytes_u64_le %ans 16))
-        ((%k3 %n) (prim bytes_at %ans 24))
-        ((%k4 %x) (prim bytes_slice %ans 25 %n))
-        (%at (prim add 25 %n))
-        ((%k5 %tail) (prim bytes_slice %ans %at (prim sub (prim bytes_len %ans) %at)))
-        (%good (prim and %ok %k5))
-        (results %a %b %c %d (select %good %s 500) "the relay cannot store this now" %l %h %x %tail))
-      (else (results %tt2 %tr2 %jt2 %rr2 %st3 %err2 -1 %seq0 %sha0 %rc0))))
-  (%full
-    (if (prim or (prim eq %st 200) (prim eq %st 201))
-      (then (%r (call @br_done %st %kind %id %ls %hs %sha)) (results %r))
-      (else
-        (%r
-          (if (prim eq %st 410)
-            (then ((%k %g) (call @bs_gone %rc false)) (results (if %k (then (results %g)) (else (%e (call @br_error 500 "the takedown receipt is damaged" 0 false)) (results %e)))))
-            (else
-              (%w (select (prim eq %st1 429) %wait1 %wait3))
-              (%m (select (prim eq %st 429) "too many submissions by this author" (select (prim str_eq %err "") "internal error" %err)))
-              (%e (call @br_error %st %m %w false))
-              (results %e))))
-        (results %r))))
-  (results %fs1 %tt3 %tr3 %jt3 %rr3 %st %full))
+  ((%fs1 %st0 %err0 %id %bid %fp %alg %pk %msg %sig %out %seq0 %sha0 %rc0 %guest) (call @br_check %fs %apath %kind %body %ed %room))
+  ((%tt1 %tr1 %jt1 %rr1 %st %full)
+    (if (prim and %guest (prim eq %st0 0))
+      (then ((%a %b %c %d %s %r) (call @br_guest %tt %tr %jt %rr %kind %src %id %alg %pk %msg %sig %out)) (results %a %b %c %d %s %r))
+      (else ((%a %b %c %d %s %r) (call @br_known %tt %tr %jt %rr %kind %body %ed %legacy %st0 %err0 %id %bid %fp %alg %pk %msg %sig %out %seq0 %sha0 %rc0)) (results %a %b %c %d %s %r))))
+  (results %fs1 %tt1 %tr1 %jt1 %rr1 %st %full))

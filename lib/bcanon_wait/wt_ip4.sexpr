@@ -1,0 +1,15 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; A dotted IPv4 address: (ok, 4 bytes).
+(program [] ((%b bytes)) -> (bool bytes)
+  ((%i9 %ok9 %v9 %n9 %o9)
+    (theta ((%i i64 0) (%ok bool true) (%v i64 0) (%n i64 0) (%o bytes #x""))
+      ((%k %c) (prim bytes_at %b %i))
+      (%d (prim and %k (prim and (prim lt 47 %c) (prim lt %c 58))))
+      (%end (prim or (prim not %k) (prim eq %c 46)))
+      (%v2 (prim add (prim mul %v 10) (prim sub %c 48)))
+      (%g (prim and %ok (select %d (prim and (prim lt %n 3) (prim lt %v2 256)) (prim and %end (prim lt 0 %n)))))
+      (results (prim and %k %g) (prim add %i 1) %g (select %d %v2 0) (select %d (prim add %n 1) 0)
+        (select (prim and %g %end) (prim bytes_concat %o (prim bytes_of_u8 %v)) %o))))
+  (%ok (prim and %ok9 (prim eq (prim bytes_len %o9) 4)))
+  (results %ok (select %ok %o9 #x"")))

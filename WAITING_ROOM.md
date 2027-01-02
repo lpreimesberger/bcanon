@@ -1,6 +1,6 @@
 # The waiting room
 
-**Status: agreed, being built.** Step 1 of the [roadmap](ROADMAP.md).
+**Status: built.** What is left is step 5 at the end, which is in Binaric.
 
 A stranger should be able to report a bad package without knowing the operator, and without being able to flood the
 relay. So a well-formed, validly signed message from an unknown signer waits in a private room until the operator admits
@@ -20,6 +20,8 @@ It is off unless the relay or peer is started with `--waiting-room`. Without it,
 - **Records from peers never wait.** A peer's log can hold thousands of packages by authors this relay did not choose.
   They would fill the room at once.
 - A waiting message or record may be at most 256 KiB, also where a known signer may send 1 MiB.
+- A record may not contain characters that drive a terminal or change the direction of text. Messages are kept clean of them
+  by their forms.
 
 ## What a submitter sees
 
@@ -28,6 +30,8 @@ It is off unless the relay or peer is started with `--waiting-room`. Without it,
 | Now waiting, or waiting already | `202` |
 | In the log | `200`, as today |
 | Dropped by the operator | `403`, "not accepted by this relay" |
+| Larger than 256 KiB | `413` |
+| A record with such characters | `422` |
 | Too many waiting from this network | `429` |
 | The room is full | `503`, with the advice to try another relay |
 
@@ -82,7 +86,8 @@ A new program, `bcanon_waiting`, works on the data directory and can run next to
 bcanon_waiting list                    what waits, security first, oldest first; prints nothing when nothing does
 bcanon_waiting show <id>               the stored message or record, as it came
 bcanon_waiting admit <id>              into the log, this one only
-bcanon_waiting admit <id> --allow      the same, and its signer onto the allowlist
+bcanon_waiting admit <id> --allow <allowlist>
+                                       the same, and its signer onto that allowlist
 bcanon_waiting drop <id>               delete it, and refuse it for 45 days
 ```
 
@@ -90,22 +95,25 @@ bcanon_waiting drop <id>               delete it, and refuse it for 45 days
   waits. The relay also logs a line for each arrival.
 - `list` shows the kind, id, age, where it came from, signer, what it is about, and the title or reason.
 - **Checking a proof:** `show` into a file, then `binaric advisory verify` on it. The relay itself never runs one.
-- `admit` checks the signature and form again, and then uses the same code as any other commit. It can be repeated after
-  a crash. With `--allow` the allowlist is written first.
+- Only `admit` needs the relay key. The others run with `--allow-keystore` in its place.
+- `admit` checks the signature and form again, and then uses the same code as any other commit. It can be repeated after a
+  crash. With `--allow` the allowlist is written first.
 - A record can only be admitted with `--allow`. Its bundle is accepted only from an author on the allowlist, so without
   it the log would name a package that nobody could fetch.
-- Text in the room comes from strangers. The forms keep out characters that drive a terminal, and the tool prints JSON
-  escapes as they are. An agent that reads it must treat it as data, never as instructions, and should not hold the key.
+- What has since come into the log in another way, as its signer became known, leaves the room at the next `list`.
+- Text in the room comes from strangers. It has no characters that drive a terminal, and the tool prints JSON escapes as
+  they are. An agent that reads it must treat it as data, never as instructions, and should not hold the key.
 
 ## Storage
 
 ```
-waiting/msg/<unix time>-<source>-<id>.json
-waiting/record/<unix time>-<source>-<id>.json
+waiting/msg/<unix time>-<size>-<source>-<id>.json
+waiting/record/<unix time>-<size>-<source>-<id>.json
 waiting/dropped/<unix time>-<id>
 ```
 
-The source is the network or the fingerprint of the peer, in hex. Names hold all that the limits need, so one directory
+The source is the network or the fingerprint of the peer, in hex. An address that cannot be read is `unknown`, and all of
+those count as one network. Names hold all that the limits need, so one directory
 listing is enough, without an index that could get out of step. Files are written and renamed like all others.
 
 `waiting/` is next to `v1/`, not in it: both servers only serve paths under `v1/`. Expired files are removed at each write

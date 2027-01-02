@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Whether a drop from time 1000 still counts at time %now.
+(program [] ((%now i64)) -> (bool)
+  (%i (prim str_as_bytes "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"))
+  (%n (prim bytes_concat (call @wt_digits 1000 10) #x"2d" %i))
+  (results (call @wt_dropped (prim bytes_concat (prim bytes_of_u32_le (prim bytes_len %n)) %n) %now %i)))

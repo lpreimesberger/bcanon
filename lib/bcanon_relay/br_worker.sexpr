@@ -2,7 +2,7 @@
 ; SPDX-License-Identifier: MIT
 ; The task of one connection. Owns and closes everything it is given. Its last act is one message on %dn,
 ; which @bs_reap counts.
-(program [fs net sched crypto] ((%c (cap conn)) (%r (cap fs_root)) (%tt (cap tx)) (%tr (cap rx)) (%jt (cap tx)) (%rr (cap rx)) (%dn (cap tx)) (%peer str) (%ip bytes) (%apath bytes) (%maxb i64) (%ed bool) (%legacy bool)) -> ()
+(program [fs net sched crypto] ((%c (cap conn)) (%r (cap fs_root)) (%tt (cap tx)) (%tr (cap rx)) (%jt (cap tx)) (%rr (cap rx)) (%dn (cap tx)) (%peer str) (%ip bytes) (%apath bytes) (%maxb i64) (%ed bool) (%legacy bool) (%room bool)) -> ()
   ((%c0 %dok %derr) (bedrock conn_set_deadline %c 10000))
   ((%c1 %any %whole %h %rest) (call @bs_recv_head %c0))
   (%sub (prim and %whole (call @br_is_submit %h)))
@@ -13,7 +13,7 @@
           (if %sub
             (then
               ((%lok %mc %me %tg) (call @bs_req_line %h))
-              ((%a %b %d %e %f %g %s) (call @br_submit %r %c1 %tt %tr %jt %rr %h %rest %ip %apath %maxb %ed %legacy))
+              ((%a %b %d %e %f %g %s) (call @br_submit %r %c1 %tt %tr %jt %rr %h %rest %ip %apath %maxb %ed %legacy %room))
               (results %a %b %d %e %f %g %s %me %tg))
             (else
               ((%a %b %s %me %tg) (call @bs_answer %r %c1 %h %whole))

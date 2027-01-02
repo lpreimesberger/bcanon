@@ -1,0 +1,8 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; @wt_sweep for the whole room. At most 1024 drops are remembered.
+(program [fs] ((%fs (cap fs_root)) (%now i64)) -> ((cap fs_root))
+  (%a (call @wt_sweep %fs %now (prim str_as_bytes "waiting/msg") 1000000))
+  (%b (call @wt_sweep %a %now (prim str_as_bytes "waiting/record") 1000000))
+  (%c (call @wt_sweep %b %now (prim str_as_bytes "waiting/dropped") 1024))
+  (results %c))

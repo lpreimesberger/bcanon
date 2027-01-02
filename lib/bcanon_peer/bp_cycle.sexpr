@@ -2,7 +2,7 @@
 ; SPDX-License-Identifier: MIT
 ; One sync with every peer: (net, fs, clock, key, log, 0 all good | 1 some failed or were skipped | 2 bad configuration).
 ; Both files are read anew, so a change counts from the next cycle on.
-(program [net fs clock crypto io] ((%net (cap net)) (%fs (cap fs_root)) (%clk (cap clock)) (%key (cap key:ml_dsa_87)) (%out (cap stdout)) (%pk bytes) (%peers bytes) (%allow bytes) (%ed bool) (%legacy bool) (%maxb i64))
+(program [net fs clock crypto io] ((%net (cap net)) (%fs (cap fs_root)) (%clk (cap clock)) (%key (cap key:ml_dsa_87)) (%out (cap stdout)) (%pk bytes) (%peers bytes) (%allow bytes) (%ed bool) (%legacy bool) (%room bool) (%maxb i64))
     -> ((cap net) (cap fs_root) (cap clock) (cap key:ml_dsa_87) (cap stdout) i64)
   ((%f1 %pe %doc) (call @bi_read %fs %peers 1048576))
   ((%f2 %aok %table) (call @ad_allow_load %f1 %allow))
@@ -20,7 +20,7 @@
               (if (prim lt 0 %p)
                 (then
                   ((%g %url %peer %next) (call @bp_peer_item %j %p))
-                  ((%a %b %d %e %h %i) (call @bp_sync %n %f %c %k %o %pk %url %peer %table %ed %legacy %maxb %lim))
+                  ((%a %b %d %e %h %i) (call @bp_sync %n %f %c %k %o %pk %url %peer %table %ed %legacy %room %maxb %lim))
                   (results %a %b %d %e %h %i %next))
                 (else (results %n %f %c %k %o true -1))))
             (results (prim lt 0 %nx) %n1 %f3 %c1 %k1 %o1 %nx (select %ok %r 1))))

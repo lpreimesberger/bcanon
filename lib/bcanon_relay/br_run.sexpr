@@ -3,7 +3,7 @@
 ; Starts @br_gate, which gets the key, and then accepts connections: (sched, fs, mono, whether the gate started, what
 ; came back if not). Comes back only when the listener has died or the gate could not start.
 (program [io fs net sched clock crypto] ((%s (cap sched)) (%f (cap fs_root)) (%m (cap mono)) (%gf (cap fs_root)) (%gm (cap mono)) (%gc (cap clock)) (%out (cap stdout)) (%key (cap key:ml_dsa_87)) (%pk bytes) (%l (cap listener))
-      (%jt (cap tx)) (%jr (cap rx)) (%rt (cap tx)) (%rr (cap rx)) (%tt (cap tx)) (%tr (cap rx)) (%dt (cap tx)) (%dr (cap rx)) (%port i64) (%apath bytes) (%maxb i64) (%rate i64) (%ed bool) (%legacy bool))
+      (%jt (cap tx)) (%jr (cap rx)) (%rt (cap tx)) (%rr (cap rx)) (%tt (cap tx)) (%tr (cap rx)) (%dt (cap tx)) (%dr (cap rx)) (%port i64) (%apath bytes) (%maxb i64) (%rate i64) (%ed bool) (%legacy bool) (%room bool))
     -> ((cap sched) (cap fs_root) (cap mono) (sum () ((cap clock) (cap mono))))
   ; The first turn, and the line that tells whoever started the relay that it listens.
   ((%tt1 %k0 %e0) (bedrock chan_send %tt #x"01"))
@@ -20,7 +20,7 @@
         (results false %x))))
   ((%s9 %f9 %m9)
     (if %up
-      (then ((%a %b %c) (call @br_loop %s1 %f %m %l %tt1 %tr %jt %rr %dt %dr %apath %maxb %ed %legacy)) (results %a %b %c))
+      (then ((%a %b %c) (call @br_loop %s1 %f %m %l %tt1 %tr %jt %rr %dt %dr %apath %maxb %ed %legacy %room)) (results %a %b %c))
       (else
         ((%x0 %y0) (bedrock listener_close/2 %l))
         ((%x1 %y1) (bedrock tx_close/2 %tt1)) ((%x2 %y2) (bedrock rx_close/2 %tr))

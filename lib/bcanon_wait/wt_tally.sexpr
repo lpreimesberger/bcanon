@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; What a listing of waiting items holds, without the expired ones: (items, bytes, items from %src, items from all peers,
+; their bytes, name of the item with this id or empty).
+(program [] ((%l bytes) (%now i64) (%src bytes) (%hex bytes)) -> (i64 i64 i64 i64 i64 bytes)
+  ((%at9 %n9 %b9 %m9 %pn9 %pb9 %h9)
+    (theta ((%at i64 0) (%n i64 0) (%b i64 0) (%m i64 0) (%pn i64 0) (%pb i64 0) (%h bytes #x""))
+      ((%k %name %at2) (call @wt_next %l %at))
+      ((%ok %t %s %from %id) (call @wt_parse %name))
+      (%g (prim and (prim and %k %ok) (call @wt_live %t %now)))
+      (%peer (prim and %g (prim eq (prim bytes_len %from) 64)))
+      (results %k %at2 (prim add %n (select %g 1 0)) (prim add %b (select %g %s 0)) (prim add %m (select (prim and %g (prim bytes_eq %from %src)) 1 0))
+        (prim add %pn (select %peer 1 0)) (prim add %pb (select %peer %s 0)) (select (prim and %g (prim bytes_eq %id %hex)) %name %h))))
+  (results %n9 %b9 %m9 %pn9 %pb9 %h9))

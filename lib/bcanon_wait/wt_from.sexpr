@@ -1,0 +1,12 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; A source for people to read.
+(program [] ((%src bytes)) -> (str)
+  (%n (prim bytes_len %src))
+  ((%k %b) (call @tp_unhex_n (prim bytes_concat #x"22" %src #x"22") 0 (select (prim eq %n 8) 4 8)))
+  ((%k0 %b0) (prim bytes_at %b 0)) ((%k1 %b1) (prim bytes_at %b 1)) ((%k2 %b2) (prim bytes_at %b 2)) ((%k3 %b3) (prim bytes_at %b 3))
+  ((%h0 %g0) (prim bytes_slice %src 0 4)) ((%h1 %g1) (prim bytes_slice %src 4 4)) ((%h2 %g2) (prim bytes_slice %src 8 4)) ((%h3 %g3) (prim bytes_slice %src 12 4))
+  ((%s0 %six) (prim str_from_bytes (prim bytes_concat %g0 #x"3a" %g1 #x"3a" %g2 #x"3a" %g3 (prim str_as_bytes "::/64"))))
+  ((%s1 %text) (prim str_from_bytes %src))
+  (results (select (prim eq %n 8) (prim str_concat (prim i64_to_str %b0) "." (prim i64_to_str %b1) "." (prim i64_to_str %b2) "." (prim i64_to_str %b3))
+    (select (prim eq %n 16) %six (select (prim eq %n 64) (prim str_concat "peer " %text) "an unknown address")))))
