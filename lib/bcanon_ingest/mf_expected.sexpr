@@ -1,0 +1,13 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; What is wrong with the "expected" object of a witness at %p, or "".
+(program [] ((%j bytes) (%p i64)) -> (str)
+  ((%e %t) (call @mf_fields %j %p "witness.expected" " kind detail " 1))
+  (%kind (call @tp_u32 %t 0)) (%detail (call @tp_u32 %t 4))
+  (%fuel (call @js_is %j %kind "out_of_fuel"))
+  (%k (prim or %fuel (prim or (call @js_is %j %kind "trap") (call @js_is %j %kind "wrong_output"))))
+  ((%d %n %x) (call @mf_text %j %detail 4096 2))
+  (%ok (prim or (prim and %fuel (prim eq %detail 0)) (prim and %d (prim or %fuel (prim lt 0 %n)))))
+  (results (select (prim not (prim str_eq %e "")) %e
+    (select (prim not %k) "witness.expected.kind must be trap, out_of_fuel or wrong_output"
+    (select (prim not %ok) (select %fuel "witness.expected.detail must be at most 4096 bytes" "witness.expected.detail must be 1 to 4096 bytes") "")))))

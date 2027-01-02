@@ -1,0 +1,17 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; What is wrong with the payload of an advisory_response, or "".
+(program [] ((%j bytes) (%seq i64)) -> (str)
+  ((%e %t) (call @mf_fields %j 0 "" " advisory_hash status rationale seq superseded_by " 4))
+  (%st (call @tp_u32 %t 4)) (%by (call @tp_u32 %t 16))
+  ((%kh %h) (call @js_hash %j (call @tp_u32 %t 0)))
+  (%ks (prim or (call @js_is %j %st "acknowledged") (call @js_is %j %st "disputed")))
+  ((%kr %n %x) (call @mf_text %j (call @tp_u32 %t 8) 4096 1))
+  (%kq (call @mf_seq %j (call @tp_u32 %t 12) %seq))
+  ((%kb %b) (call @js_hash %j %by))
+  (results (select (prim not (prim str_eq %e "")) %e
+    (select (prim not %kh) "advisory_hash must be 64 lowercase hex digits"
+    (select (prim not %ks) "status must be acknowledged or disputed"
+    (select (prim not %kr) "rationale must be 1 to 4096 bytes of text"
+    (select (prim not %kq) "seq must be the seq of the envelope"
+    (select (prim not (prim or %kb (prim eq %by 0))) "superseded_by must be 64 lowercase hex digits" ""))))))))

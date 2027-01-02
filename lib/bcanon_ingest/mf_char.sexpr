@@ -1,0 +1,35 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; One character of a JSON string, at %i of a valid document: (code point, where the next one starts, its bytes in UTF-8).
+; The code point is -1 at the closing quote, and -2 for half of a surrogate pair written as an escape.
+(program [] ((%j bytes) (%i i64)) -> (i64 i64 i64)
+  ((%k0 %a) (prim bytes_at %j %i)) ((%k1 %b) (prim bytes_at %j (prim add %i 1)))
+  ((%c %n)
+    (if (prim eq %a 92)
+      (then
+        ((%v %m)
+          (if (prim eq %b 117)
+            (then
+              ((%k2 %c0) (prim bytes_at %j (prim add %i 2))) ((%k3 %c1) (prim bytes_at %j (prim add %i 3)))
+              ((%k4 %c2) (prim bytes_at %j (prim add %i 4))) ((%k5 %c3) (prim bytes_at %j (prim add %i 5)))
+              ; The digits are known to be hex: a letter has bit 6 set and is 9 above its low four bits.
+              (%h0 (prim add (prim bitand %c0 15) (prim mul (prim shr_u %c0 6) 9))) (%h1 (prim add (prim bitand %c1 15) (prim mul (prim shr_u %c1 6) 9)))
+              (%h2 (prim add (prim bitand %c2 15) (prim mul (prim shr_u %c2 6) 9))) (%h3 (prim add (prim bitand %c3 15) (prim mul (prim shr_u %c3 6) 9)))
+              (%u (prim bitor (prim bitor (prim shl %h0 12) (prim shl %h1 8)) (prim bitor (prim shl %h2 4) %h3)))
+              (results (select (prim eq (prim bitand %u 63488) 55296) -2 %u) 6))
+            (else
+              (results (select (prim eq %b 110) 10 (select (prim eq %b 116) 9 (select (prim eq %b 114) 13 (select (prim eq %b 98) 8 (select (prim eq %b 102) 12 %b))))) 2))))
+        (results %v %m))
+      (else
+        ((%v %m)
+          (if (prim lt %a 128)
+            (then (results (select (prim and %k0 (prim not (prim eq %a 34))) %a -1) 1))
+            (else
+              ((%k2 %c0) (prim bytes_at %j (prim add %i 2))) ((%k3 %c1) (prim bytes_at %j (prim add %i 3)))
+              (%x1 (prim bitand %b 63)) (%x2 (prim bitand %c0 63)) (%x3 (prim bitand %c1 63))
+              (%two (prim bitor (prim shl (prim bitand %a 31) 6) %x1))
+              (%three (prim bitor (prim shl (prim bitand %a 15) 12) (prim bitor (prim shl %x1 6) %x2)))
+              (%four (prim bitor (prim bitor (prim shl (prim bitand %a 7) 18) (prim shl %x1 12)) (prim bitor (prim shl %x2 6) %x3)))
+              (results (select (prim lt %a 224) %two (select (prim lt %a 240) %three %four)) (select (prim lt %a 224) 2 (select (prim lt %a 240) 3 4))))))
+        (results %v %m))))
+  (results %c (prim add %i %n) (select (prim lt %c 128) 1 (select (prim lt %c 2048) 2 (select (prim lt %c 65536) 3 4)))))

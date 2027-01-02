@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; True when the number at %p is %seq.
+(program [] ((%j bytes) (%p i64) (%seq i64)) -> (bool)
+  ((%k %v %e) (call @js_uint %j %p))
+  (results (prim and %k (prim eq %v %seq))))

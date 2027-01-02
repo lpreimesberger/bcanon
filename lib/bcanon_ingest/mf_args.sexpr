@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; True for an array of at most 64 strings at %p, together at most 65536 bytes unescaped.
+(program [] ((%j bytes) (%p i64)) -> (bool)
+  ((%k0 %a) (prim bytes_at %j %p)) ((%k1 %b) (prim bytes_at %j (prim add %p 1)))
+  (%open (prim and %k0 (prim eq %a 91)))
+  (%empty (prim and %open (prim and %k1 (prim eq %b 93))))
+  ((%q9 %i9 %left9 %ok9)
+    (theta ((%q i64 (prim add %p 1)) (%i i64 0) (%left i64 65536) (%ok bool (prim and %open (prim not %empty))))
+      ((%t %n %e) (if %ok (then ((%x %y %z) (call @mf_text %j %q %left 2)) (results %x %y %z)) (else (results false 0 0))))
+      ((%k %c) (prim bytes_at %j %e))
+      (%g (prim and %t (prim lt %i 64)))
+      (results (prim and %g (prim eq %c 44)) (prim add %e 1) (prim add %i 1) (prim sub %left %n) %g)))
+  (results (prim or %empty %ok9)))

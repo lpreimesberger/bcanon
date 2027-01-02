@@ -28,8 +28,10 @@
   "head_to_json": "head_to_json",
   "head_verify": "head_verify",
   "json_canonical_minify": "json_canonical_minify",
+  "mf_check": "mf_check",
   "t_blake3": "t_blake3",
   "t_chunks": "t_chunks",
+  "t_form": "t_form",
   "t_head_bytes": "t_head_bytes",
   "t_head_sign": "t_head_sign",
   "t_minify": "t_minify",
@@ -423,7 +425,7 @@
    "root": "t_msg_error",
    "args": [
     "binaric-msg-sealed-v1",
-    "note",
+    "retract",
     "ml-dsa-87",
     10
    ],
@@ -434,14 +436,14 @@
    "root": "t_msg_error",
    "args": [
     "binaric-msg-v2",
-    "note",
+    "retract",
     "ml-dsa-87",
     10
    ],
    "expect_str": "not a binaric-msg-v1 document"
   },
   {
-   "name": "msg: unknown kind",
+   "name": "msg: kind gossip",
    "root": "t_msg_error",
    "args": [
     "binaric-msg-v1",
@@ -449,62 +451,51 @@
     "ml-dsa-87",
     10
    ],
-   "expect_str": "unknown message kind (note, review, retract, vouch, mute_list, advisory, runtime_advisory)"
+   "expect_str": "unknown message kind (advisory, runtime_advisory, advisory_response, retract)"
   },
   {
-   "name": "msg: ed25519",
+   "name": "msg: kind note",
    "root": "t_msg_error",
    "args": [
     "binaric-msg-v1",
     "note",
-    "ed25519",
+    "ml-dsa-87",
     10
    ],
-   "expect_str": "message must be signed with ml-dsa-87"
+   "expect_str": "unknown message kind (advisory, runtime_advisory, advisory_response, retract)"
   },
   {
-   "name": "msg: note over 64 KiB",
-   "root": "t_msg_error",
-   "args": [
-    "binaric-msg-v1",
-    "note",
-    "ml-dsa-87",
-    65537
-   ],
-   "expect_str": "message is too large for its kind"
-  },
-  {
-   "name": "msg: note of 64 KiB passes the size check",
-   "root": "t_msg_error",
-   "args": [
-    "binaric-msg-v1",
-    "note",
-    "ml-dsa-87",
-    65536
-   ],
-   "expect_str": "message has missing, repeated, unknown or malformed fields"
-  },
-  {
-   "name": "msg: review over 64 KiB",
+   "name": "msg: kind review",
    "root": "t_msg_error",
    "args": [
     "binaric-msg-v1",
     "review",
     "ml-dsa-87",
-    65537
+    10
    ],
-   "expect_str": "message is too large for its kind"
+   "expect_str": "unknown message kind (advisory, runtime_advisory, advisory_response, retract)"
   },
   {
-   "name": "msg: review of 64 KiB passes the size check",
+   "name": "msg: kind vouch",
    "root": "t_msg_error",
    "args": [
     "binaric-msg-v1",
-    "review",
+    "vouch",
     "ml-dsa-87",
-    65536
+    10
    ],
-   "expect_str": "message has missing, repeated, unknown or malformed fields"
+   "expect_str": "unknown message kind (advisory, runtime_advisory, advisory_response, retract)"
+  },
+  {
+   "name": "msg: kind mute_list",
+   "root": "t_msg_error",
+   "args": [
+    "binaric-msg-v1",
+    "mute_list",
+    "ml-dsa-87",
+    10
+   ],
+   "expect_str": "unknown message kind (advisory, runtime_advisory, advisory_response, retract)"
   },
   {
    "name": "msg: retract over 64 KiB",
@@ -529,44 +520,22 @@
    "expect_str": "message has missing, repeated, unknown or malformed fields"
   },
   {
-   "name": "msg: vouch over 64 KiB",
+   "name": "msg: advisory_response over 64 KiB",
    "root": "t_msg_error",
    "args": [
     "binaric-msg-v1",
-    "vouch",
+    "advisory_response",
     "ml-dsa-87",
     65537
    ],
    "expect_str": "message is too large for its kind"
   },
   {
-   "name": "msg: vouch of 64 KiB passes the size check",
+   "name": "msg: advisory_response of 64 KiB passes the size check",
    "root": "t_msg_error",
    "args": [
     "binaric-msg-v1",
-    "vouch",
-    "ml-dsa-87",
-    65536
-   ],
-   "expect_str": "message has missing, repeated, unknown or malformed fields"
-  },
-  {
-   "name": "msg: mute_list over 64 KiB",
-   "root": "t_msg_error",
-   "args": [
-    "binaric-msg-v1",
-    "mute_list",
-    "ml-dsa-87",
-    65537
-   ],
-   "expect_str": "message is too large for its kind"
-  },
-  {
-   "name": "msg: mute_list of 64 KiB passes the size check",
-   "root": "t_msg_error",
-   "args": [
-    "binaric-msg-v1",
-    "mute_list",
+    "advisory_response",
     "ml-dsa-87",
     65536
    ],
@@ -593,6 +562,5558 @@
     1048576
    ],
    "expect_str": "message has missing, repeated, unknown or malformed fields"
+  },
+  {
+   "name": "msg: runtime_advisory over 1 MiB",
+   "root": "t_msg_error",
+   "args": [
+    "binaric-msg-v1",
+    "runtime_advisory",
+    "ml-dsa-87",
+    1048577
+   ],
+   "expect_str": "message is too large for its kind"
+  },
+  {
+   "name": "msg: runtime_advisory of 1 MiB passes the size check",
+   "root": "t_msg_error",
+   "args": [
+    "binaric-msg-v1",
+    "runtime_advisory",
+    "ml-dsa-87",
+    1048576
+   ],
+   "expect_str": "message has missing, repeated, unknown or malformed fields"
+  },
+  {
+   "name": "admit: not allowlisted is found before the bad signature",
+   "root": "t_relay_admit",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":1}",
+    "binaric-msg-v1",
+    "ml-dsa-87",
+    0,
+    false
+   ],
+   "expect_str": "403 signer is not on the allowlist"
+  },
+  {
+   "name": "admit: bad signature of an allowlisted signer",
+   "root": "t_relay_admit",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":1}",
+    "binaric-msg-v1",
+    "ml-dsa-87",
+    0,
+    true
+   ],
+   "expect_str": "400 signature is not valid"
+  },
+  {
+   "name": "admit: sealed message, allowlisted or not",
+   "root": "t_relay_admit",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":1}",
+    "binaric-msg-sealed-v1",
+    "ml-dsa-87",
+    0,
+    true
+   ],
+   "expect_str": "400 (no id) sealed messages (binaric-msg-sealed-v1) are not accepted"
+  },
+  {
+   "name": "admit: Ed25519 is off by default",
+   "root": "t_relay_admit",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":1}",
+    "binaric-msg-v1",
+    "ed25519",
+    0,
+    true
+   ],
+   "expect_str": "403 (no id) message must be signed with ml-dsa-87"
+  },
+  {
+   "name": "admit: retract of 64 KiB and a byte, before the allowlist",
+   "root": "t_relay_admit",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":1}",
+    "binaric-msg-v1",
+    "ml-dsa-87",
+    65537,
+    false
+   ],
+   "expect_str": "413 (no id) message is too large for its kind"
+  },
+  {
+   "name": "admit: retract of 64 KiB",
+   "root": "t_relay_admit",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":1}",
+    "binaric-msg-v1",
+    "ml-dsa-87",
+    65536,
+    false
+   ],
+   "expect_str": "403 signer is not on the allowlist"
+  },
+  {
+   "name": "admit: a broken form is 422 and has an id",
+   "root": "t_relay_admit",
+   "args": [
+    "retract",
+    "hi",
+    "binaric-msg-v1",
+    "ml-dsa-87",
+    0,
+    true
+   ],
+   "expect_str": "422 retract: payload is not valid JSON"
+  },
+  {
+   "name": "admit: the form comes before the allowlist",
+   "root": "t_relay_admit",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"low\",\"reason\":\"R\",\"seq\":1}",
+    "binaric-msg-v1",
+    "ml-dsa-87",
+    0,
+    false
+   ],
+   "expect_str": "422 retract: severity must be bug, security or critical"
+  },
+  {
+   "name": "admit: the seq of the payload",
+   "root": "t_relay_admit",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7}",
+    "binaric-msg-v1",
+    "ml-dsa-87",
+    0,
+    true
+   ],
+   "expect_str": "422 retract: seq must be the seq of the envelope"
+  },
+  {
+   "name": "admit: a good advisory",
+   "root": "t_relay_admit",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":1}",
+    "binaric-msg-v1",
+    "ml-dsa-87",
+    0,
+    true
+   ],
+   "expect_str": "400 signature is not valid"
+  },
+  {
+   "name": "admit: a good runtime_advisory",
+   "root": "t_relay_admit",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":1}",
+    "binaric-msg-v1",
+    "ml-dsa-87",
+    0,
+    true
+   ],
+   "expect_str": "400 signature is not valid"
+  },
+  {
+   "name": "admit: a good advisory_response",
+   "root": "t_relay_admit",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":1}",
+    "binaric-msg-v1",
+    "ml-dsa-87",
+    0,
+    true
+   ],
+   "expect_str": "400 signature is not valid"
+  },
+  {
+   "name": "admit: a note",
+   "root": "t_relay_admit",
+   "args": [
+    "note",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":1}",
+    "binaric-msg-v1",
+    "ml-dsa-87",
+    0,
+    true
+   ],
+   "expect_str": "400 (no id) unknown message kind (advisory, runtime_advisory, advisory_response, retract)"
+  },
+  {
+   "name": "admit: a review",
+   "root": "t_relay_admit",
+   "args": [
+    "review",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":1}",
+    "binaric-msg-v1",
+    "ml-dsa-87",
+    0,
+    true
+   ],
+   "expect_str": "400 (no id) unknown message kind (advisory, runtime_advisory, advisory_response, retract)"
+  },
+  {
+   "name": "admit: a vouch",
+   "root": "t_relay_admit",
+   "args": [
+    "vouch",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":1}",
+    "binaric-msg-v1",
+    "ml-dsa-87",
+    0,
+    true
+   ],
+   "expect_str": "400 (no id) unknown message kind (advisory, runtime_advisory, advisory_response, retract)"
+  },
+  {
+   "name": "admit: a mute_list",
+   "root": "t_relay_admit",
+   "args": [
+    "mute_list",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":1}",
+    "binaric-msg-v1",
+    "ml-dsa-87",
+    0,
+    true
+   ],
+   "expect_str": "400 (no id) unknown message kind (advisory, runtime_advisory, advisory_response, retract)"
+  },
+  {
+   "name": "form: advisory",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: advisory: members in another order",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"seq\":7,\"description\":\"D\",\"title\":\"T\",\"severity\":\"bug\",\"target_hash\":\"abababababababababababababababababababababababababababababababab\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: advisory without target_hash",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: target_hash is missing"
+  },
+  {
+   "name": "form: advisory without severity",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: severity is missing"
+  },
+  {
+   "name": "form: advisory without title",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: title is missing"
+  },
+  {
+   "name": "form: advisory without description",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: description is missing"
+  },
+  {
+   "name": "form: advisory without seq",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: seq is missing"
+  },
+  {
+   "name": "form: advisory: null for a required field",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":null}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: seq must be the seq of the envelope"
+  },
+  {
+   "name": "form: advisory: unknown field",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"note\":\"x\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: payload has an unknown field"
+  },
+  {
+   "name": "form: advisory: repeated field",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"target_hash\":\"abababababababababababababababababababababababababababababababab\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: target_hash is repeated"
+  },
+  {
+   "name": "form: advisory: field name with an escape",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"\\u0073eq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: payload has an unknown field"
+  },
+  {
+   "name": "form: advisory: white space between tokens",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\", \"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: payload must be compact JSON, without white space between tokens"
+  },
+  {
+   "name": "form: advisory: a line feed at the end",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}\n",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: payload must be compact JSON, without white space between tokens"
+  },
+  {
+   "name": "form: advisory: another seq than the envelope",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    8
+   ],
+   "expect_str": "advisory: seq must be the seq of the envelope"
+  },
+  {
+   "name": "form: advisory: seq as a string",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":\"7\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: seq must be the seq of the envelope"
+  },
+  {
+   "name": "form: runtime_advisory",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime_advisory: members in another order",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"seq\":7,\"description\":\"D\",\"title\":\"T\",\"severity\":\"bug\",\"affected_before\":\"0.1+45\",\"component\":\"binaric\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime_advisory without component",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: component is missing"
+  },
+  {
+   "name": "form: runtime_advisory without affected_before",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_before is missing"
+  },
+  {
+   "name": "form: runtime_advisory without severity",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: severity is missing"
+  },
+  {
+   "name": "form: runtime_advisory without title",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: title is missing"
+  },
+  {
+   "name": "form: runtime_advisory without description",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: description is missing"
+  },
+  {
+   "name": "form: runtime_advisory without seq",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: seq is missing"
+  },
+  {
+   "name": "form: runtime_advisory: null for a required field",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":null}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: seq must be the seq of the envelope"
+  },
+  {
+   "name": "form: runtime_advisory: unknown field",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"note\":\"x\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: payload has an unknown field"
+  },
+  {
+   "name": "form: runtime_advisory: repeated field",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"component\":\"binaric\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: component is repeated"
+  },
+  {
+   "name": "form: runtime_advisory: field name with an escape",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"\\u0073eq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: payload has an unknown field"
+  },
+  {
+   "name": "form: runtime_advisory: white space between tokens",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\", \"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: payload must be compact JSON, without white space between tokens"
+  },
+  {
+   "name": "form: runtime_advisory: a line feed at the end",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}\n",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: payload must be compact JSON, without white space between tokens"
+  },
+  {
+   "name": "form: runtime_advisory: another seq than the envelope",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    8
+   ],
+   "expect_str": "runtime_advisory: seq must be the seq of the envelope"
+  },
+  {
+   "name": "form: runtime_advisory: seq as a string",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":\"7\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: seq must be the seq of the envelope"
+  },
+  {
+   "name": "form: advisory_response",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: advisory_response: members in another order",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"seq\":7,\"rationale\":\"R\",\"status\":\"acknowledged\",\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: advisory_response without advisory_hash",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: advisory_hash is missing"
+  },
+  {
+   "name": "form: advisory_response without status",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"rationale\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: status is missing"
+  },
+  {
+   "name": "form: advisory_response without rationale",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: rationale is missing"
+  },
+  {
+   "name": "form: advisory_response without seq",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"R\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: seq is missing"
+  },
+  {
+   "name": "form: advisory_response: null for a required field",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":null}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: seq must be the seq of the envelope"
+  },
+  {
+   "name": "form: advisory_response: unknown field",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7,\"note\":\"x\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: payload has an unknown field"
+  },
+  {
+   "name": "form: advisory_response: repeated field",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7,\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: advisory_hash is repeated"
+  },
+  {
+   "name": "form: advisory_response: field name with an escape",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"\\u0073eq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: payload has an unknown field"
+  },
+  {
+   "name": "form: advisory_response: white space between tokens",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\", \"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: payload must be compact JSON, without white space between tokens"
+  },
+  {
+   "name": "form: advisory_response: a line feed at the end",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7}\n",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: payload must be compact JSON, without white space between tokens"
+  },
+  {
+   "name": "form: advisory_response: another seq than the envelope",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    8
+   ],
+   "expect_str": "advisory_response: seq must be the seq of the envelope"
+  },
+  {
+   "name": "form: advisory_response: seq as a string",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":\"7\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: seq must be the seq of the envelope"
+  },
+  {
+   "name": "form: retract",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: retract: members in another order",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"seq\":7,\"reason\":\"R\",\"severity\":\"bug\",\"target_hash\":\"abababababababababababababababababababababababababababababababab\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: retract without target_hash",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: target_hash is missing"
+  },
+  {
+   "name": "form: retract without severity",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"reason\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: severity is missing"
+  },
+  {
+   "name": "form: retract without reason",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason is missing"
+  },
+  {
+   "name": "form: retract without seq",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: seq is missing"
+  },
+  {
+   "name": "form: retract: null for a required field",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":null}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: seq must be the seq of the envelope"
+  },
+  {
+   "name": "form: retract: unknown field",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7,\"note\":\"x\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: payload has an unknown field"
+  },
+  {
+   "name": "form: retract: repeated field",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7,\"target_hash\":\"abababababababababababababababababababababababababababababababab\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: target_hash is repeated"
+  },
+  {
+   "name": "form: retract: field name with an escape",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"\\u0073eq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: payload has an unknown field"
+  },
+  {
+   "name": "form: retract: white space between tokens",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\", \"severity\":\"bug\",\"reason\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: payload must be compact JSON, without white space between tokens"
+  },
+  {
+   "name": "form: retract: a line feed at the end",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7}\n",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: payload must be compact JSON, without white space between tokens"
+  },
+  {
+   "name": "form: retract: another seq than the envelope",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    8
+   ],
+   "expect_str": "retract: seq must be the seq of the envelope"
+  },
+  {
+   "name": "form: retract: seq as a string",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":\"7\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: seq must be the seq of the envelope"
+  },
+  {
+   "name": "form: seq 0",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":0}",
+    "x",
+    0,
+    "",
+    0
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: seq 18446744073709551615",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":18446744073709551615}",
+    "x",
+    0,
+    "",
+    -1
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: seq 18446744073709551616",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":18446744073709551616}",
+    "x",
+    0,
+    "",
+    0
+   ],
+   "expect_str": "retract: seq must be the seq of the envelope"
+  },
+  {
+   "name": "form: seq 9223372036854775808",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":9223372036854775808}",
+    "x",
+    0,
+    "",
+    -9223372036854775808
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: seq 07",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":07}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: payload is not valid JSON"
+  },
+  {
+   "name": "form: seq +7",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":+7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: payload is not valid JSON"
+  },
+  {
+   "name": "form: seq -7",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":-7}",
+    "x",
+    0,
+    "",
+    -7
+   ],
+   "expect_str": "retract: seq must be the seq of the envelope"
+  },
+  {
+   "name": "form: seq 7.0",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7.0}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: seq must be the seq of the envelope"
+  },
+  {
+   "name": "form: seq 7e0",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7e0}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: seq must be the seq of the envelope"
+  },
+  {
+   "name": "form: the payload is an array",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "[]",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: payload must be an object"
+  },
+  {
+   "name": "form: the payload is a string",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "\"x\"",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: payload must be an object"
+  },
+  {
+   "name": "form: the payload is an empty object",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: target_hash is missing"
+  },
+  {
+   "name": "form: the payload is nothing",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: payload is not valid JSON"
+  },
+  {
+   "name": "form: the payload is text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "this cell is bad",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: payload is not valid JSON"
+  },
+  {
+   "name": "form: the payload is two objects",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7}{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: payload is not valid JSON"
+  },
+  {
+   "name": "form: the payload is a name made of two names",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash severity\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: payload has an unknown field"
+  },
+  {
+   "name": "form: the payload is an empty name",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7,\"\":1}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: payload has an unknown field"
+  },
+  {
+   "name": "form: the payload is a long unknown name",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7,\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\":1}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: payload has an unknown field"
+  },
+  {
+   "name": "form: advisory: target_hash in capitals",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: target_hash must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: advisory: target_hash of 63 digits",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"bababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: target_hash must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: advisory: target_hash of 65 digits",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab0\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: target_hash must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: advisory: target_hash empty",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: target_hash must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: advisory: target_hash with another letter",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"gbababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: target_hash must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: advisory: target_hash null",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":null,\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: target_hash must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: advisory: target_hash with an escape",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"\\u0061bababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: target_hash must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: advisory_response: advisory_hash in capitals",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: advisory_hash must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: advisory_response: advisory_hash of 63 digits",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"bababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: advisory_hash must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: advisory_response: advisory_hash of 65 digits",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab0\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: advisory_hash must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: advisory_response: advisory_hash empty",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: advisory_hash must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: advisory_response: advisory_hash with another letter",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"gbababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: advisory_hash must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: advisory_response: advisory_hash null",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":null,\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: advisory_hash must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: advisory_response: advisory_hash with an escape",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"\\u0061bababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: advisory_hash must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: advisory_response: superseded_by in capitals",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7,\"superseded_by\":\"ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: superseded_by must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: advisory_response: superseded_by of 63 digits",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7,\"superseded_by\":\"bababababababababababababababababababababababababababababababab\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: superseded_by must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: advisory_response: superseded_by of 65 digits",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7,\"superseded_by\":\"abababababababababababababababababababababababababababababababab0\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: superseded_by must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: advisory_response: superseded_by empty",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7,\"superseded_by\":\"\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: superseded_by must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: advisory_response: superseded_by with another letter",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7,\"superseded_by\":\"gbababababababababababababababababababababababababababababababab\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: superseded_by must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: advisory_response: superseded_by null",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7,\"superseded_by\":null}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: superseded_by must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: advisory_response: superseded_by with an escape",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7,\"superseded_by\":\"\\u0063dcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: superseded_by must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: retract: target_hash in capitals",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: target_hash must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: retract: target_hash of 63 digits",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"bababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: target_hash must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: retract: target_hash of 65 digits",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab0\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: target_hash must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: retract: target_hash empty",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: target_hash must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: retract: target_hash with another letter",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"gbababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: target_hash must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: retract: target_hash null",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":null,\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: target_hash must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: retract: target_hash with an escape",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"\\u0061bababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: target_hash must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: retract: superseded_by in capitals",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7,\"superseded_by\":\"ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: superseded_by must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: retract: superseded_by of 63 digits",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7,\"superseded_by\":\"bababababababababababababababababababababababababababababababab\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: superseded_by must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: retract: superseded_by of 65 digits",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7,\"superseded_by\":\"abababababababababababababababababababababababababababababababab0\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: superseded_by must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: retract: superseded_by empty",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7,\"superseded_by\":\"\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: superseded_by must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: retract: superseded_by with another letter",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7,\"superseded_by\":\"gbababababababababababababababababababababababababababababababab\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: superseded_by must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: retract: superseded_by null",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7,\"superseded_by\":null}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: superseded_by must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: retract: superseded_by with an escape",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7,\"superseded_by\":\"\\u0063dcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: superseded_by must be 64 lowercase hex digits"
+  },
+  {
+   "name": "form: advisory_response: superseded_by",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7,\"superseded_by\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: advisory_response: superseded_by may be any hash",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"R\",\"seq\":7,\"superseded_by\":\"abababababababababababababababababababababababababababababababab\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: retract: superseded_by",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7,\"superseded_by\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: retract: superseded_by is target_hash",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7,\"superseded_by\":\"abababababababababababababababababababababababababababababababab\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: superseded_by must not be target_hash"
+  },
+  {
+   "name": "form: advisory: severity security",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"security\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: advisory: severity critical",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"critical\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: advisory: severity 'Bug'",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"Bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: severity must be bug, security or critical"
+  },
+  {
+   "name": "form: advisory: severity 'low'",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"low\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: severity must be bug, security or critical"
+  },
+  {
+   "name": "form: advisory: severity ''",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: severity must be bug, security or critical"
+  },
+  {
+   "name": "form: advisory: severity 'bug '",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug \",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: severity must be bug, security or critical"
+  },
+  {
+   "name": "form: advisory: severity with an escape",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"\\u0062ug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: severity must be bug, security or critical"
+  },
+  {
+   "name": "form: advisory: severity as a number",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":1,\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: severity must be bug, security or critical"
+  },
+  {
+   "name": "form: runtime_advisory: severity security",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"security\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime_advisory: severity critical",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"critical\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime_advisory: severity 'Bug'",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"Bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: severity must be bug, security or critical"
+  },
+  {
+   "name": "form: runtime_advisory: severity 'low'",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"low\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: severity must be bug, security or critical"
+  },
+  {
+   "name": "form: runtime_advisory: severity ''",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: severity must be bug, security or critical"
+  },
+  {
+   "name": "form: runtime_advisory: severity 'bug '",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug \",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: severity must be bug, security or critical"
+  },
+  {
+   "name": "form: runtime_advisory: severity with an escape",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"\\u0062ug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: severity must be bug, security or critical"
+  },
+  {
+   "name": "form: runtime_advisory: severity as a number",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":1,\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: severity must be bug, security or critical"
+  },
+  {
+   "name": "form: retract: severity security",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"security\",\"reason\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: retract: severity critical",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"critical\",\"reason\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: retract: severity 'Bug'",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"Bug\",\"reason\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: severity must be bug, security or critical"
+  },
+  {
+   "name": "form: retract: severity 'low'",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"low\",\"reason\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: severity must be bug, security or critical"
+  },
+  {
+   "name": "form: retract: severity ''",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"\",\"reason\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: severity must be bug, security or critical"
+  },
+  {
+   "name": "form: retract: severity 'bug '",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug \",\"reason\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: severity must be bug, security or critical"
+  },
+  {
+   "name": "form: retract: severity with an escape",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"\\u0062ug\",\"reason\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: severity must be bug, security or critical"
+  },
+  {
+   "name": "form: retract: severity as a number",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":1,\"reason\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: severity must be bug, security or critical"
+  },
+  {
+   "name": "form: status disputed",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"disputed\",\"rationale\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: status 'Acknowledged'",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"Acknowledged\",\"rationale\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: status must be acknowledged or disputed"
+  },
+  {
+   "name": "form: status 'fixed'",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"fixed\",\"rationale\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: status must be acknowledged or disputed"
+  },
+  {
+   "name": "form: status ''",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"\",\"rationale\":\"R\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: status must be acknowledged or disputed"
+  },
+  {
+   "name": "form: advisory: title of 256 bytes",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"",
+    "x",
+    256,
+    "\",\"description\":\"D\",\"seq\":7}",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: advisory: title of 257 bytes",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"",
+    "x",
+    257,
+    "\",\"description\":\"D\",\"seq\":7}",
+    7
+   ],
+   "expect_str": "advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: advisory: title empty",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"",
+    "x",
+    0,
+    "\",\"description\":\"D\",\"seq\":7}",
+    7
+   ],
+   "expect_str": "advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: advisory: title of spaces",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"",
+    " ",
+    3,
+    "\",\"description\":\"D\",\"seq\":7}",
+    7
+   ],
+   "expect_str": "advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: advisory: title null",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":null,\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: advisory: title as a list",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":[\"x\"],\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: advisory: title of spaces, tabs and line feeds",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"",
+    " \\t\\n",
+    2,
+    "\",\"description\":\"D\",\"seq\":7}",
+    7
+   ],
+   "expect_str": "advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: advisory: title with a tab",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"a\\tb\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: advisory: title with a line feed",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"a\\u000ab\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: advisory: description empty",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"",
+    "x",
+    0,
+    "\",\"seq\":7}",
+    7
+   ],
+   "expect_str": "advisory: description must be 1 to 16384 bytes of text"
+  },
+  {
+   "name": "form: advisory: description of spaces",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"",
+    " ",
+    3,
+    "\",\"seq\":7}",
+    7
+   ],
+   "expect_str": "advisory: description must be 1 to 16384 bytes of text"
+  },
+  {
+   "name": "form: advisory: description null",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":null,\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: description must be 1 to 16384 bytes of text"
+  },
+  {
+   "name": "form: advisory: description as a list",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":[\"x\"],\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: description must be 1 to 16384 bytes of text"
+  },
+  {
+   "name": "form: advisory: description of spaces, tabs and line feeds",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"",
+    " \\t\\n",
+    2,
+    "\",\"seq\":7}",
+    7
+   ],
+   "expect_str": "advisory: description must be 1 to 16384 bytes of text"
+  },
+  {
+   "name": "form: advisory: description with a tab",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"a\\tb\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: advisory: description with a line feed",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"a\\u000ab\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime_advisory: title of 256 bytes",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"",
+    "x",
+    256,
+    "\",\"description\":\"D\",\"seq\":7}",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime_advisory: title of 257 bytes",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"",
+    "x",
+    257,
+    "\",\"description\":\"D\",\"seq\":7}",
+    7
+   ],
+   "expect_str": "runtime_advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: runtime_advisory: title empty",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"",
+    "x",
+    0,
+    "\",\"description\":\"D\",\"seq\":7}",
+    7
+   ],
+   "expect_str": "runtime_advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: runtime_advisory: title of spaces",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"",
+    " ",
+    3,
+    "\",\"description\":\"D\",\"seq\":7}",
+    7
+   ],
+   "expect_str": "runtime_advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: runtime_advisory: title null",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":null,\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: runtime_advisory: title as a list",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":[\"x\"],\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: runtime_advisory: title of spaces, tabs and line feeds",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"",
+    " \\t\\n",
+    2,
+    "\",\"description\":\"D\",\"seq\":7}",
+    7
+   ],
+   "expect_str": "runtime_advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: runtime_advisory: title with a tab",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"a\\tb\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: runtime_advisory: title with a line feed",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"a\\u000ab\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: runtime_advisory: description empty",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"",
+    "x",
+    0,
+    "\",\"seq\":7}",
+    7
+   ],
+   "expect_str": "runtime_advisory: description must be 1 to 16384 bytes of text"
+  },
+  {
+   "name": "form: runtime_advisory: description of spaces",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"",
+    " ",
+    3,
+    "\",\"seq\":7}",
+    7
+   ],
+   "expect_str": "runtime_advisory: description must be 1 to 16384 bytes of text"
+  },
+  {
+   "name": "form: runtime_advisory: description null",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":null,\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: description must be 1 to 16384 bytes of text"
+  },
+  {
+   "name": "form: runtime_advisory: description as a list",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":[\"x\"],\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: description must be 1 to 16384 bytes of text"
+  },
+  {
+   "name": "form: runtime_advisory: description of spaces, tabs and line feeds",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"",
+    " \\t\\n",
+    2,
+    "\",\"seq\":7}",
+    7
+   ],
+   "expect_str": "runtime_advisory: description must be 1 to 16384 bytes of text"
+  },
+  {
+   "name": "form: runtime_advisory: description with a tab",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"a\\tb\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime_advisory: description with a line feed",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"a\\u000ab\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: advisory_response: rationale empty",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"",
+    "x",
+    0,
+    "\",\"seq\":7}",
+    7
+   ],
+   "expect_str": "advisory_response: rationale must be 1 to 4096 bytes of text"
+  },
+  {
+   "name": "form: advisory_response: rationale of spaces",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"",
+    " ",
+    3,
+    "\",\"seq\":7}",
+    7
+   ],
+   "expect_str": "advisory_response: rationale must be 1 to 4096 bytes of text"
+  },
+  {
+   "name": "form: advisory_response: rationale null",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":null,\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: rationale must be 1 to 4096 bytes of text"
+  },
+  {
+   "name": "form: advisory_response: rationale as a list",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":[\"x\"],\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory_response: rationale must be 1 to 4096 bytes of text"
+  },
+  {
+   "name": "form: advisory_response: rationale of spaces, tabs and line feeds",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"",
+    " \\t\\n",
+    2,
+    "\",\"seq\":7}",
+    7
+   ],
+   "expect_str": "advisory_response: rationale must be 1 to 4096 bytes of text"
+  },
+  {
+   "name": "form: advisory_response: rationale with a tab",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"a\\tb\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: advisory_response: rationale with a line feed",
+   "root": "t_form",
+   "args": [
+    "advisory_response",
+    "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"acknowledged\",\"rationale\":\"a\\u000ab\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: retract: reason empty",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"",
+    "x",
+    0,
+    "\",\"seq\":7}",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: retract: reason of spaces",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"",
+    " ",
+    3,
+    "\",\"seq\":7}",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: retract: reason null",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":null,\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: retract: reason as a list",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":[\"x\"],\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: retract: reason of spaces, tabs and line feeds",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"",
+    " \\t\\n",
+    2,
+    "\",\"seq\":7}",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: retract: reason with a tab",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\tb\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: retract: reason with a line feed",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u000ab\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: escapes of three bytes",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"",
+    "\\u20AC",
+    85,
+    "x\",\"description\":\"D\",\"seq\":7}",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: escapes of three bytes, one more",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"",
+    "\\u20AC",
+    85,
+    "xy\",\"description\":\"D\",\"seq\":7}",
+    7
+   ],
+   "expect_str": "advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: characters of four bytes",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"",
+    "😀",
+    64,
+    "\",\"description\":\"D\",\"seq\":7}",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: characters of four bytes, one more",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"",
+    "😀",
+    64,
+    "x\",\"description\":\"D\",\"seq\":7}",
+    7
+   ],
+   "expect_str": "advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: U+0000 escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u0000b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+0001 escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u0001b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+0008 escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u0008b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+0009 escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u0009b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: U+000A escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u000ab\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: U+000B escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u000bb\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+000C escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u000cb\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+000D escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u000db\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+001F escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u001fb\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+0020 escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u0020b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: U+0020 plain in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: U+007E escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u007eb\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: U+007E plain in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a~b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: U+007F escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u007fb\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+007F plain in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\u007fb\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+0080 escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u0080b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+0080 plain in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\u0080b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+0085 escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u0085b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+0085 plain in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\u0085b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+009F escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u009fb\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+009F plain in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\u009fb\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+00A0 escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u00a0b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: U+00A0 plain in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\u00a0b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: U+2029 escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u2029b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: U+2029 plain in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\u2029b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: U+202A escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u202ab\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+202A plain in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\u202ab\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+202E escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u202eb\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+202E plain in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\u202eb\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+202F escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u202fb\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: U+202F plain in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\u202fb\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: U+2065 escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u2065b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: U+2065 plain in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\u2065b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: U+2066 escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u2066b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+2066 plain in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\u2066b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+2069 escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u2069b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+2069 plain in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\u2069b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: U+206A escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\u206ab\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: U+206A plain in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\u206ab\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: U+D7FF escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\ud7ffb\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: U+D7FF plain in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\ud7ffb\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: U+E000 escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\ue000b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: U+E000 plain in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\ue000b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: U+FFFF escaped in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\\uffffb\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: U+FFFF plain in long text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\uffffb\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: U+0009 in a title",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"a\\u0009b\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: U+001F in a title",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"a\\u001fb\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: U+007F in a title",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"a\\u007fb\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: U+009F in a title",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"a\\u009fb\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: U+202E in a title",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"a\\u202eb\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: U+2066 in a title",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"a\\u2066b\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: title must be 1 to 256 bytes of text"
+  },
+  {
+   "name": "form: a raw control character",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"a\u0001b\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: payload is not valid JSON"
+  },
+  {
+   "name": "form: an emoji as UTF-8",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"😀\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: an emoji as two escapes",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"\\ud83d\\ude00\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: reason must be 1 to 1024 bytes of text"
+  },
+  {
+   "name": "form: half an emoji",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"\\ud83d\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: payload is not valid JSON"
+  },
+  {
+   "name": "form: text of no-break spaces counts as text",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"\u00a0\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: witness: the least",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"}}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: witness: as the CLI writes it",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"args\":[],\"fuel\":10000,\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"}}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: witness: null",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":null}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness must be an object"
+  },
+  {
+   "name": "form: witness: a list",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":[]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness must be an object"
+  },
+  {
+   "name": "form: witness: without target_hash",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"}}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.target_hash is missing"
+  },
+  {
+   "name": "form: witness: without expected",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\"}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.expected is missing"
+  },
+  {
+   "name": "form: witness: unknown field",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"x\":1}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness has an unknown field"
+  },
+  {
+   "name": "form: witness: repeated field",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"fuel\":1,\"fuel\":1}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.fuel is repeated"
+  },
+  {
+   "name": "form: witness: another cell",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"}}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.target_hash must be the same as target_hash"
+  },
+  {
+   "name": "form: witness: a cell in capitals",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"}}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.target_hash must be the same as target_hash"
+  },
+  {
+   "name": "form: witness: for a kind without one",
+   "root": "t_form",
+   "args": [
+    "retract",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"R\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"}}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "retract: payload has an unknown field"
+  },
+  {
+   "name": "form: witness: fuel 1",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"fuel\":1}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: witness: fuel 10000000",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"fuel\":10000000}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: witness: fuel 0",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"fuel\":0}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.fuel must be a number from 1 to 10000000"
+  },
+  {
+   "name": "form: witness: fuel 10000001",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"fuel\":10000001}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.fuel must be a number from 1 to 10000000"
+  },
+  {
+   "name": "form: witness: fuel -1",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"fuel\":-1}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.fuel must be a number from 1 to 10000000"
+  },
+  {
+   "name": "form: witness: fuel \"5\"",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"fuel\":\"5\"}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.fuel must be a number from 1 to 10000000"
+  },
+  {
+   "name": "form: witness: fuel null",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"fuel\":null}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.fuel must be a number from 1 to 10000000"
+  },
+  {
+   "name": "form: witness: fuel 9223372036854775808",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"fuel\":9223372036854775808}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.fuel must be a number from 1 to 10000000"
+  },
+  {
+   "name": "form: witness: fuel 18446744073709551615",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"fuel\":18446744073709551615}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.fuel must be a number from 1 to 10000000"
+  },
+  {
+   "name": "form: witness: fuel 18446744073709551616",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"fuel\":18446744073709551616}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.fuel must be a number from 1 to 10000000"
+  },
+  {
+   "name": "form: witness: fuel 1.5",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"fuel\":1.5}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.fuel must be a number from 1 to 10000000"
+  },
+  {
+   "name": "form: witness: 64 args",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"args\":[\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\"]}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: witness: 65 args",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"args\":[\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\"]}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.args must be at most 64 strings, together at most 65536 bytes"
+  },
+  {
+   "name": "form: witness: 65 empty args",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"args\":[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"]}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.args must be at most 64 strings, together at most 65536 bytes"
+  },
+  {
+   "name": "form: witness: args with control characters",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"args\":[\"\\u0000\u202e\u009f\\t\",\"\"]}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: witness: args: a string",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"args\":\"1\"}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.args must be at most 64 strings, together at most 65536 bytes"
+  },
+  {
+   "name": "form: witness: args: null",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"args\":null}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.args must be at most 64 strings, together at most 65536 bytes"
+  },
+  {
+   "name": "form: witness: args: an object",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"args\":{}}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.args must be at most 64 strings, together at most 65536 bytes"
+  },
+  {
+   "name": "form: witness: args: numbers",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"args\":[1]}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.args must be at most 64 strings, together at most 65536 bytes"
+  },
+  {
+   "name": "form: witness: args: a list in a list",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"args\":[[\"1\"]]}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.args must be at most 64 strings, together at most 65536 bytes"
+  },
+  {
+   "name": "form: witness: args: null in the list",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"args\":[\"1\",null]}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.args must be at most 64 strings, together at most 65536 bytes"
+  },
+  {
+   "name": "form: witness: args with a pair of escapes",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"args\":[\"",
+    "\\ud83d\\ude00",
+    1,
+    "\"]}}",
+    7
+   ],
+   "expect_str": "advisory: witness.args must be at most 64 strings, together at most 65536 bytes"
+  },
+  {
+   "name": "form: expected: trap with an empty detail",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"\"}}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.expected.detail must be 1 to 4096 bytes"
+  },
+  {
+   "name": "form: expected: trap without detail",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\"}}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.expected.detail must be 1 to 4096 bytes"
+  },
+  {
+   "name": "form: expected: wrong_output with an empty detail",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"wrong_output\",\"detail\":\"\"}}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.expected.detail must be 1 to 4096 bytes"
+  },
+  {
+   "name": "form: expected: wrong_output without detail",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"wrong_output\"}}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.expected.detail must be 1 to 4096 bytes"
+  },
+  {
+   "name": "form: expected: out_of_fuel",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"out_of_fuel\"}}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: expected: out_of_fuel with an empty detail",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"out_of_fuel\",\"detail\":\"\"}}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: expected: out_of_fuel with null",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"out_of_fuel\",\"detail\":null}}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.expected.detail must be at most 4096 bytes"
+  },
+  {
+   "name": "form: expected: detail with control characters",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"\\u0000\u202e\\n\"}}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: expected: detail of spaces",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\" \"}}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: expected: unknown kind",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"crash\",\"detail\":\"x\"}}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.expected.kind must be trap, out_of_fuel or wrong_output"
+  },
+  {
+   "name": "form: expected: no kind",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"detail\":\"x\"}}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.expected.kind is missing"
+  },
+  {
+   "name": "form: expected: unknown field",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\",\"y\":1}}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.expected has an unknown field"
+  },
+  {
+   "name": "form: expected: a string",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":\"trap\"}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.expected must be an object"
+  },
+  {
+   "name": "form: expected: null",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":null}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.expected must be an object"
+  },
+  {
+   "name": "form: expected: repeated field",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\",\"detail\":\"x\"}}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.expected.detail is repeated"
+  },
+  {
+   "name": "form: witness: bundle: a good one",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"store_bundle_hex\":\"42494e41524943000100030000000400010058000000000000000000000000000000020058000000000000000000000000000000030058000000000000000000000000000000040058000000000000000000000000000000\"}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: witness: bundle: in capitals",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"store_bundle_hex\":\"42494E41524943000100030000000400010058000000000000000000000000000000020058000000000000000000000000000000030058000000000000000000000000000000040058000000000000000000000000000000\"}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.store_bundle_hex must be a .bnr file in lowercase hex"
+  },
+  {
+   "name": "form: witness: bundle: an odd number of digits",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"store_bundle_hex\":\"42494e4152494300010003000000040001005800000000000000000000000000000002005800000000000000000000000000000003005800000000000000000000000000000004005800000000000000000000000000000\"}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.store_bundle_hex must be a .bnr file in lowercase hex"
+  },
+  {
+   "name": "form: witness: bundle: empty",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"store_bundle_hex\":\"\"}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.store_bundle_hex must be a .bnr file in lowercase hex"
+  },
+  {
+   "name": "form: witness: bundle: three sections",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"store_bundle_hex\":\"42494e41524943000100030000000300010046000000000000000000000000000000020046000000000000000000000000000000030046000000000000000000000000000000\"}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.store_bundle_hex must be a .bnr file in lowercase hex"
+  },
+  {
+   "name": "form: witness: bundle: a byte after the end",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"store_bundle_hex\":\"42494e4152494300010003000000040001005800000000000000000000000000000002005800000000000000000000000000000003005800000000000000000000000000000004005800000000000000000000000000000000\"}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.store_bundle_hex must be a .bnr file in lowercase hex"
+  },
+  {
+   "name": "form: witness: bundle: another magic",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"store_bundle_hex\":\"00494e41524943000100030000000400010058000000000000000000000000000000020058000000000000000000000000000000030058000000000000000000000000000000040058000000000000000000000000000000\"}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.store_bundle_hex must be a .bnr file in lowercase hex"
+  },
+  {
+   "name": "form: witness: bundle: a kind twice",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"store_bundle_hex\":\"42494e4152494300010003000000050001006a00000000000000000000000000000002006a00000000000000000000000000000003006a00000000000000000000000000000004006a00000000000000000000000000000004006a000000000000000000000000000000\"}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.store_bundle_hex must be a .bnr file in lowercase hex"
+  },
+  {
+   "name": "form: witness: bundle: only a header",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"store_bundle_hex\":\"42494e41524943000100030000000400\"}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.store_bundle_hex must be a .bnr file in lowercase hex"
+  },
+  {
+   "name": "form: witness: bundle: zeros",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"store_bundle_hex\":\"00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\"}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.store_bundle_hex must be a .bnr file in lowercase hex"
+  },
+  {
+   "name": "form: witness: bundle: null",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"x\"},\"store_bundle_hex\":null}}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "advisory: witness.store_bundle_hex must be a .bnr file in lowercase hex"
+  },
+  {
+   "name": "form: runtime: component binaric-ui",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric-ui\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: component binaric-embed",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric-embed\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: component any",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"any\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: component *",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"*\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: component must be binaric, binaric-ui, binaric-embed or any"
+  },
+  {
+   "name": "form: runtime: component Binaric",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"Binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: component must be binaric, binaric-ui, binaric-embed or any"
+  },
+  {
+   "name": "form: runtime: component binaric-",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric-\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: component must be binaric, binaric-ui, binaric-embed or any"
+  },
+  {
+   "name": "form: runtime: component ",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: component must be binaric, binaric-ui, binaric-embed or any"
+  },
+  {
+   "name": "form: runtime: component None",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":null,\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: component must be binaric, binaric-ui, binaric-embed or any"
+  },
+  {
+   "name": "form: runtime: os any",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"os\":\"any\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: os linux",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"os\":\"linux\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: os windows",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"os\":\"windows\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: os macos",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"os\":\"macos\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: os *",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"os\":\"*\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: os must be any, linux, windows or macos"
+  },
+  {
+   "name": "form: runtime: os Linux",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"os\":\"Linux\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: os must be any, linux, windows or macos"
+  },
+  {
+   "name": "form: runtime: os ",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"os\":\"\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: os must be any, linux, windows or macos"
+  },
+  {
+   "name": "form: runtime: os None",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"os\":null}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: os must be any, linux, windows or macos"
+  },
+  {
+   "name": "form: runtime: affected_before v0.1+45",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"v0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: affected_before 0.0+1",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.0+1\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: affected_before 4294967295.4294967295+18446744073709551615",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"4294967295.4294967295+18446744073709551615\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: affected_before 00.01+0045",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"00.01+0045\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: affected_before '0.1'",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_before must be a release such as 0.1+45"
+  },
+  {
+   "name": "form: runtime: affected_before '0.1+'",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_before must be a release such as 0.1+45"
+  },
+  {
+   "name": "form: runtime: affected_before '0.1+DEV'",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+DEV\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_before must be a release such as 0.1+45"
+  },
+  {
+   "name": "form: runtime: affected_before '.1+1'",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\".1+1\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_before must be a release such as 0.1+45"
+  },
+  {
+   "name": "form: runtime: affected_before '0.+1'",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.+1\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_before must be a release such as 0.1+45"
+  },
+  {
+   "name": "form: runtime: affected_before '0.1.2+3'",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1.2+3\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_before must be a release such as 0.1+45"
+  },
+  {
+   "name": "form: runtime: affected_before '0.1+2+3'",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+2+3\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_before must be a release such as 0.1+45"
+  },
+  {
+   "name": "form: runtime: affected_before 'vv0.1+1'",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"vv0.1+1\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_before must be a release such as 0.1+45"
+  },
+  {
+   "name": "form: runtime: affected_before '0v.1+1'",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0v.1+1\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_before must be a release such as 0.1+45"
+  },
+  {
+   "name": "form: runtime: affected_before 'V0.1+1'",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"V0.1+1\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_before must be a release such as 0.1+45"
+  },
+  {
+   "name": "form: runtime: affected_before ' 0.1+45'",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\" 0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_before must be a release such as 0.1+45"
+  },
+  {
+   "name": "form: runtime: affected_before '0.1+45 '",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45 \",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_before must be a release such as 0.1+45"
+  },
+  {
+   "name": "form: runtime: affected_before '0.1+-1'",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+-1\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_before must be a release such as 0.1+45"
+  },
+  {
+   "name": "form: runtime: affected_before '0,1+1'",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0,1+1\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_before must be a release such as 0.1+45"
+  },
+  {
+   "name": "form: runtime: affected_before ''",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_before must be a release such as 0.1+45"
+  },
+  {
+   "name": "form: runtime: affected_before 'v'",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"v\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_before must be a release such as 0.1+45"
+  },
+  {
+   "name": "form: runtime: affected_before '4294967296.1+1'",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"4294967296.1+1\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_before must be a release such as 0.1+45"
+  },
+  {
+   "name": "form: runtime: affected_before '0.4294967296+1'",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.4294967296+1\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_before must be a release such as 0.1+45"
+  },
+  {
+   "name": "form: runtime: affected_before '0.1+18446744073709551616'",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+18446744073709551616\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_before must be a release such as 0.1+45"
+  },
+  {
+   "name": "form: runtime: affected_before 'None'",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":null,\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_before must be a release such as 0.1+45"
+  },
+  {
+   "name": "form: runtime: affected_before '45'",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":45,\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_before must be a release such as 0.1+45"
+  },
+  {
+   "name": "form: runtime: from 0.1+44 to 0.1+45",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_from\":\"0.1+44\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: from 0.1+45 to 0.1+45",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_from\":\"0.1+45\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_from must be a release lower than affected_before"
+  },
+  {
+   "name": "form: runtime: from 0.1+46 to 0.1+45",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_from\":\"0.1+46\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_from must be a release lower than affected_before"
+  },
+  {
+   "name": "form: runtime: from v0.1+44 to 0.1+45",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_from\":\"v0.1+44\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: from 0.1+9 to 0.1+10",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+10\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_from\":\"0.1+9\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: from 0.1+99 to 0.2+1",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.2+1\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_from\":\"0.1+99\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: from 0.2+1 to 0.1+99",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+99\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_from\":\"0.2+1\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_from must be a release lower than affected_before"
+  },
+  {
+   "name": "form: runtime: from 0.9+9 to 1.0+0",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"1.0+0\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_from\":\"0.9+9\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: from 1.0+0 to 0.9+9",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.9+9\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_from\":\"1.0+0\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_from must be a release lower than affected_before"
+  },
+  {
+   "name": "form: runtime: from 0.1+1 to 0.1+18446744073709551615",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+18446744073709551615\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_from\":\"0.1+1\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: from 0.1+18446744073709551615 to 0.1+1",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+1\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_from\":\"0.1+18446744073709551615\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_from must be a release lower than affected_before"
+  },
+  {
+   "name": "form: runtime: from 0.1 to 0.1+45",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_from\":\"0.1\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_from must be a release lower than affected_before"
+  },
+  {
+   "name": "form: runtime: from None to 0.1+45",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_from\":null}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_from must be a release lower than affected_before"
+  },
+  {
+   "name": "form: runtime: effect io",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"io\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: effect kv",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"kv\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: effect secret",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"secret\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: effect clock",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"clock\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: effect http",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"http\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: effect fs",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"fs\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: effect net",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"net\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: effect crypto",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"crypto\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: effect hw",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"hw\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: effect raw",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"raw\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: effect sched",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"sched\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: effect proc",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"proc\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: effect env",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"env\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: effect ui",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"ui\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: effect clipboard",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"clipboard\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: effect trust",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"trust\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: all effects",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"io\",\"kv\",\"secret\",\"clock\",\"http\",\"fs\",\"net\",\"crypto\",\"hw\",\"raw\",\"sched\",\"proc\",\"env\",\"ui\",\"clipboard\",\"trust\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: no effects",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: all effects, in escapes",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"\\u0069\\u006f\",\"\\u006b\\u0076\",\"\\u0073\\u0065\\u0063\\u0072\\u0065\\u0074\",\"\\u0063\\u006c\\u006f\\u0063\\u006b\",\"\\u0068\\u0074\\u0074\\u0070\",\"\\u0066\\u0073\",\"\\u006e\\u0065\\u0074\",\"\\u0063\\u0072\\u0079\\u0070\\u0074\\u006f\",\"\\u0068\\u0077\",\"\\u0072\\u0061\\u0077\",\"\\u0073\\u0063\\u0068\\u0065\\u0064\",\"\\u0070\\u0072\\u006f\\u0063\",\"\\u0065\\u006e\\u0076\",\"\\u0075\\u0069\",\"\\u0063\\u006c\\u0069\\u0070\\u0062\\u006f\\u0061\\u0072\\u0064\",\"\\u0074\\u0072\\u0075\\u0073\\u0074\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: a repeated effect",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"io\",\"io\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_effects must be names of effects, none repeated"
+  },
+  {
+   "name": "form: runtime: an unknown effect",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"disk\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_effects must be names of effects, none repeated"
+  },
+  {
+   "name": "form: runtime: an effect in capitals",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"IO\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_effects must be names of effects, none repeated"
+  },
+  {
+   "name": "form: runtime: two effects in one string",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"io,kv\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_effects must be names of effects, none repeated"
+  },
+  {
+   "name": "form: runtime: two effects with a space",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"io kv\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_effects must be names of effects, none repeated"
+  },
+  {
+   "name": "form: runtime: pure",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"pure\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_effects must be names of effects, none repeated"
+  },
+  {
+   "name": "form: runtime: an empty effect",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"\"]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_effects must be names of effects, none repeated"
+  },
+  {
+   "name": "form: runtime: a string",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":\"io\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_effects must be names of effects, none repeated"
+  },
+  {
+   "name": "form: runtime: null",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":null}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_effects must be names of effects, none repeated"
+  },
+  {
+   "name": "form: runtime: a number in the list",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[1]}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_effects must be names of effects, none repeated"
+  },
+  {
+   "name": "form: runtime: a long list of effects",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"affected_effects\":[\"",
+    "io\",\"",
+    110,
+    "\"]}",
+    7
+   ],
+   "expect_str": "runtime_advisory: affected_effects must be names of effects, none repeated"
+  },
+  {
+   "name": "form: runtime: url",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"url\":\"https://example.com/a?b=c#d\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: url of 512 bytes",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"url\":\"https://",
+    "x",
+    504,
+    "\"}",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: runtime: url of 513 bytes",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"url\":\"https://",
+    "x",
+    505,
+    "\"}",
+    7
+   ],
+   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces"
+  },
+  {
+   "name": "form: runtime: url \"http://example.com\"",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"url\":\"http://example.com\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces"
+  },
+  {
+   "name": "form: runtime: url \"HTTPS://example.com\"",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"url\":\"HTTPS://example.com\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces"
+  },
+  {
+   "name": "form: runtime: url \" https://example.com\"",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"url\":\" https://example.com\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces"
+  },
+  {
+   "name": "form: runtime: url \"https://a b\"",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"url\":\"https://a b\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces"
+  },
+  {
+   "name": "form: runtime: url \"https://a\\tb\"",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"url\":\"https://a\\tb\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces"
+  },
+  {
+   "name": "form: runtime: url \"https://a\\u202eb\"",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"url\":\"https://a\u202eb\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces"
+  },
+  {
+   "name": "form: runtime: url \"https:/\"",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"url\":\"https:/\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces"
+  },
+  {
+   "name": "form: runtime: url \"\"",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"url\":\"\"}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces"
+  },
+  {
+   "name": "form: runtime: url null",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"url\":null}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": "runtime_advisory: url must be at most 512 bytes of text, start with https:// and have no spaces"
+  },
+  {
+   "name": "form: runtime: url with escaped slashes",
+   "root": "t_form",
+   "args": [
+    "runtime_advisory",
+    "{\"component\":\"binaric\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"url\":\"https:\\/\\/a\",\"seq\":7}",
+    "x",
+    0,
+    "",
+    7
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "form: 200,000 letters a are no advisory",
+   "root": "t_form",
+   "args": [
+    "advisory",
+    "",
+    "a",
+    200000,
+    "",
+    7
+   ],
+   "expect_str": "advisory: payload is not valid JSON"
+  },
+  {
+   "name": "form: a small PNG is no advisory",
+   "root": "mf_check",
+   "args": [
+    "advisory",
+    "0x89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c4944415478da63f8cfc0000003010100f70341430000000049454e44ae426082",
+    7
+   ],
+   "expect_str": "advisory: payload is not valid JSON"
+  },
+  {
+   "name": "form: text that is not UTF-8",
+   "root": "mf_check",
+   "args": [
+    "retract",
+    "0x7b227461726765745f68617368223a2261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162222c227365766572697479223a22627567222c22726561736f6e223a2252ff222c22736571223a377d",
+    7
+   ],
+   "expect_str": "retract: payload is not valid JSON"
+  },
+  {
+   "name": "msg: ed25519",
+   "root": "t_msg_error",
+   "args": [
+    "binaric-msg-v1",
+    "retract",
+    "ed25519",
+    10
+   ],
+   "expect_str": "message must be signed with ml-dsa-87"
   },
   {
    "name": "package name 'demo/inc' 8",
@@ -803,28 +6324,6 @@
    "root": "t_serve_traversal",
    "args": [],
    "expect_bool": true
-  },
-  {
-   "name": "msg: runtime_advisory over 1 MiB",
-   "root": "t_msg_error",
-   "args": [
-    "binaric-msg-v1",
-    "runtime_advisory",
-    "ml-dsa-87",
-    1048577
-   ],
-   "expect_str": "message is too large for its kind"
-  },
-  {
-   "name": "msg: runtime_advisory of 1 MiB passes the size check",
-   "root": "t_msg_error",
-   "args": [
-    "binaric-msg-v1",
-    "runtime_advisory",
-    "ml-dsa-87",
-    1048576
-   ],
-   "expect_str": "message has missing, repeated, unknown or malformed fields"
   },
   {
    "name": "takedown bytes: record, from the Rust verifier",
@@ -1285,72 +6784,6 @@
     "Content-Length: x\r\n"
    ],
    "expect_str": "405  -1"
-  },
-  {
-   "name": "admit: not allowlisted is found before the bad signature",
-   "root": "t_relay_admit",
-   "args": [
-    "binaric-msg-v1",
-    "ml-dsa-87",
-    0,
-    false
-   ],
-   "expect_str": "403 signer is not on the allowlist"
-  },
-  {
-   "name": "admit: bad signature of an allowlisted signer",
-   "root": "t_relay_admit",
-   "args": [
-    "binaric-msg-v1",
-    "ml-dsa-87",
-    0,
-    true
-   ],
-   "expect_str": "400 signature is not valid"
-  },
-  {
-   "name": "admit: sealed message, allowlisted or not",
-   "root": "t_relay_admit",
-   "args": [
-    "binaric-msg-sealed-v1",
-    "ml-dsa-87",
-    0,
-    true
-   ],
-   "expect_str": "400 sealed messages (binaric-msg-sealed-v1) are not accepted"
-  },
-  {
-   "name": "admit: Ed25519 is off by default",
-   "root": "t_relay_admit",
-   "args": [
-    "binaric-msg-v1",
-    "ed25519",
-    0,
-    true
-   ],
-   "expect_str": "403 message must be signed with ml-dsa-87"
-  },
-  {
-   "name": "admit: note of 64 KiB and a byte, before the allowlist",
-   "root": "t_relay_admit",
-   "args": [
-    "binaric-msg-v1",
-    "ml-dsa-87",
-    65537,
-    false
-   ],
-   "expect_str": "413 message is too large for its kind"
-  },
-  {
-   "name": "admit: note of 64 KiB",
-   "root": "t_relay_admit",
-   "args": [
-    "binaric-msg-v1",
-    "ml-dsa-87",
-    65536,
-    false
-   ],
-   "expect_str": "403 signer is not on the allowlist"
   },
   {
    "name": "rate: the third request waits for the window",

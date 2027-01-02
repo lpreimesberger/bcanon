@@ -1,0 +1,23 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Native only, for the integration tests: <file> <64 hex>. Logs the file as a message with this id without looking into
+; it, as a relay from before the message forms did. Exit status 0 on success.
+(program [fs clock crypto io] ((%fs (cap fs_root)) (%clk (cap clock)) (%ks (cap keystore)) (%args (cap args)) (%exit (cap exit)))
+    -> ((cap fs_root) (cap clock) (cap keystore) (cap args) (cap exit) str)
+  ((%args1 %k0 %file) (bedrock args_get %args 0))
+  ((%args2 %k1 %hex) (bedrock args_get %args1 1))
+  ((%kh %id) (call @js_hash (prim bytes_concat #x"22" %hex #x"22") 0))
+  ((%fs1 %e %data) (call @bi_read %fs %file 1048576))
+  ((%ks1 %opened) (bedrock key_open_ml_dsa_87 %ks "relay"))
+  ((%fs9 %clk9 %err9)
+    (match %opened
+      (arm 0 (%key %pk)
+        ((%fs2 %clk2 %key2 %err2)
+          (if (prim and %kh (prim eq %e 0))
+            (then ((%a %b %c %st %d %say %ls %hs %sha) (call @bi_locked %fs1 %clk %key %pk (prim str_as_bytes "msg") %id %data #x"")) (results %a %b %c %d))
+            (else (results %fs1 %clk %key "cannot read the file or the id"))))
+        ((%rk %re) (bedrock key_release_ml_dsa_87/2 %key2))
+        (results %fs2 %clk2 %err2))
+      (arm 1 (%ke) (results %fs1 %clk "cannot open key slot relay"))))
+  ((%exit1 %xk %xe) (bedrock exit_set %exit (select (prim str_eq %err9 "") 0 1)))
+  (results %fs9 %clk9 %ks1 %args2 %exit1 %err9))

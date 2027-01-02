@@ -1,0 +1,22 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; What is wrong with the payload of an advisory, or "".
+(program [] ((%j bytes) (%seq i64)) -> (str)
+  ((%e %t) (call @mf_fields %j 0 "" " target_hash severity title description seq witness " 5))
+  (%wit (call @tp_u32 %t 20))
+  (%err
+    (if (prim str_eq %e "")
+      (then
+        ((%kh %h) (call @js_hash %j (call @tp_u32 %t 0)))
+        (%ks (call @mf_severity %j (call @tp_u32 %t 4)))
+        ((%kt %n1 %e1) (call @mf_text %j (call @tp_u32 %t 8) 256 0))
+        ((%kd %n2 %e2) (call @mf_text %j (call @tp_u32 %t 12) 16384 1))
+        (%kq (call @mf_seq %j (call @tp_u32 %t 16) %seq))
+        (%w (if (prim eq %wit 0) (then (results "")) (else (%x (call @mf_witness %j %wit %h)) (results %x))))
+        (results (select (prim not %kh) "target_hash must be 64 lowercase hex digits"
+          (select (prim not %ks) "severity must be bug, security or critical"
+          (select (prim not %kt) "title must be 1 to 256 bytes of text"
+          (select (prim not %kd) "description must be 1 to 16384 bytes of text"
+          (select (prim not %kq) "seq must be the seq of the envelope" %w)))))))
+      (else (results %e))))
+  (results %err))

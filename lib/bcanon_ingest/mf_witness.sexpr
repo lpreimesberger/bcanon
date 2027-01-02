@@ -1,0 +1,21 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; What is wrong with the witness at %p of an advisory about the cell %target, or "".
+(program [] ((%j bytes) (%p i64) (%target bytes)) -> (str)
+  ((%e %t) (call @mf_fields %j %p "witness" " target_hash expected args fuel store_bundle_hex " 2))
+  (%args (call @tp_u32 %t 8)) (%fuel (call @tp_u32 %t 12)) (%bundle (call @tp_u32 %t 16))
+  (%err
+    (if (prim str_eq %e "")
+      (then
+        ((%kh %h) (call @js_hash %j (call @tp_u32 %t 0)))
+        (%x (call @mf_expected %j (call @tp_u32 %t 4)))
+        ((%kf %f %fe) (call @js_uint %j %fuel))
+        (%ka (prim or (prim eq %args 0) (call @mf_args %j %args)))
+        (%kb (if (prim eq %bundle 0) (then (results true)) (else (%g (call @mf_bundle %j %bundle)) (results %g))))
+        (results (select (prim not (prim and %kh (prim bytes_eq %h %target))) "witness.target_hash must be the same as target_hash"
+          (select (prim not (prim str_eq %x "")) %x
+          (select (prim not %ka) "witness.args must be at most 64 strings, together at most 65536 bytes"
+          (select (prim not (prim or (prim eq %fuel 0) (prim and %kf (prim and (prim lt 0 %f) (prim lt %f 10000001))))) "witness.fuel must be a number from 1 to 10000000"
+          (select (prim not %kb) "witness.store_bundle_hex must be a .bnr file in lowercase hex" "")))))))
+      (else (results %e))))
+  (results %err))

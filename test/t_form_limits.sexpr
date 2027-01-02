@@ -1,0 +1,30 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Native only (fuel): the longest texts, details and args that a message may have, and one byte or character more.
+; Exit status 0 when all hold.
+(program [io] ((%exit (cap exit))) -> ((cap exit) bool)
+  (%c0 (call @t_form_edge "advisory" "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"" "x" 16384
+    "\",\"seq\":7}" "advisory: description must be 1 to 16384 bytes of text"))
+  (%c1 (call @t_form_edge "runtime_advisory" "{\"component\":\"any\",\"affected_before\":\"0.1+45\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"" "x" 16384
+    "\",\"seq\":7}" "runtime_advisory: description must be 1 to 16384 bytes of text"))
+  (%c2 (call @t_form_edge "advisory_response" "{\"advisory_hash\":\"abababababababababababababababababababababababababababababababab\",\"status\":\"disputed\",\"rationale\":\"" "x" 4096
+    "\",\"seq\":7}" "advisory_response: rationale must be 1 to 4096 bytes of text"))
+  (%c3 (call @t_form_edge "retract" "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"" "é" 512
+    "\",\"seq\":7}" "retract: reason must be 1 to 1024 bytes of text"))
+  (%c4 (call @t_form_edge "retract" "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"" "\\u00e9" 512
+    "\",\"seq\":7}" "retract: reason must be 1 to 1024 bytes of text"))
+  (%c5 (call @t_form_edge "retract" "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"reason\":\"" "😀" 256
+    "\",\"seq\":7}" "retract: reason must be 1 to 1024 bytes of text"))
+  (%c6 (call @t_form_edge "advisory" "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"trap\",\"detail\":\"" "x" 4096
+    "\"}}}" "advisory: witness.expected.detail must be 1 to 4096 bytes"))
+  (%c7 (call @t_form_edge "advisory" "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"wrong_output\",\"detail\":\"" "\\u0000" 4096
+    "\"}}}" "advisory: witness.expected.detail must be 1 to 4096 bytes"))
+  (%c8 (call @t_form_edge "advisory" "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"out_of_fuel\",\"detail\":\"" "x" 4096
+    "\"}}}" "advisory: witness.expected.detail must be at most 4096 bytes"))
+  (%c9 (call @t_form_edge "advisory" "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"out_of_fuel\"},\"args\":[\"1234\",\"" "x" 65532
+    "\"]}}" "advisory: witness.args must be at most 64 strings, together at most 65536 bytes"))
+  (%c10 (call @t_form_edge "advisory" "{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"severity\":\"bug\",\"title\":\"T\",\"description\":\"D\",\"seq\":7,\"witness\":{\"target_hash\":\"abababababababababababababababababababababababababababababababab\",\"expected\":{\"kind\":\"out_of_fuel\"},\"args\":[\"1234\",\"" "\\u0041" 65532
+    "\"]}}" "advisory: witness.args must be at most 64 strings, together at most 65536 bytes"))
+  (%all (prim and (prim and (prim and (prim and (prim and (prim and (prim and (prim and (prim and (prim and %c0 %c1) %c2) %c3) %c4) %c5) %c6) %c7) %c8) %c9) %c10))
+  ((%exit1 %xk %xe) (bedrock exit_set %exit (select %all 0 1)))
+  (results %exit1 %all))

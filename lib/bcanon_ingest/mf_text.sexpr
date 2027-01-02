@@ -1,0 +1,21 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The JSON string at %p of a valid document, of at most %max bytes unescaped: (ok, its bytes unescaped, where it ends).
+; %mode 0 is text, 1 long text, 2 program data. Text needs something besides spaces, tabs and line feeds, and has no
+; control characters (but long text may have tabs and line feeds) and none that change the direction of text.
+; Nothing is copied, and the walk ends at the limit.
+(program [] ((%j bytes) (%p i64) (%max i64) (%mode i64)) -> (bool i64 i64)
+  ((%k %q) (prim bytes_at %j %p))
+  (%open (prim and %k (prim eq %q 34)))
+  ((%i9 %n9 %ok9 %ink9)
+    (theta ((%i i64 (prim add %p 1)) (%n i64 0) (%ok bool %open) (%ink bool false))
+      ((%c %i2 %len) (call @mf_char %j %i))
+      (%in (prim lt -1 %c))
+      (%n2 (select %in (prim add %n %len) %n))
+      (%gap (prim or (prim eq %c 9) (prim eq %c 10)))
+      (%ctl (prim or (prim and (prim lt %c 32) (prim not (prim and %gap (prim eq %mode 1)))) (prim and (prim lt 126 %c) (prim lt %c 160))))
+      (%dir (prim or (prim and (prim lt 8233 %c) (prim lt %c 8239)) (prim and (prim lt 8293 %c) (prim lt %c 8298))))
+      (%bad (prim and %in (prim and (prim not (prim eq %mode 2)) (prim or %ctl %dir))))
+      (%g (prim and (prim and %ok (prim not %bad)) (prim and (prim not (prim eq %c -2)) (prim not (prim lt %max %n2)))))
+      (results (prim and %g %in) %i2 %n2 %g (prim or %ink (prim and %in (prim not (prim or %gap (prim eq %c 32))))))))
+  (results (prim and %ok9 (prim or %ink9 (prim eq %mode 2))) %n9 %i9))

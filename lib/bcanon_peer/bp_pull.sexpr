@@ -27,7 +27,8 @@
             ((prim not (prim eq %gr 0)) (%x (call @bp_get_error %gr %ge %st)) (results %f4 %clk %key 1 (prim str_concat %ktext "not fetched: " %x) #x""))
             ((prim eq %st 200)
               ((%as %ae %aid %abid %out) (call @ad_admit %kind %body %table %ed %legacy %rows))
-              ; JSON of a kind not accepted here has no id and is refused for good. Other damage is not what the log promised.
+              ; JSON of a kind not accepted here has no id and is refused for good. So is a payload that breaks its form, a 422: an
+              ; honest relay may still serve it from before the forms. Other damage is not what the log promised.
               (%other (if (prim and (prim eq %as 400) (prim eq (prim bytes_len %aid) 0)) (then ((%a %b) (call @json_canonical_minify %body)) (results %a)) (else (results false))))
               ((%f6 %c6 %k6 %r6 %w6 %b6)
                 (cond

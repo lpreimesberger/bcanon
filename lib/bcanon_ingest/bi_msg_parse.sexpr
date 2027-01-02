@@ -2,7 +2,8 @@
 ; SPDX-License-Identifier: MIT
 ; Parses a signed message (binaric-msg-v1, compact JSON) from a file of %size bytes, all but the signature check, with
 ; Ed25519 allowed or not: (status, error, message_id, signer fingerprint, algorithm, public key, signed bytes, signature,
-; stored form). Status is 0, 400, 403 (algorithm) or 413 (too large for its kind).
+; stored form). Status is 0, 400, 403 (algorithm), 413 (too large for its kind) or
+; 422 (the payload breaks the form of its kind). With a 422 the message_id is good: the envelope is whole, and it is what the log promised.
 ; The stored form is the same envelope with its 9 fields in the order of the format, so equal messages give equal files
 ; (but for the signature, which may be randomized).
 (program [crypto] ((%j bytes) (%size i64) (%ed bool)) -> (i64 str bytes bytes i64 bytes bytes bytes bytes)
@@ -18,15 +19,15 @@
   ((%p8 %e8) (call @tp_js_find %j 1 (prim str_as_bytes "sig_hex")))
   (%sealed (call @js_is %j %p0 "binaric-msg-sealed-v1"))
   (%fmt (call @js_is %j %p0 "binaric-msg-v1"))
-  (%m0 (call @js_is %j %p1 "note")) (%m1 (call @js_is %j %p1 "review")) (%m2 (call @js_is %j %p1 "retract"))
-  (%m3 (call @js_is %j %p1 "vouch")) (%m4 (call @js_is %j %p1 "mute_list")) (%adv1 (call @js_is %j %p1 "advisory")) (%adv2 (call @js_is %j %p1 "runtime_advisory"))
+  (%resp (call @js_is %j %p1 "advisory_response"))
+  (%adv1 (call @js_is %j %p1 "advisory")) (%adv2 (call @js_is %j %p1 "runtime_advisory"))
   (%adv (prim or %adv1 %adv2))
-  (%small (prim or (prim or %m0 %m1) (prim or %m2 (prim or %m3 %m4))))
+  (%small (prim or %resp (call @js_is %j %p1 "retract")))
   (%ml (call @js_is %j %p4 "ml-dsa-87")) (%es (call @js_is %j %p4 "ed25519")) (%ise (prim and %ed %es))
   (%alg (prim or %ml %ise))
   (%early (select %sealed "sealed messages (binaric-msg-sealed-v1) are not accepted"
     (select (prim not %fmt) "not a binaric-msg-v1 document"
-    (select (prim not (prim or %small %adv)) "unknown message kind (note, review, retract, vouch, mute_list, advisory, runtime_advisory)"
+    (select (prim not (prim or %small %adv)) "unknown message kind (advisory, runtime_advisory, advisory_response, retract)"
     (select (prim lt (select %adv 1048576 65536) %size) "message is too large for its kind"
     (select (prim not %alg) "message must be signed with ml-dsa-87" ""))))))
   (%known (prim and %fmt (prim or %small %adv)))
@@ -56,11 +57,15 @@
         (%err (select (prim not %whole) "message has missing, repeated, unknown or malformed fields"
           (select (prim not (prim bytes_eq %dg %dg2)) "payload_blake3 does not match the payload"
           (select (prim not (prim bytes_eq %fp %fp2)) "signer_fingerprint_sha256 does not match the key" ""))))
+        (%form
+          (if (prim str_eq %err "")
+            (then (%f (call @mf_check (select %adv1 "advisory" (select %adv2 "runtime_advisory" (select %resp "advisory_response" "retract"))) %pay %seq)) (results %f))
+            (else (results ""))))
         (%id (bedrock blake3 %msg))
         (%h2 (call @tp_hex %pay)) (%h3 (call @tp_hex %dg)) (%h5 (call @tp_hex %pk)) (%h6 (call @tp_hex %fp)) (%h8 (call @tp_hex %sig))
         (%out (prim bytes_concat (prim str_as_bytes "{\"format\":\"binaric-msg-v1\",\"kind\":\"") %kind (prim str_as_bytes "\",\"payload_hex\":\"") %h2
           (prim str_as_bytes "\",\"payload_blake3\":\"") %h3 (prim str_as_bytes "\",\"signer_alg\":\"") %algn (prim str_as_bytes "\",\"signer_pubkey_hex\":\"") %h5
           (prim str_as_bytes "\",\"signer_fingerprint_sha256\":\"") %h6 (prim str_as_bytes "\",\"seq\":") %digits (prim str_as_bytes ",\"sig_hex\":\"") %h8 (prim str_as_bytes "\"}")))
-        (results (select (prim str_eq %err "") 0 400) %err %id %fp %pk %msg %sig %out))
+        (results (select (prim str_eq %err "") (select (prim str_eq %form "") 0 422) 400) (select (prim str_eq %err "") %form %err) %id %fp %pk %msg %sig %out))
       (else (results %est %early #x"" #x"" #x"" #x"" #x"" #x""))))
   (results %st9 %err9 %id9 %fp9 (select %ise 1 2) %pk9 %msg9 %sig9 %out9))

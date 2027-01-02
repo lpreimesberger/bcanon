@@ -1,0 +1,15 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; What is wrong with the payload of a message of this kind (advisory, runtime_advisory, advisory_response or retract)
+; whose envelope says %seq, or "". The rules are in MESSAGE_FORMS.md. Errors need no JSON escapes.
+(program [] ((%kind str) (%pay bytes) (%seq i64)) -> (str)
+  ((%k %j) (call @json_canonical_minify %pay))
+  (%err
+    (cond
+      ((prim not %k) (results "payload is not valid JSON"))
+      ((prim not (prim bytes_eq %j %pay)) (results "payload must be compact JSON, without white space between tokens"))
+      ((prim str_eq %kind "advisory") (%e (call @mf_advisory %j %seq)) (results %e))
+      ((prim str_eq %kind "runtime_advisory") (%e (call @mf_runtime %j %seq)) (results %e))
+      ((prim str_eq %kind "advisory_response") (%e (call @mf_response %j %seq)) (results %e))
+      (else (%e (call @mf_retract %j %seq)) (results %e))))
+  (results (select (prim str_eq %err "") "" (prim str_concat %kind ": " %err))))
