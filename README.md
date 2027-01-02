@@ -97,9 +97,11 @@ Writing:
 
 What is accepted:
 
-- ML-DSA-87 signers only, unless `--allow-ed25519`. Messages are `note`, `review`, `retract`, `vouch`, `mute_list`
-  (64 KiB), `advisory` and `runtime_advisory` (1 MiB); records are at most 256 KiB. `advisory_response` and sealed
-  messages are refused.
+- ML-DSA-87 signers only, unless `--allow-ed25519`. Messages are `advisory` and `runtime_advisory` (1 MiB),
+  `advisory_response` and `retract` (64 KiB); records are at most 256 KiB. Sealed messages are refused.
+- Each kind of message has a fixed form, described in [MESSAGE_FORMS.md](MESSAGE_FORMS.md): known fields only, in compact
+  JSON, each with its own limits. Relay, ingest and peer all check it. Whether a claim is true is for clients to decide.
+- `note`, `review`, `vouch` and `mute_list` are no longer accepted. Those already in the log stay there and are served.
 - **The `bundle_id` is `BLAKE3("binaric-bundle-v1" || ROOTS section)`**, as records carry it, and not the hash of the
   file. It covers only the roots, and so does the signature in a bundle, so the rest could be changed by anybody. Hence
   a bundle needs a valid signature by the author of an admitted record that names it, no invalid one and at most 16,
@@ -120,6 +122,8 @@ Submissions:
 
 - The checks run cheapest first, with the signature last. So a badly signed copy of an item in the log is a `200`
   duplicate, and one of an item taken down is a `410`.
+- A damaged envelope or an unknown kind of message is a `400`. A whole envelope whose payload breaks the form of its kind
+  is a `422`, and the error names the kind, the field and the rule. The form is checked before the allowlist.
 - The allowlist is read for each submission, so an edit counts at once. If it cannot be read, the answer is 500.
 - The rate limit has fixed windows of 60 s. It counts requests by address, once their head is in order, and validly
   signed records and messages by author. For a proxy on the same host the address is the last `X-Forwarded-For` entry,
@@ -140,6 +144,8 @@ Peering:
   `HARD BREAKER` in the output. After three errors in a row of another kind it waits 60 s, then twice as long each
   time, up to an hour. The state is in `v1/peer-state/`.
 - An item that the peer lists but does not serve, or serves damaged, is tried again at each sync, for at most 256 items.
+- A message that breaks its form, or is of a kind no longer accepted, is refused once: it is not tried again and does not
+  count against the peer, as an honest relay may still serve it from before these rules.
 - The time to read an answer grows with the square of its size, so do not raise `--max-bundle-bytes` far.
 
 ## Layout
