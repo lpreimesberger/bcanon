@@ -1,0 +1,12 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; What is wrong with a payload of this kind under an envelope with %seq, or "". The payload is %a, %n times %unit, and %b.
+(program [] ((%kind str) (%a str) (%unit str) (%n i64) (%b str) (%seq i64)) -> (str)
+  (%u (prim str_as_bytes %unit))
+  (%want (prim mul (prim bytes_len %u) %n))
+  (%many
+    (theta ((%m bytes %u))
+      (results (prim lt (prim bytes_len %m) %want) (prim bytes_concat %m %m))))
+  ((%k %fill) (prim bytes_slice %many 0 %want))
+  (%e (call @mf_check %kind (prim bytes_concat (prim str_as_bytes %a) %fill (prim str_as_bytes %b)) %seq))
+  (results %e))

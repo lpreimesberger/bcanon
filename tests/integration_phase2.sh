@@ -6,7 +6,7 @@
 # their own data directories and ports and run at the same time; the rate limit section takes a minute by design.
 #   tests/integration_phase2.sh                     everything (run build.sh first; DIST=<dir> for other binaries)
 #   tests/integration_phase2.sh --fixtures          only make the fixtures and check them
-#   tests/integration_phase2.sh submit peer ...     only some of: submit bundle ed25519 rollover rate peer breakers
+#   tests/integration_phase2.sh submit peer ...     only some of: submit bundle ed25519 response forms rollover rate peer breakers
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 ROOT=$PWD; DIST=$(realpath -m "${DIST:-dist}")
@@ -59,12 +59,21 @@ q binaric advisory runtime-create --component binaric --affected-before 0.1+9 --
   --key "$K/author.bkey.json" --seq 1 -o "$F/runtime.json"
 msg() { # payload, kind, name, [key]
   q binaric msg sign "$1" --kind "$2" --key "$K/${4:-author}.bkey.json" --seq 1 -o "$F/$3.json"; }
-echo '{"text":"note"}' > p; msg p note note; msg p gossip gossip; msg p note outnote out; msg p note ednote ed
-q binaric msg seal "$F/note.json" --to "$K/author.bpub.json" -o "$F/sealed.json"
-head -c 200000 /dev/zero | tr '\0' 'a' > big; msg big advisory big_advisory; msg big note big_note
-NOTES=140
-for i in $(seq $NOTES); do echo "{\"text\":\"note $i\"}" > "p$i"; done
-seq $NOTES | xargs -P 8 -I{} binaric msg sign p{} --kind note --key "$K/author.bkey.json" --seq 1 -o "$F/n{}.json" > /dev/null
+q binaric advisory respond "$F/advisory.json" --status disputed --rationale $'It is right.\n\tSee "one".' --superseded-by "$CELL" --key "$K/author.bkey.json" --seq 1 -o "$F/response.json"
+retraction() { printf '{"target_hash":"%s","severity":"bug","reason":"%s","seq":1}' "$CELL" "$1"; }
+retraction small > p; msg p retract small; msg p retract outmsg out; msg p retract edmsg ed
+for x in gossip note review vouch mute_list; do msg p "$x" "$x"; done
+q binaric msg seal "$F/small.json" --to "$K/author.bpub.json" -o "$F/sealed.json"
+# Messages that break their form: what an archive of free text would look like, and one small thing wrong in each kind.
+head -c 200000 /dev/zero | tr '\0' 'a' > big; msg big advisory text_advisory; msg big retract big_retract
+base64 -d > png <<< iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC; msg png advisory png_advisory
+printf '{"target_hash":"%s","severity":"bug","title":"","description":"D","seq":1}' "$CELL" > p; msg p advisory form_advisory
+printf '{"component":"binaric","affected_before":"0.1+DEV","severity":"bug","title":"T","description":"D","seq":1}' > p; msg p runtime_advisory form_runtime
+printf '{"advisory_hash":"%s","status":"fixed","rationale":"R","seq":1}' "$CELL" > p; msg p advisory_response form_response
+retraction bad | sed 's/"bug"/"low"/' > p; msg p retract form_retract; msg p retract form_outmsg out
+MSGS=140
+for i in $(seq $MSGS); do retraction "number $i" > "p$i"; done
+seq $MSGS | xargs -P 8 -I{} binaric msg sign p{} --kind retract --key "$K/author.bkey.json" --seq 1 -o "$F/n{}.json" > /dev/null
 
 python3 - "$F" <<'P'
 import json, struct, sys
@@ -74,14 +83,14 @@ def wr(n, b): open(d + n, "wb").write(b)
 def edit(src, out, f):
     j = json.loads(rd(src)); f(j); wr(out, json.dumps(j, ensure_ascii=False).encode())
 flip = lambda h: h[:100] + ("0" if h[100] != "0" else "1") + h[101:]
-for n in ["note", "outnote", "ednote"]:
+for n in ["small", "outmsg", "edmsg", "form_retract"]:
     edit(n + ".json", n + ".badsig.json", lambda j: j.update(sig_hex=flip(j["sig_hex"])))
 for n in ["one", "foreign", "ed"]:
     edit(n + ".pkg.json", n + ".badsig.pkg.json", lambda j: j["signature"].update(sig_hex=flip(j["signature"]["sig_hex"])))
-edit("note.json", "msg_sealed.json", lambda j: j.update(format="binaric-msg-sealed-v1"))
-edit("note.json", "msg_payload.json", lambda j: j.update(payload_hex="00" + j["payload_hex"][2:]))
+edit("small.json", "msg_sealed.json", lambda j: j.update(format="binaric-msg-sealed-v1"))
+edit("small.json", "msg_payload.json", lambda j: j.update(payload_hex="00" + j["payload_hex"][2:]))
 # Trailing white space keeps a document valid, so only its size can be the reason to refuse it.
-for src, size, name in [("one.pkg.json", 256 << 10, "record"), ("note.json", 64 << 10, "note"), ("retract.json", 64 << 10, "retract"),
+for src, size, name in [("one.pkg.json", 256 << 10, "record"), ("response.json", 64 << 10, "response"), ("retract.json", 64 << 10, "retract"),
                         ("advisory.json", 1 << 20, "advisory"), ("runtime.json", 1 << 20, "runtime")]:
     wr(f"max_{name}.json", rd(src).ljust(size)); wr(f"over_{name}.json", rd(src).ljust(size + 1))
 b = rd("two.bnr"); n, = struct.unpack_from("<H", b, 14)
@@ -90,6 +99,12 @@ at = next(o + l - 100 for k, o, l in rows if k == 0x8002)
 wr("two.broken.bnr", b[:at] + bytes([b[at] ^ 1]) + b[at + 1:])
 at = next(o + 30 for k, o, l in rows if k == 3)
 wr("two.damaged.bnr", b[:at] + bytes([b[at] ^ 1]) + b[at + 1:])
+# An advisory of more than 400 KB: a witness with a bundle and long arguments.
+adv = json.loads(bytes.fromhex(json.loads(rd("advisory.json"))["payload_hex"])); one = rd("one.bnr"); n1, = struct.unpack_from("<H", one, 14)
+one = one[:14] + struct.pack("<H", n1 + 1) + b"".join(struct.pack("<HQQ", k, o + 18, l) for k, o, l in (struct.unpack_from("<HQQ", one, 16 + 18 * i) for i in range(n1))) \
+    + struct.pack("<HQQ", 0x9000, len(one) + 18, 60000) + one[16 + 18 * n1:] + bytes(60000)
+adv["witness"] = {"target_hash": adv["target_hash"], "store_bundle_hex": one.hex(), "args": ["x" * 65536], "fuel": 10000, "expected": {"kind": "trap", "detail": "x"}}
+open("big", "w").write(json.dumps(adv, separators=(",", ":")))
 wr("garbage.json", b"{]"); wr("over.bnr", bytes((4 << 20) + 1))
 def pack(parts, table=lambda rows: rows): # (kind, bytes) in file order, and a change of the table
     at = 16 + 18 * len(parts); rows = []
@@ -119,16 +134,18 @@ for n, v in [("upper", h.upper()), ("short", h[:-1]), ("long", h + "0"), ("other
 del j["bundle_file_blake3"]; wr("seven.removed.pkg.json", json.dumps(j).encode())
 e = parts_of(rd("edone.bnr")); wr("edone.sidecar.bnr", pack(e + [(0x9000, b"a")]))
 P
+msg big advisory big_advisory
 id() { "$V" object "$1" "$F/$2"; }
+cli_id() { binaric msg verify "$F/$1" --trust "$K/author.bpub.json" --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["message_id"])'; }
 REC=$(id record one.pkg.json); BUN=$(id bundle one.bnr); REC2=$(id record two.pkg.json); BUN2=$(id bundle two.bnr)
-RETRACT=$(id msg retract.json); ADV=$(id msg advisory.json); RUNTIME=$(id msg runtime.json); NOTE=$(id msg note.json)
-OUTNOTE=$(id msg outnote.json); OUTREC=$(id record foreign.pkg.json); OUTBUN=$(id bundle foreign.bnr)
+RETRACT=$(id msg retract.json); ADV=$(id msg advisory.json); RUNTIME=$(id msg runtime.json);
+OUTMSG=$(id msg outmsg.json); RESPONSE=$(cli_id response.json); OUTREC=$(id record foreign.pkg.json); OUTBUN=$(id bundle foreign.bnr)
 "$V" pin-record "$F/legacy.six.pkg.json" "$F/six.odd.bnr" "$K/author.bkey.json" > "$F/six.pkg.json"
 if ! binaric bundle verify "$F/six.odd.bnr" > /dev/null 2>&1; then echo "fixture: the CLI refuses six.odd.bnr"; exit 1; fi
 for x in dupkind critical cutsig badroots extrabad imports meta; do
   if binaric bundle verify "$F/two.$x.bnr" > /dev/null 2>&1; then echo "fixture: the CLI takes two.$x.bnr"; exit 1; fi; done
 if [ "$(field "$F/one.pkg.json" bundle_id)" != "$BUN" ]; then echo "fixture: the record does not name its bundle"; exit 1; fi
-for x in "msg note.badsig" "msg outnote.badsig" "record one.badsig.pkg" "record foreign.badsig.pkg"; do
+for x in "msg small.badsig" "msg outmsg.badsig" "record one.badsig.pkg" "record foreign.badsig.pkg"; do
   if "$V" object "${x% *}" "$F/${x#* }.json" > /dev/null 2>&1; then echo "fixture: $x has a good signature"; exit 1; fi; done
 printf '{"format":"binaric-canon-allowlist/1","allowed_fps":["%s","%s"]}' "$ED_FP" "$AUTHOR_FP" > allow.json
 
@@ -170,14 +187,16 @@ want = {"status": j.get("status"), "kind": sys.argv[2], "id": sys.argv[3], "head
 if j.get("status") == "accepted": want["log_seq"] = h["total_entries"] - 1
 print(j["status"] if j == want and j["status"] in ("accepted", "duplicate") else f"{j} instead of {want}")
 P
-read -r P1 P2 P3 P4 P5 P6 P7 P8 P9 P10 P11 P12 P13 P14 P15 P16 P17 P18 <<< "$(python3 -c '
+read -r P1 P2 P3 P4 P5 P6 P7 P8 P9 P10 P11 P12 P13 P14 P15 P16 P17 P18 P19 P20 <<< "$(python3 -c '
 import socket
-s = [socket.socket() for _ in range(18)]
+s = [socket.socket() for _ in range(20)]
 for x in s: x.bind(("127.0.0.1", 0))
 print(*(x.getsockname()[1] for x in s))')"
 if [ "${1:-}" = --fixtures ]; then echo "fixtures are fine"; exit; fi
 for b in bcanon_ingest bcanon_serve bcanon_relay bcanon_peer; do
   [ -x "$DIST/$b" ] || { echo "$DIST/$b is missing: run ./build.sh"; exit 1; }; done
+
+(cd "$ROOT"; q binaric compile test/t_log_any.sexpr --store .binaric -o "$W/log_any")
 
 # ---- helpers for the sections; each runs in its own directory with its own $T, $D, $PORT ---------------------
 start() { # log file, words that show it is ready, command
@@ -223,6 +242,7 @@ refused() { # name, status (a pattern), kind, file, curl arguments
   case $st in $want) ;; *) bad "$name: status $st, want $want: $(head -c 200 "$T/b")"; return;; esac
   if [ "$(hdr Content-Type)" != application/json ] || ! error_body 2> /dev/null; then bad "$name: $st without a JSON error: $(head -c 200 "$T/b")"
   else is "$name" "$(tree "$D")" "$before"; fi; }
+says() { is "  error" "$(field "$T/b" error 2>&1)" "$1"; }
 raw() { python3 "$W/raw.py" "$PORT" "$@"; }
 marker() { od -An -v -tx1 "$D/v1/expected-bundle/$1" | tr -d ' \n'; } # in hex, to see every byte
 line() { printf '%s %s\n' "$1" "$(field "$F/$2" bundle_file_blake3)" | od -An -v -tx1 | tr -d ' \n'; } # fingerprint, record
@@ -231,10 +251,10 @@ line() { printf '%s %s\n' "$1" "$(field "$F/$2" bundle_file_blake3)" | od -An -v
 cli() { timeout 60 binaric canon submit --relay "http://127.0.0.1:$PORT" --trust "$D/relay.bpub.json" "$@"; }
 
 section_submit() {
-  D=$T/data; PORT=$P1; newdir "$D" relay; relay "$D" relay "$PORT" --rate-limit-per-min 1000000; serve "$D" "$P2"
+  local x name before; D=$T/data; PORT=$P1; newdir "$D" relay; relay "$D" relay "$PORT" --rate-limit-per-min 1000000; serve "$D" "$P2"
   refused "a bundle before its record" 403 bundle one.bnr
   # Once an item is in the log, a copy with a bad signature is a duplicate: that check comes first.
-  refused "message with a bad signature" 400 msg note.badsig.json
+  refused "message with a bad signature" 400 msg small.badsig.json
   refused "record with a bad signature" 400 record one.badsig.pkg.json
   added "record" record one.pkg.json "$REC"
   again "record in the log, sent with a bad signature" record one.badsig.pkg.json "$REC"
@@ -253,20 +273,35 @@ section_submit() {
   refused "record over 256 KiB" 413 record over_record.json
   refused "advisory over 1 MiB" 413 msg over_advisory.json
   refused "bundle over 4 MiB" 413 bundle over.bnr
-  refused "note over 64 KiB" 413 msg over_note.json
-  refused "note with a 200 KB payload" 413 msg big_note.json
+  refused "retract over 64 KiB" 413 msg over_retract.json
+  refused "advisory_response over 64 KiB" 413 msg over_response.json
+  refused "retract with a 200 KB payload" 413 msg big_retract.json
   refused "orphan bundle" 403 bundle orphan.bnr
   refused "message with another payload" 400 msg msg_payload.json
-  refused "message of an unknown signer" 403 msg outnote.json
+  refused "message of an unknown signer" 403 msg outmsg.json
   refused "record of an unknown author" 403 record foreign.pkg.json
-  refused "unknown signer and bad signature: allowlist first" 403 msg outnote.badsig.json
+  refused "unknown signer and bad signature: allowlist first" 403 msg outmsg.badsig.json
   refused "unknown author and bad signature: allowlist first" 403 record foreign.badsig.pkg.json
   refused "sealed message" 400 msg sealed.json; refused "sealed format in a plain envelope" 400 msg msg_sealed.json
-  refused "unknown message kind" 400 msg gossip.json
+  for x in gossip note review vouch mute_list; do refused "unknown message kind: $x" 400 msg "$x.json"; says "unknown message kind (advisory, runtime_advisory, advisory_response, retract)"; done
+  # A payload that breaks its form. The form comes before the allowlist and the signature, and ingest says the same.
+  while IFS='|' read -r x name; do
+    refused "form: $x" 422 msg "$x.json"; says "$name"; is "  status line" "$(head -n 1 "$T/h" | tr -d '\r')" "HTTP/1.1 422 Unprocessable Content"
+    is "  ingest says the same" "$(ingest "$D" relay --kind msg --file "in/$x.json" 2>&1)" "bcanon_ingest: $name"; done <<R
+text_advisory|advisory: payload is not valid JSON
+png_advisory|advisory: payload is not valid JSON
+form_advisory|advisory: title must be 1 to 256 bytes of text
+form_runtime|runtime_advisory: affected_before must be a release such as 0.1+45
+form_response|advisory_response: status must be acknowledged or disputed
+form_retract|retract: severity must be bug, security or critical
+form_outmsg|retract: severity must be bug, security or critical
+form_retract.badsig|retract: severity must be bug, security or critical
+R
+  no "canon submit of a broken form" cli --msg "$F/form_retract.json"
   refused "garbage as a message" 400 msg garbage.json; refused "garbage as a record" 400 record garbage.json
   refused "garbage as a bundle" 400 bundle garbage.json
-  refused "a record as a message" 400 msg one.pkg.json; refused "a message as a record" 400 record note.json
-  refused "Ed25519 message, though allowlisted" 403 msg ednote.json
+  refused "a record as a message" 400 msg one.pkg.json; refused "a message as a record" 400 record small.json
+  refused "Ed25519 message, though allowlisted" 403 msg edmsg.json
   refused "Ed25519 record, though allowlisted" 403 record ed.pkg.json
   # The id of a bundle covers only its roots, so what else is in it must not come from a stranger.
   added "second record" record two.pkg.json "$REC2"
@@ -276,7 +311,7 @@ section_submit() {
   refused "its bundle with a damaged object" 400 bundle two.damaged.bnr
   added "its real bundle" bundle two.bnr "$BUN2"
 
-  local before h want name head size; before=$(tree "$D"); h='HTTP/1.1\r\nHost: x\r\n'
+  local h want head size; before=$(tree "$D"); h='HTTP/1.1\r\nHost: x\r\n'
   while IFS='|' read -r want name head size; do is "$name" "$(raw "$head" "$size")" "$want json whole soon"; done <<R
 413|record too large, no body sent|POST /v1/submit/record ${h}Content-Length: 262145\r\n\r\n|0
 413|message too large, no body sent|POST /v1/submit/msg ${h}Content-Length: 1048577\r\n\r\n|0
@@ -303,7 +338,7 @@ R
   raw "POST /v1/submit/msg ${h}Content-Length: 1000\r\n\r\n" 10 half > /dev/null
   is "POST to a read path" "$(http --data x "http://127.0.0.1:$PORT/v1/log/head")" 405
   is "none of this changed the relay" "$(tree "$D")" "$before"
-  is "a client that sends Expect: 100-continue" "$(http -H 'Content-Type: application/json' -H 'Expect: 100-continue' --data-binary "@$F/note.json" "http://127.0.0.1:$PORT/v1/submit/msg")" 201
+  is "a client that sends Expect: 100-continue" "$(http -H 'Content-Type: application/json' -H 'Expect: 100-continue' --data-binary "@$F/small.json" "http://127.0.0.1:$PORT/v1/submit/msg")" 201
   if [ "$(tr -d '\r' < "$T/h" | grep -c '^HTTP/')" -gt 2 ]; then bad "  too many answers"; fi
 
   # A change of the allowlist counts without a restart. A broken one must let nobody in.
@@ -333,7 +368,7 @@ R
   yes "binaric canon sync --relay" timeout 60 binaric canon sync --relay "http://127.0.0.1:$PORT" --trust "$D/relay.bpub.json" --cache "$T/cache"
   yes "canon submit --msg" cli --msg "$F/n2.json"; yes "canon submit --msg again" cli --msg "$F/n2.json"
   yes "canon submit --record --bundle" cli --record "$F/one.pkg.json" --bundle "$F/one.bnr"
-  no "canon submit of an unknown signer" cli --msg "$F/outnote.json"
+  no "canon submit of an unknown signer" cli --msg "$F/outmsg.json"
 
   # Takedown, while both servers run.
   not_taken() { local n=$1 b c=0; shift; b=$(tree "$D"); ingest "$D" relay --takedown "$@" > "$T/o" 2> "$T/e" || c=$?
@@ -438,18 +473,18 @@ section_bundle() {
 
 section_ed25519() {
   D=$T/data; newdir "$D" relay; relay "$D" relay "$P18"; relay "$D" relay "$P3" --allow-ed25519 --max-bundle-bytes 5000000; PORT=$P3
-  refused "Ed25519 message with a bad signature" 400 msg ednote.badsig.json
+  refused "Ed25519 message with a bad signature" 400 msg edmsg.badsig.json
   refused "Ed25519 record with a bad signature" 400 record ed.badsig.pkg.json
-  for x in "msg ednote.json" "record ed.pkg.json"; do is "Ed25519 ${x% *}" "$(post "${x% *}" "${x#* }")" 201; done
+  for x in "msg edmsg.json" "record ed.pkg.json"; do is "Ed25519 ${x% *}" "$(post "${x% *}" "${x#* }")" 201; done
   PORT=$P18; refused "Ed25519 bundle without --allow-ed25519" 403 bundle edone.bnr; no "  also by ingest" ingest "$D" relay --kind bundle --file in/edone.bnr
   PORT=$P3; refused "Ed25519 bundle, altered" 400 bundle edone.sidecar.bnr
   cp -r "$D" "$T/copy"; yes "  ingest --allow-ed25519" ingest "$T/copy" relay --kind bundle --file in/edone.bnr --allow-ed25519
   added "Ed25519 bundle" bundle edone.bnr "$(field "$F/ed.pkg.json" bundle_id)"
   is "all three are logged" "$(total_of "$D")" 3
   rm -r "$T/copy"; newdir "$T/copy" relay
-  for x in "msg ednote" "record ed.pkg"; do no "ingest: Ed25519 ${x% *}" ingest "$T/copy" relay --kind "${x% *}" --file "in/${x#* }.json"
+  for x in "msg edmsg" "record ed.pkg"; do no "ingest: Ed25519 ${x% *}" ingest "$T/copy" relay --kind "${x% *}" --file "in/${x#* }.json"
     yes "  with --allow-ed25519" ingest "$T/copy" relay --kind "${x% *}" --file "in/${x#* }.json" --allow-ed25519; done
-  is "ML-DSA-87 still works" "$(post msg note.json)" 201
+  is "ML-DSA-87 still works" "$(post msg small.json)" 201
   refused "--max-bundle-bytes raises the limit" 400 bundle over.bnr
 }
 
@@ -490,14 +525,14 @@ section_rate() {
   is "five requests of one client" "$(times 5 post msg garbage.json)" "5 400"
   refused "the sixth" 429 msg garbage.json
   wait=$(hdr Retry-After); if [[ $wait =~ ^[0-9]+$ ]] && [ "$wait" -ge 1 ] && [ "$wait" -le 60 ]; then ok "  Retry-After"; else bad "  Retry-After: '$wait'"; fi
-  refused "a good message is refused too" 429 msg note.json
+  refused "a good message is refused too" 429 msg small.json
   is "reading is not limited" "$(times 10 http "http://127.0.0.1:$PORT/v1/log/head")" "10 200"
   is "a size over the cap is found first" "$(post record over_record.json)" 413
   is "another client behind the proxy" "$(from 192.0.2.1 msg garbage.json)" 400
   for i in 1 2 3 4 5; do codes+="$(from "198.51.100.$i, 192.0.2.2" msg garbage.json) "; done
   is "only the last X-Forwarded-For entry counts" "$codes$(from "198.51.100.9, 192.0.2.2" msg garbage.json)" "400 400 400 400 400 429"
   is "requests refused for their size are not counted" "$(times 8 from 192.0.2.3 record over_record.json) $(from 192.0.2.3 msg garbage.json)" "8 413 400"
-  codes=; for i in $(seq 8); do codes+="$(from "203.0.113.$i" msg note.badsig.json) "; done
+  codes=; for i in $(seq 8); do codes+="$(from "203.0.113.$i" msg small.badsig.json) "; done
   is "forged messages do not use up the author's budget" "$codes" "400 400 400 400 400 400 400 400 "
   codes=; for i in 1 2 3 4 5; do codes+="$(from "203.0.113.2$i" msg "n$i.json") "; done
   is "five messages of an author from five clients" "$codes" "201 201 201 201 201 "
@@ -528,10 +563,10 @@ section_peer() {
   A=$T/a; newdir "$A" relay
   put "$A" relay bundle one.bnr; put "$A" relay record one.pkg.json two.pkg.json; put "$A" relay bundle two.bnr # one.bnr comes before its record
   put "$A" relay record foreign.pkg.json; put "$A" relay bundle foreign.bnr orphan.bnr
-  put "$A" relay msg retract.json outnote.json advisory.json runtime.json
+  put "$A" relay msg retract.json outmsg.json advisory.json runtime.json
   serve "$A" "$P6"; start "$T/tls" listening python3 "$ROOT/tests/tls_proxy.py" "$P7" "$P6" "$W/leaf.pem" "$W/leaf.key"
   local own=("record/$REC" "record/$REC2" "bundle/$BUN" "bundle/$BUN2" "msg/$RETRACT" "msg/$ADV" "msg/$RUNTIME") before x i n
-  local strange=("record/$OUTREC" "bundle/$OUTBUN" "msg/$OUTNOTE" "bundle/$(id bundle orphan.bnr)")
+  local strange=("record/$OUTREC" "bundle/$OUTBUN" "msg/$OUTMSG" "bundle/$(id bundle orphan.bnr)")
 
   B=$T/http; newdir "$B" other; peers "$B" "http://127.0.0.1:$P6"; once "pull over http" 0 "$B"
   has "  everything of allowlisted authors" "$B" "${own[@]}"; lacks "  nothing of others" "$B" "${strange[@]}"
@@ -600,6 +635,49 @@ P
   has "--interval-secs picks up a new entry" "$B" "$n"; stop "$x"; verified "  after it" "$B"
 }
 
+# What the CLI writes as an author's answer goes in by submission and comes out by sync and by peering.
+section_response() {
+  A=$T/data; D=$A; PORT=$P19; newdir "$D" relay; relay "$D" relay "$PORT"
+  is "verifier and CLI agree on the id of an advisory_response" "$(id msg response.json 2>&1)" "$RESPONSE"
+  yes "canon submit of an advisory_response" cli --msg "$F/response.json"
+  has "  stored" "$D" "msg/$RESPONSE"; is "  log" "$(total_of "$D")" 1; verified "  after it" "$D"
+  again "  again" msg response.json "$RESPONSE"; again "  of exactly 64 KiB" msg max_response.json "$RESPONSE"
+  yes "canon sync" timeout 60 binaric canon sync --relay "http://127.0.0.1:$PORT" --trust "$D/relay.bpub.json" --cache "$T/cache"
+  yes "  it came back" python3 - "$F/response.json" "$T/cache/advisories" <<'P'
+import json, pathlib, sys
+want = json.load(open(sys.argv[1]))
+assert any(json.loads(f.read_bytes()) == want for f in pathlib.Path(sys.argv[2]).rglob("*.bmsg.json"))
+P
+  B=$T/other; newdir "$B" other; peers "$B" "http://127.0.0.1:$PORT"; once "pull of an advisory_response" 0 "$B"
+  has "  it came" "$B" "msg/$RESPONSE"; yes "  the same bytes" cmp "$A/v1/msg/$RESPONSE" "$B/v1/msg/$RESPONSE"; verified "  after it" "$B"
+}
+
+# A peer from before the message forms, honest but with messages that are refused now.
+section_forms() {
+  local x o broken note bad gets; A=$T/a; newdir "$A" relay; serve "$A" "$P20"
+  old() { o=$(cd "$A" && "$W/log_any" --fs-root "$A" --key-slot "relay=file://$K/relay.hex" --binaric-end "in/$1" "$2" 2>&1) || bad "setup: log $1: $o"; }
+  broken=$(cli_id form_retract.json); note=$(cli_id note.json); bad=$(cli_id n1.json)
+  python3 - "$A/in/" <<'P'
+import json, sys
+def stored(src, out, f=lambda j: None): # compact and format first, as a relay stores it
+    j = json.load(open(sys.argv[1] + src)); f(j); json.dump({"format": j.pop("format"), **j}, open(sys.argv[1] + out, "w"), separators=(",", ":"))
+stored("form_retract.json", "old1"); stored("note.json", "old2")
+stored("n1.json", "old3", lambda j: j.update(payload_hex="00" + j["payload_hex"][2:]))
+P
+  old old1 "$broken"; old old2 "$note"; old old3 "$bad"; put "$A" relay msg small.json
+  B=$T/other; newdir "$B" other; peers "$B" "http://127.0.0.1:$P20"; once "pull from a relay with old messages" 0 "$B"
+  yes "  a broken form is refused" grep -q "msg $broken refused: retract: severity must be" "$T/o"
+  yes "  so is a kind no longer taken" grep -q "msg $note refused: unknown message kind" "$T/o"
+  yes "  damage is something else" grep -q "msg $bad is served damaged" "$T/o"
+  lacks "  none is taken" "$B" "msg/$broken" "msg/$note" "msg/$bad"; has "  what follows is" "$B" "msg/$(id msg small.json)"; is "  log" "$(total_of "$B")" 1
+  once "pull again" 0 "$B"; once "and again" 0 "$B"
+  gets() { grep -c "GET /v1/msg/$1 " "$T/serve.$P20"; }
+  is "  only the damaged one is tried again" "$(gets "$broken") $(gets "$note") $(gets "$bad")" "1 1 3"
+  for x in "$broken" "$note"; do is "  an old message is still served" "$(http "http://127.0.0.1:$P20/v1/msg/$x")" 200; done
+  is "  nothing counts against the peer" "$(state "$B" consecutive_errors) $(state "$B" cooldown_until_unix) '$(state "$B" hard_trip_reason)'" "0 0 ''"
+  verified "  after it" "$B"
+}
+
 section_breakers() {
   A=$T/a; newdir "$A" relay; put "$A" relay msg retract.json advisory.json; cp -r "$A" "$T/old"
   put "$A" relay msg n1.json; cp -r "$A" "$T/fork"; put "$A" relay msg n2.json; put "$T/fork" relay msg n3.json
@@ -645,7 +723,7 @@ P
 }
 
 # ---- run ----------------------------------------------------------------------------------------------------
-LIST=("$@"); if [ $# = 0 ]; then LIST=(submit bundle ed25519 rollover rate peer breakers); fi
+LIST=("$@"); if [ $# = 0 ]; then LIST=(submit bundle ed25519 response forms rollover rate peer breakers); fi
 JOBS=()
 for s in "${LIST[@]}"; do
   mkdir "$W/$s"

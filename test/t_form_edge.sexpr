@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; True when the payload of @t_form is good with %n times %unit, and with one more it has the error %err.
+(program [] ((%kind str) (%a str) (%unit str) (%n i64) (%b str) (%err str)) -> (bool)
+  (%in (call @t_form %kind %a %unit %n %b 7))
+  (%out (call @t_form %kind %a %unit (prim add %n 1) %b 7))
+  (results (prim and (prim str_eq %in "") (prim str_eq %out %err))))

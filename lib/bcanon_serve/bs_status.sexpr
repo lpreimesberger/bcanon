@@ -5,4 +5,4 @@
   (results (select (prim eq %code 200) "200 OK" (select (prim eq %code 304) "304 Not Modified" (select (prim eq %code 400) "400 Bad Request"
     (select (prim eq %code 404) "404 Not Found" (select (prim eq %code 405) "405 Method Not Allowed" (select (prim eq %code 410) "410 Gone"
     (select (prim eq %code 201) "201 Created" (select (prim eq %code 403) "403 Forbidden" (select (prim eq %code 411) "411 Length Required"
-    (select (prim eq %code 413) "413 Payload Too Large" (select (prim eq %code 429) "429 Too Many Requests" "500 Internal Server Error")))))))))))))
+    (select (prim eq %code 413) "413 Payload Too Large" (select (prim eq %code 422) "422 Unprocessable Content" (select (prim eq %code 429) "429 Too Many Requests" "500 Internal Server Error"))))))))))))))

@@ -328,3 +328,59 @@ fn a_taken_down_entry_needs_a_valid_receipt_and_no_object() {
     assert!(verify_relay(&tree, &pk).unwrap_err().contains("signature"));
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+fn message(kind: &str, payload: &str, seq: u64) -> Vec<u8> {
+    let (sk, pk) = key();
+    let digest = blake3::hash(payload.as_bytes());
+    let mut signed = b"binaric-msg-v1\0".to_vec();
+    let fields: [&[u8]; 6] = [
+        b"binaric-msg-v1",
+        kind.as_bytes(),
+        digest.as_bytes(),
+        b"ml-dsa-87",
+        &pk,
+        &seq.to_be_bytes(),
+    ];
+    for field in fields {
+        signed.extend((field.len() as u32).to_be_bytes());
+        signed.extend(field);
+    }
+    let doc = json!({
+        "format": "binaric-msg-v1", "kind": kind, "payload_hex": hex(payload.as_bytes()),
+        "payload_blake3": digest.to_hex().as_str(), "signer_alg": "ml-dsa-87", "signer_pubkey_hex": hex(&pk),
+        "signer_fingerprint_sha256": hex(&sha256(&pk)), "seq": seq,
+        "sig_hex": sign(&sk, &signed, b"binaric-msg-v1"),
+    });
+    doc.to_string().into_bytes()
+}
+
+#[test]
+fn former_messages_are_served_but_no_longer_accepted() {
+    let served = |raw: &[u8]| objects::object_id("msg", raw);
+    for kind in ["note", "review", "vouch", "mute_list"] {
+        let raw = message(kind, "{\"text\": \"hi\"}\n", 1);
+        served(&raw).unwrap();
+        assert!(objects::submission_id(&raw)
+            .unwrap_err()
+            .contains("not accepted"));
+    }
+    // So is a kind still on the list, from before it had a form.
+    let old = message("retract", "{\"text\": \"hi\"}\n", 1);
+    served(&old).unwrap();
+    assert!(objects::submission_id(&old)
+        .unwrap_err()
+        .starts_with("retract: "));
+    assert!(served(&message("gossip", "{}", 1)).is_err());
+
+    let hash = "a".repeat(64);
+    let payload = format!(
+        "{{\"advisory_hash\":\"{hash}\",\"status\":\"disputed\",\"rationale\":\"no\",\"seq\":3}}"
+    );
+    let raw = message("advisory_response", &payload, 3);
+    assert_eq!(objects::submission_id(&raw), served(&raw));
+    assert!(objects::submission_id(&message("advisory_response", &payload, 4)).is_err());
+    let forged = String::from_utf8(raw)
+        .unwrap()
+        .replace("\"seq\":3", "\"seq\":4");
+    assert!(objects::submission_id(forged.as_bytes()).is_err());
+}

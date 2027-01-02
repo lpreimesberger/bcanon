@@ -1,8 +1,8 @@
 #!/bin/bash
 # SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
 # SPDX-License-Identifier: MIT
-# The tests of binaric.json, three native ones that need a key or more fuel than `project test` gives, and the
-# verifier's own tests, all at the same time. Run build.sh first.
+# The tests of binaric.json, four native ones that need a key or more fuel than `project test` gives, and the
+# verifier's own tests and its vectors of the message forms, all at the same time. Run build.sh first.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
@@ -19,8 +19,9 @@ native() {
   if "$W/$1" > /dev/null; then echo "PASS $1 (native)"; else echo "FAIL $1 (native)"; return 1; fi; }
 pids=()
 for i in 0 1 2 3; do manifest "$i" & pids+=($!); done
-for t in t_head_sign t_takedown_sign t_chunks; do native "$t" & pids+=($!); done
+for t in t_head_sign t_takedown_sign t_chunks t_form_limits; do native "$t" & pids+=($!); done
 cargo test --quiet --offline --manifest-path tests/verifier/Cargo.toml & pids+=($!)
+./tests/forms.sh & pids+=($!)
 bad=0
 for p in "${pids[@]}"; do wait "$p" || bad=1; done
 pass=$(cat "$W"/*.res | grep -c '"status": "PASS"' || true)

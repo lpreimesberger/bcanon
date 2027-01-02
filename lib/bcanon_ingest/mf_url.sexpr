@@ -1,0 +1,15 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; True when the string at %p is text of at most 512 bytes that starts with https:// and has no spaces and no escapes.
+(program [] ((%j bytes) (%p i64)) -> (bool)
+  ((%t %n %e) (call @mf_text %j %p 512 0))
+  (%ok
+    (if %t
+      (then
+        ((%k %s) (prim bytes_slice %j (prim add %p 1) (prim sub (prim sub %e %p) 2)))
+        ((%esc %ex) (prim bytes_find %s 0 #x"5c"))
+        ((%kh %h) (prim bytes_slice %s 0 8))
+        ((%sp %x) (prim bytes_find %s 0 #x"20"))
+        (results (prim and (prim and %k %kh) (prim and (prim bytes_eq %h (prim str_as_bytes "https://")) (prim not (prim or %sp %esc))))))
+      (else (results false))))
+  (results %ok))

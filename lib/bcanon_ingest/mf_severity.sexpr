@@ -1,0 +1,5 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; True for a severity at %p: bug, security or critical.
+(program [] ((%j bytes) (%p i64)) -> (bool)
+  (results (prim or (call @js_is %j %p "bug") (prim or (call @js_is %j %p "security") (call @js_is %j %p "critical")))))

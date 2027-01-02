@@ -1,0 +1,36 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; What is wrong with the payload of a runtime_advisory, or "".
+(program [] ((%j bytes) (%seq i64)) -> (str)
+  ((%e %t) (call @mf_fields %j 0 "" " component affected_before severity title description seq os affected_from affected_effects url " 6))
+  (%c (call @tp_u32 %t 0)) (%os (call @tp_u32 %t 24)) (%from (call @tp_u32 %t 28)) (%eff (call @tp_u32 %t 32)) (%url (call @tp_u32 %t 36))
+  (%err
+    (if (prim str_eq %e "")
+      (then
+        (%kc (prim or (prim or (call @js_is %j %c "binaric") (call @js_is %j %c "binaric-ui")) (prim or (call @js_is %j %c "binaric-embed") (call @js_is %j %c "any"))))
+        ((%kb %b0 %b1 %b2) (call @mf_release %j (call @tp_u32 %t 4)))
+        (%ks (call @mf_severity %j (call @tp_u32 %t 8)))
+        ((%kt %n1 %e1) (call @mf_text %j (call @tp_u32 %t 12) 256 0))
+        ((%kd %n2 %e2) (call @mf_text %j (call @tp_u32 %t 16) 16384 1))
+        (%kq (call @mf_seq %j (call @tp_u32 %t 20) %seq))
+        (%ko (prim or (prim or (prim eq %os 0) (call @js_is %j %os "any")) (prim or (call @js_is %j %os "linux") (prim or (call @js_is %j %os "windows") (call @js_is %j %os "macos")))))
+        ((%kf %f0 %f1 %f2) (call @mf_release %j %from))
+        (%less (prim or (prim lt %f0 %b0) (prim and (prim eq %f0 %b0) (prim or (prim lt %f1 %b1) (prim and (prim eq %f1 %b1) (prim lt_u %f2 %b2))))))
+        ; All names once are below 512 bytes. A longer array is not read: its cost is quadratic. Nor is one with an escape.
+        ((%ke %raw) (prim bytes_slice %j %eff (prim sub (call @tp_js_skip %j %eff) %eff)))
+        ((%esc %ex) (prim bytes_find %raw 0 #x"5c"))
+        (%short (prim and (prim lt (prim bytes_len %raw) 512) (prim not %esc)))
+        (%kx (if (prim or (prim eq %eff 0) (prim not %short)) (then (results (prim eq %eff 0))) (else ((%k %m) (call @bi_effects %j %eff)) (results %k))))
+        (%ku (prim or (prim eq %url 0) (call @mf_url %j %url)))
+        (results (select (prim not %kc) "component must be binaric, binaric-ui, binaric-embed or any"
+          (select (prim not %kb) "affected_before must be a release such as 0.1+45"
+          (select (prim not %ks) "severity must be bug, security or critical"
+          (select (prim not %kt) "title must be 1 to 256 bytes of text"
+          (select (prim not %kd) "description must be 1 to 16384 bytes of text"
+          (select (prim not %kq) "seq must be the seq of the envelope"
+          (select (prim not %ko) "os must be any, linux, windows or macos"
+          (select (prim not (prim or (prim eq %from 0) (prim and %kf %less))) "affected_from must be a release lower than affected_before"
+          (select (prim not %kx) "affected_effects must be names of effects, none repeated"
+          (select (prim not %ku) "url must be at most 512 bytes of text, start with https:// and have no spaces or escapes" ""))))))))))))
+      (else (results %e))))
+  (results %err))

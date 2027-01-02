@@ -1,0 +1,18 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; What is wrong with the payload of a retract, or "".
+(program [] ((%j bytes) (%seq i64)) -> (str)
+  ((%e %t) (call @mf_fields %j 0 "" " target_hash severity reason seq superseded_by " 4))
+  (%by (call @tp_u32 %t 16))
+  ((%kh %h) (call @js_hash %j (call @tp_u32 %t 0)))
+  (%ks (call @mf_severity %j (call @tp_u32 %t 4)))
+  ((%kr %n %x) (call @mf_text %j (call @tp_u32 %t 8) 1024 1))
+  (%kq (call @mf_seq %j (call @tp_u32 %t 12) %seq))
+  ((%kb %b) (call @js_hash %j %by))
+  (results (select (prim not (prim str_eq %e "")) %e
+    (select (prim not %kh) "target_hash must be 64 lowercase hex digits"
+    (select (prim not %ks) "severity must be bug, security or critical"
+    (select (prim not %kr) "reason must be 1 to 1024 bytes of text"
+    (select (prim not %kq) "seq must be the seq of the envelope"
+    (select (prim not (prim or %kb (prim eq %by 0))) "superseded_by must be 64 lowercase hex digits"
+    (select (prim and %kb (prim bytes_eq %b %h)) "superseded_by must not be target_hash" "")))))))))

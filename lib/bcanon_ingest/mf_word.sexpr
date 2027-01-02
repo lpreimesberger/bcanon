@@ -1,0 +1,12 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Word %i of %names, which has a space before and after each word.
+(program [] ((%names bytes) (%i i64)) -> (str)
+  ((%n9 %at9)
+    (theta ((%n i64 0) (%at i64 0))
+      ((%k %s) (prim bytes_find %names %at #x"20"))
+      (results (prim and %k (prim lt %n %i)) (prim add %n 1) (prim add %s 1))))
+  ((%k %e) (prim bytes_find %names %at9 #x"20"))
+  ((%ks %w) (prim bytes_slice %names %at9 (prim sub %e %at9)))
+  ((%ku %t) (prim str_from_bytes %w))
+  (results %t))

@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; True when the string at %p is the lowercase hex of a .bnr file with a valid header and section table.
+(program [] ((%j bytes) (%p i64)) -> (bool)
+  ((%k %b) (call @js_hex %j %p))
+  (%ok (if %k (then ((%s %t) (call @bi_sections %b)) (results %s)) (else (results false))))
+  (results %ok))

@@ -1,16 +1,18 @@
 ; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
 ; SPDX-License-Identifier: MIT
-; The status and error for a note of the pattern key with a signature of zeros, with that key on the allowlist or not.
-(program [crypto] ((%format str) (%alg str) (%size i64) (%listed bool)) -> (str)
+; The status and error for a message of the pattern key with a signature of zeros, with that key on the allowlist or not.
+(program [crypto] ((%kind str) (%payload str) (%format str) (%alg str) (%size i64) (%listed bool)) -> (str)
   (%pk (call @t_pattern_key))
   (%fp (bedrock sha256 %pk))
   ((%n9 %zeros)
     (theta ((%n i64 0) (%z bytes #x"00"))
       (results (prim lt %n 12) (prim add %n 1) (prim bytes_concat %z %z))))
   ((%k0 %sig) (prim bytes_slice %zeros 0 4627))
-  (%dg (bedrock blake3 #x"6869"))
+  (%pay (prim str_as_bytes %payload))
+  (%dg (bedrock blake3 %pay)) (%xpay (call @tp_hex %pay))
   (%xpk (call @tp_hex %pk)) (%xfp (call @tp_hex %fp)) (%xsig (call @tp_hex %sig)) (%xdg (call @tp_hex %dg))
-  (%doc (prim bytes_concat (prim str_as_bytes "{\"format\":\"") (prim str_as_bytes %format) (prim str_as_bytes "\",\"kind\":\"note\",\"payload_hex\":\"6869\",\"payload_blake3\":\"") %xdg
+  (%doc (prim bytes_concat (prim str_as_bytes "{\"format\":\"") (prim str_as_bytes %format) (prim str_as_bytes "\",\"kind\":\"") (prim str_as_bytes %kind)
+    (prim str_as_bytes "\",\"payload_hex\":\"") %xpay (prim str_as_bytes "\",\"payload_blake3\":\"") %xdg
     (prim str_as_bytes "\",\"signer_alg\":\"") (prim str_as_bytes %alg) (prim str_as_bytes "\",\"signer_pubkey_hex\":\"") %xpk (prim str_as_bytes "\",\"signer_fingerprint_sha256\":\"") %xfp
     (prim str_as_bytes "\",\"seq\":1,\"sig_hex\":\"") %xsig (prim str_as_bytes "\"}")))
   ; Spaces fill the body up to %size.
@@ -20,4 +22,5 @@
   (%fill (prim sub %size (prim bytes_len %doc)))
   ((%k1 %pad) (prim bytes_slice %s9 0 (select (prim lt 0 %fill) %fill 0)))
   ((%st %err %id %bid %out) (call @ad_admit (prim str_as_bytes "msg") (prim bytes_concat %doc %pad) (select %listed %fp #x"") false false #x""))
-  (results (prim str_concat (prim i64_to_str %st) " " %err)))
+  ; The peer tells a refusal from damage by the id.
+  (results (prim str_concat (prim i64_to_str %st) (select (prim eq (prim bytes_len %id) 32) " " " (no id) ") %err)))

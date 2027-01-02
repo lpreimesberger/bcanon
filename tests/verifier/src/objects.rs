@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 //! Package records, signed messages and bundles: each has an id computed from its content.
 
+use crate::forms;
 use crate::relay::{hex, hex32, sha256, sign_ml, unhex, verify_sig};
 use crate::Res;
 use serde::Deserialize;
@@ -9,7 +10,9 @@ use std::collections::BTreeMap;
 
 const RECORD_CTX: &str = "binaric-pkg-record-v1";
 const MSG_CTX: &str = "binaric-msg-v1";
-const EFFECTS: [&str; 16] = [
+/// Accepted before MESSAGE_FORMS.md. Those already in a log stay there and are still served.
+const FORMER_KINDS: [&str; 4] = ["note", "review", "vouch", "mute_list"];
+pub const EFFECTS: [&str; 16] = [
     "io",
     "kv",
     "secret",
@@ -28,7 +31,8 @@ const EFFECTS: [&str; 16] = [
     "trust",
 ];
 
-/// Fully checks an object, signature included, and returns its id.
+/// Fully checks an object that a relay serves, signature included, and returns its id. A message may be older than
+/// the forms, so its payload is not held to them and the former kinds still count: see `submission_id`.
 pub fn object_id(kind: &str, raw: &[u8]) -> Res<String> {
     match kind {
         "record" => record_id(raw),
@@ -229,15 +233,23 @@ struct Envelope {
     sig_hex: String,
 }
 
+fn envelope(raw: &[u8]) -> Res<Envelope> {
+    serde_json::from_slice(raw).map_err(|e| e.to_string())
+}
+
+/// Checks a message as a relay must before it accepts one: a kind on the closed list, in its form, and signed.
+pub fn submission_id(raw: &[u8]) -> Res<String> {
+    let m = envelope(raw)?;
+    forms::check(&m.kind, &unhex(&m.payload_hex)?, m.seq)?;
+    message_id(raw)
+}
+
 fn message_id(raw: &[u8]) -> Res<String> {
-    let m: Envelope = serde_json::from_slice(raw).map_err(|e| e.to_string())?;
+    let m = envelope(raw)?;
     if m.format != MSG_CTX {
         return Err(format!("format '{}' is not {MSG_CTX}", m.format));
     }
-    if !matches!(
-        m.kind.as_str(),
-        "note" | "review" | "retract" | "vouch" | "mute_list" | "advisory" | "runtime_advisory"
-    ) {
+    if !forms::KINDS.contains(&&*m.kind) && !FORMER_KINDS.contains(&&*m.kind) {
         return Err(format!("kind '{}' is not carried by a v1 relay", m.kind));
     }
     if m.signer_alg != "ml-dsa-87" {

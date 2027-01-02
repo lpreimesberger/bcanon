@@ -49,11 +49,18 @@ q binaric advisory runtime-create --component binaric --affected-before 0.1+9 --
   --key "$K/author.bkey.json" --seq 1 -o "$F/runtime.json"
 msg() { # kind, payload file, name, [key]
   q binaric msg sign "$2" --kind "$1" --key "$K/${4:-author}.bkey.json" --seq 1 -o "$F/$3"; }
-for kind in note review vouch mute_list; do echo "{\"text\":\"$kind\"}" > p; msg "$kind" p "$kind.json"; done
-echo '{"text":"odd"}' > p; msg gossip p gossip.json; msg note p ed.json ed
-q binaric msg seal "$F/note.json" --to "$K/author.bpub.json" -o "$F/sealed.json"
-head -c 200000 /dev/zero | tr '\0' 'a' > p; msg advisory p big_advisory.json; msg note p big_note.json
-for i in $(seq 1 105); do echo "{\"text\":\"note $i\"}" > p; msg note p "n$i.json"; done
+q binaric advisory respond "$F/advisory.json" --status disputed --rationale "It is right" --key "$K/author.bkey.json" --seq 1 -o "$F/response.json"
+retraction() { printf '{"target_hash":"%s","severity":"bug","reason":"%s","seq":%s}' "$CELL" "$1" "${2:-1}"; } # reason, [seq]
+retraction small > p; msg retract p small.json; msg retract p ed.json ed
+for kind in gossip note review vouch mute_list; do msg "$kind" p "$kind.json"; done
+q binaric msg seal "$F/small.json" --to "$K/author.bpub.json" -o "$F/sealed.json"
+head -c 200000 /dev/zero | tr '\0' 'a' > p; msg advisory p text_advisory.json; msg retract p big_retract.json
+base64 -d > p <<< iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC; msg advisory p png_advisory.json
+retraction spaced | sed 's/,/, /' > p; msg retract p spaced.json
+# Sound payloads under another seq or kind than they say. Once the envelope says the same, only the signature is wrong.
+retraction other 2 > p; msg retract p other_seq.json
+printf '{"target_hash":"%s","severity":"bug","title":"T","description":"D","seq":1}' "$CELL" > p; msg retract p other_kind.json
+for i in $(seq 1 105); do retraction "number $i" > p; msg retract p "n$i.json"; done
 
 python3 - "$F" <<'P'
 import json, struct, sys
@@ -61,9 +68,8 @@ d = sys.argv[1] + "/"
 rd = lambda n: open(d + n, "rb").read()
 def wr(n, b): open(d + n, "wb").write(b)
 # Trailing white space keeps a JSON document valid, so only its size can be the reason to refuse it.
-for src, size, name in [("inc.pkg.json", 256 << 10, "record"), ("retract.json", 64 << 10, "retract"), ("note.json", 64 << 10, "note"),
-                        ("review.json", 64 << 10, "review"), ("vouch.json", 64 << 10, "vouch"), ("mute_list.json", 64 << 10, "mute_list"),
-                        ("advisory.json", 1 << 20, "advisory")]:
+for src, size, name in [("inc.pkg.json", 256 << 10, "record"), ("retract.json", 64 << 10, "retract"), ("response.json", 64 << 10, "response"),
+                        ("advisory.json", 1 << 20, "advisory"), ("runtime.json", 1 << 20, "runtime")]:
     wr(f"max_{name}.json", rd(src).ljust(size)); wr(f"over_{name}.json", rd(src).ljust(size + 1))
 # A bundle grown to an exact size by one more ancillary section, which the format allows.
 def grow(b, size):
@@ -72,33 +78,37 @@ def grow(b, size):
     pad = size - len(b) - 18
     rows = [(k, o + 18, l) for k, o, l in rows] + [(0x80F0, len(b) + 18, pad)]
     return b[:14] + struct.pack("<H", n + 1) + b"".join(struct.pack("<HQQ", *r) for r in rows) + b[16 + 18 * n:] + bytes(pad)
+wr("witness.bnr", grow(rd("inc1.bnr"), 100000)) # for an advisory of more than 400 KB
 wr("max.bnr", grow(rd("inc2.bnr"), 4 << 20)); wr("over.bnr", grow(rd("inc2.bnr"), (4 << 20) + 1))
 b = rd("inc1.bnr"); at, = struct.unpack_from("<Q", b, 16 + 18 * 2 + 2); assert struct.unpack_from("<H", b, 52)[0] == 3
 wr("flip.bnr", b[:at + 30] + bytes([b[at + 30] ^ 1]) + b[at + 31:]); wr("trail.bnr", b + b"x"); wr("magic.bnr", b"X" + b[1:]); wr("short.bnr", b[:-1])
 def edit(src, out, f):
     j = json.loads(rd(src)); f(j); wr(out, json.dumps(j, ensure_ascii=False).encode())
 flip = lambda h: h[:200] + ("0" if h[200] != "0" else "1") + h[201:]
-edit("note.json", "msg_sig.json", lambda j: j.update(sig_hex=flip(j["sig_hex"])))
-edit("note.json", "msg_payload.json", lambda j: j.update(payload_hex="00" + j["payload_hex"][2:]))
-edit("note.json", "msg_kind.json", lambda j: j.update(kind="review"))
-edit("note.json", "msg_seq.json", lambda j: j.update(seq=2))
-edit("note.json", "msg_fp.json", lambda j: j.update(signer_fingerprint_sha256="0" * 64))
-edit("note.json", "msg_extra.json", lambda j: j.update(extra=1))
-edit("note.json", "msg_sealed.json", lambda j: j.update(format="binaric-msg-sealed-v1"))
+edit("small.json", "msg_sig.json", lambda j: j.update(sig_hex=flip(j["sig_hex"])))
+edit("small.json", "msg_payload.json", lambda j: j.update(payload_hex="00" + j["payload_hex"][2:]))
+edit("other_kind.json", "msg_kind.json", lambda j: j.update(kind="advisory"))
+edit("other_seq.json", "msg_seq.json", lambda j: j.update(seq=2))
+edit("small.json", "msg_fp.json", lambda j: j.update(signer_fingerprint_sha256="0" * 64))
+edit("small.json", "msg_extra.json", lambda j: j.update(extra=1))
+edit("small.json", "msg_sealed.json", lambda j: j.update(format="binaric-msg-sealed-v1"))
 edit("inc.pkg.json", "rec_sig.json", lambda j: j["signature"].update(sig_hex=flip(j["signature"]["sig_hex"])))
 edit("inc.pkg.json", "rec_name.json", lambda j: j.update(name="demo/other"))
 edit("inc.pkg.json", "rec_bundle.json", lambda j: j.update(bundle_id="0" * 64))
 edit("inc.pkg.json", "rec_fp.json", lambda j: j["author"].update(pubkey_sha256="0" * 64))
-t = rd("note.json").decode(); wr("msg_dup.json", t.replace('"seq":', '"seq": 9, "seq":', 1).encode())
+t = rd("small.json").decode(); wr("msg_dup.json", t.replace('"seq":', '"seq": 9, "seq":', 1).encode())
 wr("garbage.json", b"{]"); wr("empty.json", b"")
 P
+printf '{"target_hash":"%s","args":["1"],"expected":{"kind":"wrong_output","detail":"[2]"}}' "$CELL" > p
+q binaric advisory create --target "$CELL" --severity bug --title T --description D --witness p --embed-bundle "$F/witness.bnr" \
+  --key "$K/author.bkey.json" --seq 2 -o "$F/big_advisory.json"
 q binaric bundle sign "$F/inc1.bnr" --key "$K/ed.bkey.json" -o "$W/ed.bnr"
 record ed 1 x ed.pkg.json "$W/ed.bnr" > /dev/null
 is "verifier and CLI agree on the record digest" "$("$V" object record "$F/inc.pkg.json")" "$RECORD_ID"
 is "verifier and CLI agree on the bundle id" "$("$V" object bundle "$F/inc1.bnr")" "$BUNDLE_ID"
 if binaric bundle verify "$F/max.bnr" > /dev/null 2>&1; then ok "the 4 MiB bundle is valid to the CLI"; else bad "the 4 MiB bundle is invalid to the CLI"; fi
 is "the 4 MiB bundle has the intended size" "$(stat -c %s "$F/max.bnr")" 4194304
-for f in retract advisory note big_advisory n105; do
+for f in retract advisory runtime response small big_advisory n105; do
   if "$V" object msg "$F/$f.json" > /dev/null; then ok "verifier accepts $f"; else bad "verifier refuses $f"; fi
 done
 RETRACT_ID=$("$V" object msg "$F/retract.json"); BIG_ID=$("$V" object bundle "$F/max.bnr")
@@ -130,6 +140,7 @@ refuse_in() { # non-zero exit, a message, nothing changes
   elif [ ! -s "$W/e" ]; then bad "refuse $name: no message"
   else is "refuse $name" "$(tree "$dir")" "$before"; fi; }
 refuse() { local name=$1; shift; refuse_in "$name" "$D" "$@"; }
+because() { if grep -qF -- "$1" "$W/e"; then ok "  because: ${1:0:60}"; else bad "  not because: $1: $(head -c 300 "$W/e")"; fi; }
 
 if ingest_in "$D" --init-empty > "$W/o" 2> "$W/e"; then ok "init-empty"; else bad "init-empty: $(head -c 300 "$W/e")"; finish; exit 1; fi
 verified "init-empty"
@@ -149,24 +160,37 @@ present "record again" --kind record --file in/inc.pkg.json
 present "retract again" --kind msg --file in/retract.json
 present "bundle again" --kind bundle --file in/inc1.bnr
 
-for kind in note review vouch mute_list; do accept "$kind" --kind msg --file "in/$kind.json"; done
+accept "small retract" --kind msg --file in/small.json
+accept "runtime_advisory" --kind msg --file in/runtime.json
+rm -rf "$W/copy"; cp -a "$D" "$W/copy"
+accept_in "advisory_response" "$W/copy" --kind msg --file in/response.json; verified "advisory_response" "$W/copy"
+T=$(tree "$W/copy"); if ingest_in "$W/copy" --kind msg --file in/max_response.json > "$W/o" 2> "$W/e"; then is "advisory_response of exactly the limit" "$(tree "$W/copy")" "$T"
+else bad "advisory_response of exactly the limit: $(head -c 300 "$W/e")"; fi
 accept "advisory of 400 KB" --kind msg --file in/big_advisory.json
 accept "bundle of exactly 4 MiB" --allow-legacy-bundles --kind bundle --file in/max.bnr
 present "record of exactly 256 KiB" --kind record --file in/max_record.json
 refuse "record over 256 KiB" --kind record --file in/over_record.json
-for kind in retract note review vouch mute_list advisory; do
+for kind in retract advisory runtime; do
   present "$kind of exactly the limit" --kind msg --file "in/max_$kind.json"
   refuse "$kind over the limit" --kind msg --file "in/over_$kind.json"
 done
-refuse "note with a 200 KB payload" --kind msg --file in/big_note.json
+refuse "advisory_response over the limit" --kind msg --file in/over_response.json; because "too large"
+refuse "retract with a 200 KB payload" --kind msg --file in/big_retract.json; because "too large"
+for kind in note review vouch mute_list; do refuse "$kind, a kind no longer taken" --kind msg --file "in/$kind.json"; because "unknown message kind"; done
+refuse "200,000 letters a as an advisory" --kind msg --file in/text_advisory.json; because "advisory: payload is not valid JSON"
+refuse "a PNG as an advisory" --kind msg --file in/png_advisory.json; because "advisory: payload is not valid JSON"
+refuse "a payload with white space" --kind msg --file in/spaced.json; because "retract: payload must be compact JSON"
+refuse "a payload with another seq" --kind msg --file in/other_seq.json; because "retract: seq must be the seq of the envelope"
+refuse "a payload of another kind" --kind msg --file in/other_kind.json; because "retract: payload has an unknown field"
+for f in msg_seq msg_kind; do refuse "msg $f" --kind msg --file "in/$f.json"; because "message signature is not valid"; done
 refuse "bundle over 4 MiB" --allow-legacy-bundles --kind bundle --file in/over.bnr
 refuse "a second valid bundle with the same id" --max-bundle-bytes 5000000 --allow-legacy-bundles --kind bundle --file in/over.bnr
 refuse "bundle over a lower limit" --max-bundle-bytes 1000 --allow-legacy-bundles --kind bundle --file in/inc1.bnr
 refuse "sealed message" --kind msg --file in/sealed.json
-for f in msg_sealed msg_sig msg_payload msg_kind msg_seq msg_fp msg_extra msg_dup gossip ed garbage empty inc.pkg; do
+for f in msg_sealed msg_sig msg_payload msg_fp msg_extra msg_dup gossip ed garbage empty inc.pkg; do
   refuse "msg $f" --kind msg --file "in/$f.json"; done
-for f in rec_sig rec_name rec_bundle rec_fp ed.pkg garbage empty note; do refuse "record $f" --kind record --file "in/$f.json"; done
-for f in flip.bnr trail.bnr magic.bnr short.bnr note.json empty.json; do refuse "bundle $f" --allow-legacy-bundles --kind bundle --file "in/$f"; done
+for f in rec_sig rec_name rec_bundle rec_fp ed.pkg garbage empty small; do refuse "record $f" --kind record --file "in/$f.json"; done
+for f in flip.bnr trail.bnr magic.bnr short.bnr small.json empty.json; do refuse "bundle $f" --allow-legacy-bundles --kind bundle --file "in/$f"; done
 cp "$F/n1.json" "$W/outside.json"; ln -s "$W/outside.json" "$F/link.json"
 refuse "missing file" --kind msg --file in/none.json
 refuse "path with .." --kind msg --file ../outside.json
@@ -182,25 +206,25 @@ verified "after the refusals"
 # ---- rollover and crash recovery ----------------------------------------------------------------------------
 copy() { rm -rf "$W/copy"; cp -a "$D" "$W/copy"; }
 LOG=v1/log; i=1
-add_notes() { # until the log has this many entries
+add_msgs() { # until the log has this many entries
   while [ "$(total_of "$D")" -lt "$1" ]; do
-    ingest_in "$D" --kind msg --file "in/n$i.json" > "$W/o" 2> "$W/e" || { bad "note $i: $(head -c 300 "$W/e")"; finish; exit 1; }
+    ingest_in "$D" --kind msg --file "in/n$i.json" > "$W/o" 2> "$W/e" || { bad "message $i: $(head -c 300 "$W/e")"; finish; exit 1; }
     i=$((i + 1))
   done; }
 entry() { printf '{"format":"binaric-canon-log-entry/1","log_seq":%s,"kind":"msg","id":"%064d","ingested_at":1}\n' "$1" 7; }
 copy; entry "$(total_of "$D")" >> "$W/copy/$LOG/000000.jsonl"
 accept_in "a crash left an unsigned entry" "$W/copy" --kind msg --file in/n105.json; verified "after that" "$W/copy"
-add_notes 100; verified "100 entries"
+add_msgs 100; verified "100 entries"
 is "chunk 0 is full and alone" "$(cd "$D/$LOG" && echo *.jsonl) $(wc -l < "$D/$LOG/000000.jsonl")" "000000.jsonl 101"
 SEALED=$(sha256sum < "$D/$LOG/000000.jsonl" | cut -d' ' -f1)
 copy
 { printf '{"format":"binaric-canon-chunk-header/1","chunk_index":1,"prev_chunk_sha256":"%s"}\n' "$SEALED"; entry 100; } > "$W/copy/$LOG/000001.jsonl"
 accept_in "a crash left an unsigned chunk" "$W/copy" --kind msg --file in/n105.json; verified "after that" "$W/copy"
-add_notes 101; verified "101 entries"
+add_msgs 101; verified "101 entries"
 is "000000.jsonl did not change" "$(sha256sum < "$D/$LOG/000000.jsonl" | cut -d' ' -f1)" "$SEALED"
 is "prev_chunk_sha256 is its SHA-256" "$(head -n 1 "$D/$LOG/000001.jsonl")" \
   "{\"format\":\"binaric-canon-chunk-header/1\",\"chunk_index\":1,\"prev_chunk_sha256\":\"$SEALED\"}"
-add_notes 103; verified "103 entries"
+add_msgs 103; verified "103 entries"
 is "000000.jsonl still did not change" "$(sha256sum < "$D/$LOG/000000.jsonl" | cut -d' ' -f1)" "$SEALED"
 present "an item of a sealed chunk again" --kind record --file in/inc.pkg.json
 
@@ -220,7 +244,7 @@ mkdir "$W/empty"; ingest_in "$W/empty" --init-empty > /dev/null; rm "$W/empty/v1
 refuse_in "init-empty after an empty relay lost its head" "$W/empty" --init-empty
 
 copy; T=$(total_of "$W/copy"); pids=(); code=0
-for n in 95 96 97 98 104 104 105 105; do
+for n in 96 97 98 99 104 104 105 105; do
   ingest_in "$W/copy" --kind msg --file "in/n$n.json" > /dev/null 2>&1 & pids+=($!); done
 for p in "${pids[@]}"; do wait "$p" || code=$?; done
 is "eight ingests at once, six new items" "$code $(total_of "$W/copy")" "0 $((T + 6))"; verified "after that" "$W/copy"
@@ -299,7 +323,7 @@ while read -r want path; do is "GET ${path:0:60}" "$(http "$URL$path")" "$want";
 404 /v1/msg/$RECORD_ID
 404 /
 404 /relay.bpub.json
-404 /in/note.json
+404 /in/small.json
 P
 for m in POST PUT DELETE PATCH OPTIONS; do is "$m" "$(http -X "$m" "$URL/v1/log/head")" 405; done
 is "POST with a body" "$(http --data x=1 "$URL/v1/msg/$RETRACT_ID")" 405

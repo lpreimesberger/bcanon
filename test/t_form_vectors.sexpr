@@ -1,0 +1,25 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Native only, run by tests/forms.sh: reads forms.bin in the file system root and prints what @mf_check says to each payload in
+; it, one per line, with "ok" for nothing. An item is a byte for the kind, u64 seq, u32 length and the payload.
+(program [fs io] ((%fs (cap fs_root)) (%out (cap stdout)) (%exit (cap exit))) -> ((cap fs_root) (cap stdout) (cap exit))
+  ((%fs1 %e %d) (call @bi_read %fs (prim str_as_bytes "forms.bin") 67108864))
+  (%len (prim bytes_len %d))
+  ((%at9 %o9)
+    (theta ((%at i64 0) (%o (cap stdout) %out))
+      (%in (prim lt %at %len))
+      ((%k %kb) (prim bytes_at %d %at))
+      (%seq (call @tp_u64 %d (prim add %at 1)))
+      (%n (call @tp_u32 %d (prim add %at 9)))
+      ((%kp %pay) (prim bytes_slice %d (prim add %at 13) %n))
+      (%kind (select (prim eq %kb 1) "advisory" (select (prim eq %kb 2) "runtime_advisory" (select (prim eq %kb 3) "advisory_response" "retract"))))
+      (%o2
+        (if %in
+          (then
+            (%err (call @mf_check %kind %pay %seq))
+            ((%x %xk %xe) (bedrock stream_write %o (prim str_as_bytes (prim str_concat (select (prim str_eq %err "") "ok" %err) "\n"))))
+            (results %x))
+          (else (results %o))))
+      (results (prim and %in %kp) (prim add (prim add %at 13) %n) %o2)))
+  ((%exit1 %xk %xe) (bedrock exit_set %exit (select (prim eq %e 0) 0 1)))
+  (results %fs1 %o9 %exit1))
