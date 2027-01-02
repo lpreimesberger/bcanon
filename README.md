@@ -10,7 +10,8 @@ A federated Canon relay in pure Binaric, speaking `binaric-canon-relay/1`. Phase
 
 ## Build and test
 
-Needs `binaric` v0.31 (`0.1+56`) or later, for `compile --strip` and `project test --fuel`.
+Needs `binaric` v0.31 (`0.1+56`) or later, for `compile --strip` and `project test --fuel`. The integration
+tests need the CLI of v0.33 (`0.1+59`) or later.
 
 ```sh
 ./build.sh                     # the four programs, stripped, in dist/

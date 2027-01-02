@@ -140,14 +140,14 @@ accept "record" --kind record --file in/inc.pkg.json
 is "prev_head_sha256 is the head before" "$(field "$D/v1/log/head.json" prev_head_sha256)" "$HEAD1"
 accept "retract" --kind msg --file in/retract.json
 accept "advisory" --kind msg --file in/advisory.json
-refuse "bundle of a record without bundle_file_blake3" --kind bundle --file in/inc1.bnr
-accept "bundle" --allow-legacy-bundles --kind bundle --file in/inc1.bnr
+refuse "bundle that no record names" --kind bundle --file in/max.bnr
+accept "bundle" --kind bundle --file in/inc1.bnr
 for f in "record/$RECORD_ID" "msg/$RETRACT_ID" "bundle/$BUNDLE_ID"; do
   if [ -f "$D/v1/$f" ]; then ok "stored as v1/${f:0:20}"; else bad "v1/$f is missing"; fi; done
 if cmp -s "$F/inc1.bnr" "$D/v1/bundle/$BUNDLE_ID"; then ok "bundle is stored verbatim"; else bad "bundle is not stored verbatim"; fi
 present "record again" --kind record --file in/inc.pkg.json
 present "retract again" --kind msg --file in/retract.json
-present "bundle again" --allow-legacy-bundles --kind bundle --file in/inc1.bnr
+present "bundle again" --kind bundle --file in/inc1.bnr
 
 for kind in note review vouch mute_list; do accept "$kind" --kind msg --file "in/$kind.json"; done
 accept "advisory of 400 KB" --kind msg --file in/big_advisory.json

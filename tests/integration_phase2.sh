@@ -43,10 +43,12 @@ bundle() { # cell number, name, [key]
   q binaric bundle sign "$F/$2.bnr" --key "$K/${3:-author}.bkey.json"; }
 record() { q binaric pkg record "$F/$1.bnr" --key "$K/${3:-author}.bkey.json" --name "demo/$1" --seq 1 --license MIT \
   --copyright "Copyright (c) 2026 Test" --summary "a \"quoted\" é" -o "$F/$2"
-  # The CLI writes bundle_file_blake3 only from v0.33 on; until then the verifier adds it.
-  mv "$F/$2" "$F/legacy.$2"; "$V" pin-record "$F/legacy.$2" "$F/$1.bnr" "$K/${3:-author}.bkey.json" > "$F/$2"; }
+  # The same as a CLI before v0.33 made it.
+  "$V" unpin-record "$F/$2" "$K/${3:-author}.bkey.json" > "$F/legacy.$2"; }
 bundle 1 one; bundle 2 two; bundle 3 orphan; bundle 4 foreign out; bundle 5 edone ed; bundle 6 six; bundle 7 seven
-record one one.pkg.json; record two two.pkg.json; record foreign foreign.pkg.json out; record edone ed.pkg.json ed
+record one one.pkg.json
+if ! grep -q bundle_file_blake3 "$F/one.pkg.json"; then echo "the tests need the CLI of binaric v0.33 (0.1+59) or later"; exit 1; fi
+record two two.pkg.json; record foreign foreign.pkg.json out; record edone ed.pkg.json ed
 CELL=$(binaric store list --store "$W/store" | grep -o '"one": "[0-9a-f]*"' | cut -d'"' -f4)
 q binaric bundle sign "$F/two.unsigned.bnr" --key "$K/out.bkey.json" -o "$F/two.foreign.bnr"
 q binaric bundle sign "$F/six.bnr" --key "$K/out.bkey.json" # now signed by both
@@ -328,17 +330,10 @@ R
     yes "$name: independent verify over HTTP" "$V" verify-url "$url" --trust "$D/relay.bpub.json"
   done
   PORT=$P1
-  if binaric canon help 2>&1 | grep -q -- --relay; then
-    yes "binaric canon sync --relay" timeout 60 binaric canon sync --relay "http://127.0.0.1:$PORT" --trust "$D/relay.bpub.json" --cache "$T/cache"
-  else echo "SKIP binaric canon sync: no --relay"; fi
-  if binaric canon help 2>&1 | grep -q 'canon submit'; then
-    yes "canon submit --msg" cli --msg "$F/n2.json"; yes "canon submit --msg again" cli --msg "$F/n2.json"
-    # A CLI that does not write bundle_file_blake3 refuses records that have it, before it sends them.
-    if grep -q bundle_file_blake3 "$F/legacy.one.pkg.json"; then
-      yes "canon submit --record --bundle" cli --record "$F/one.pkg.json" --bundle "$F/one.bnr"
-    else echo "SKIP canon submit of a record with bundle_file_blake3: the CLI does not know the field"; fi
-    no "canon submit of an unknown signer" cli --msg "$F/outnote.json"
-  else echo "SKIP binaric canon submit: $(binaric --version | sed -n 2p) does not have it"; fi
+  yes "binaric canon sync --relay" timeout 60 binaric canon sync --relay "http://127.0.0.1:$PORT" --trust "$D/relay.bpub.json" --cache "$T/cache"
+  yes "canon submit --msg" cli --msg "$F/n2.json"; yes "canon submit --msg again" cli --msg "$F/n2.json"
+  yes "canon submit --record --bundle" cli --record "$F/one.pkg.json" --bundle "$F/one.bnr"
+  no "canon submit of an unknown signer" cli --msg "$F/outnote.json"
 
   # Takedown, while both servers run.
   not_taken() { local n=$1 b c=0; shift; b=$(tree "$D"); ingest "$D" relay --takedown "$@" > "$T/o" 2> "$T/e" || c=$?
@@ -430,8 +425,7 @@ section_bundle() {
   rm -r "$T/copy"; cp -r "$D" "$T/copy"; yes "  ingest --allow-legacy-bundles" ingest "$T/copy" relay --kind bundle --file in/seven.bnr --allow-legacy-bundles
   PORT=$P16
   added "  --allow-legacy-bundles" bundle seven.bnr "$x"
-  if binaric canon help 2>&1 | grep -q 'canon submit'; then
-    yes "  canon submit of both" cli --record "$F/legacy.seven.pkg.json" --bundle "$F/seven.bnr"; fi
+  yes "  canon submit of both" cli --record "$F/legacy.seven.pkg.json" --bundle "$F/seven.bnr"
   PORT=$P15
 
   added "record" record six.pkg.json "$(id record six.pkg.json)"

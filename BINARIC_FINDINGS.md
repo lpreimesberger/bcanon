@@ -30,18 +30,20 @@ Phase 2 uses `compile --strip`, `project test --fuel --jobs` and callees that cl
 
 Small, and worked around:
 
-- `(cap clock)` and `(cap mono)` have no `/2` close. A program that hands them to a `spawn` has to return a sum of
-  "spawned" or "the caps came back" from its entry, and a native program prints that sum: a failed start of
+- `(cap clock)` and `(cap mono)` have no `/2` close ([#88](https://github.com/lpreimesberger/Binaric/issues/88)). A program that hands them to a
+  `spawn` has to return a sum of "spawned" or "the caps came back" from its entry, and a native program prints that sum: a failed start of
   `bcanon_relay` prints `(sum 1 (cap clock) (cap mono))` after its error.
 - A task that waits for one of two things (a job or a time) has no native way to do so, as `chan_send_after` runs on the
   interpreter only. The relay did not need it in the end.
-- `project check` (0.1+58) refuses a `spawn` of a cell that returns capabilities, here `br_gate` with `(cap clock)` and
-  `(cap mono)`, as a "signature mismatch" with `-> ([])`. `check`, `check --native`, `compile`, `project build` and
-  `bundle verify` accept it. So CI does not run `project check`.
+- `project check` and `cloud audit` refuse a `spawn` of a cell that returns capabilities, here `br_gate` with
+  `(cap clock)` and `(cap mono)`, as a "signature mismatch" with `-> ([])` (still in 0.1+59, [#85](https://github.com/lpreimesberger/Binaric/issues/85)). `check`,
+  `check --native`, `compile`, `project build` and `bundle verify` accept it. So CI does not run `project check`.
 
-Not the compiler, but its work queue: both phase 2 specifications define `bundle_id` as `blake3(body)`. The compiler
-(`src/bundle.rs`), and so every record, uses `BLAKE3("binaric-bundle-v1" || ROOTS)`. With the former each bundle would
-be refused, so the relay uses the latter, and the v0.32 client has to as well.
+Not the compiler, but the specifications of the relay:
+
+- They give the wrong signing input for Ed25519 messages ([#86](https://github.com/lpreimesberger/Binaric/issues/86)). The relay does as the compiler does.
+- There is one file per `bundle_id`, so of two authors with the same roots only one is served the file that their record
+  pins ([#87](https://github.com/lpreimesberger/Binaric/issues/87)).
 
 ## What worked well
 

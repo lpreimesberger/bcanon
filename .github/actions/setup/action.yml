@@ -8,9 +8,9 @@ runs:
     - shell: bash
       env:
         # To upgrade: change the version, and the sums from SHA256SUMS of that release.
-        VERSION: "0.1+58"
-        SHA256_X64: 49fdf62c3c1976ffff839511d662c2e25bb626e3fcd0e2d78220ddd52c247edc
-        SHA256_ARM64: 272f89a3274a97a9d7d82d4dd935d499610efe633a8def5801736418c866a255
+        VERSION: "0.1+59"
+        SHA256_X64: 5213d6523e6fd521a3fc82c3e088f74851b1843b06e15e516542b381cb63b809
+        SHA256_ARM64: 06ff0fb76fe55c6ce5896af29508011c0c6cf3f7078b403efb8618e7bbd2462d
       run: |
         set -euo pipefail
         case $RUNNER_ARCH in
