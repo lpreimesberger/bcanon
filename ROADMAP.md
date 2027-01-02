@@ -15,6 +15,8 @@ How we get from the relay we have to the one in the [manifesto](MANIFESTO.md). S
 ## Next
 
 ### 1. Open the front door
+The design is in [WAITING_ROOM.md](WAITING_ROOM.md).
+
 - Put well-formed messages from unknown signers in a waiting room, outside the public log.
 - Let the operator admit or drop each one, and allowlist its signer.
 - Limit strangers by network address, cap the room's size, and let entries expire.
