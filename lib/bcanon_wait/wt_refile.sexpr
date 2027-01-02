@@ -1,0 +1,26 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Whether a new record names another file than the one stored for an earlier record of its author: (fs, error or "").
+; Each signing makes another file of the same bundle, and the stored one stays, so nobody could ever get the file of such
+; a record here. Records of other authors pass, or whoever comes first could keep an author out. So does one in the log.
+; %mark is a record's marker (see @bi_record). Peers do not ask, as the other file may be served elsewhere.
+(program [fs crypto] ((%fs (cap fs_root)) (%mark bytes) (%id bytes)) -> ((cap fs_root) str)
+  ((%k0 %fp) (prim bytes_slice %mark 0 32))
+  ((%k1 %bid) (prim bytes_slice %mark 32 32))
+  ((%k2 %fh) (prim bytes_slice %mark 64 32))
+  (%pinned (prim and %k0 (prim and %k1 %k2)))
+  ; The marker is small, and mostly there is none.
+  ((%f1 %rows) (if %pinned (then ((%a %m %t %r) (call @ad_marker %fs %bid)) (results %a %r)) (else (results %fs #x""))))
+  (%named (call @ad_rows_match %rows %fp %fh false))
+  ((%f2 %other)
+    (if (prim or (prim eq %named 2) (prim eq %named 3))
+      (then
+        (%p (call @ad_obj_path (prim str_as_bytes "bundle") %bid))
+        ((%a %e %d) (call @bi_read %f1 %p 1073741824))
+        (%h (bedrock blake3 %d))
+        (%own (call @ad_rows_match %rows %fp %h false))
+        (results %a (prim and (prim and (prim eq %e 0) (prim eq %own 3)) (prim not (prim bytes_eq %h %fh)))))
+      (else (results %f1 false))))
+  ((%f3 %old) (if %other (then ((%a %b) (call @wt_logged %f2 (prim str_as_bytes "record") %id)) (results %a %b)) (else (results %f2 false))))
+  (results %f3 (select (prim and %other (prim not %old))
+    "another file of this bundle is stored here for an earlier record by this author, and it stays; a new record needs a bundle with other programs" "")))

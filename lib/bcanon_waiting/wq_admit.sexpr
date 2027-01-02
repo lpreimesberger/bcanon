@@ -7,7 +7,8 @@
   (%listed (prim lt 0 (prim bytes_len %allow)))
   (%e2 (select (prim not (prim str_eq %e1 "")) %e1 (select (prim and (prim bytes_eq %kind (prim str_as_bytes "record")) (prim not %listed))
     "a package needs --allow <allowlist>: only an author on it can send the bundle" "")))
-  ((%f3 %e3 %new) (if (prim and (prim str_eq %e2 "") %listed) (then ((%a %b %c) (call @wq_allow %f1 %allow %fp)) (results %a %b %c)) (else (results %f1 %e2 false))))
+  ((%f2 %e2r) (if (prim str_eq %e2 "") (then ((%a %b) (call @wt_refile %f1 %mark %id)) (results %a %b)) (else (results %f1 %e2))))
+  ((%f3 %e3 %new) (if (prim and (prim str_eq %e2r "") %listed) (then ((%a %b %c) (call @wq_allow %f2 %allow %fp)) (results %a %b %c)) (else (results %f2 %e2r false))))
   ((%f9 %c9 %k9 %e9 %s9)
     (if (prim str_eq %e3 "")
       (then

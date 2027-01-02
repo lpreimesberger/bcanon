@@ -13,7 +13,7 @@
         ((%a2 %x)
           (if (prim and (prim str_eq %b "") (prim bytes_eq %kind (prim str_as_bytes "bundle")))
             (then ((%p %q) (call @bi_bundle_author %a %c %d %ed %legacy)) (results %p %q))
-            (else (results %a %b))))
+            (else ((%p %q) (if (prim str_eq %b "") (then ((%r %s) (call @wt_refile %a %b2 %c)) (results %r %s)) (else (results %a %b)))) (results %p %q))))
         (results %a2 %x %c %d %b2))
       (else (results %fs %e0 #x"" #x"" #x""))))
   ((%fs9 %clk9 %ks9 %err9 %say9)

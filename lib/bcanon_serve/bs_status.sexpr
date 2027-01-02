@@ -6,4 +6,4 @@
     (select (prim eq %code 404) "404 Not Found" (select (prim eq %code 405) "405 Method Not Allowed" (select (prim eq %code 410) "410 Gone"
     (select (prim eq %code 201) "201 Created" (select (prim eq %code 403) "403 Forbidden" (select (prim eq %code 411) "411 Length Required"
     (select (prim eq %code 413) "413 Payload Too Large" (select (prim eq %code 422) "422 Unprocessable Content" (select (prim eq %code 429) "429 Too Many Requests"
-    (select (prim eq %code 202) "202 Accepted" (select (prim eq %code 503) "503 Service Unavailable" "500 Internal Server Error"))))))))))))))))
+    (select (prim eq %code 202) "202 Accepted" (select (prim eq %code 503) "503 Service Unavailable" (select (prim eq %code 409) "409 Conflict" "500 Internal Server Error")))))))))))))))))
