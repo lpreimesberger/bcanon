@@ -19,6 +19,7 @@ const USAGE: &str = "usage:
   bcanon-verifier takedown-preimage <pubkey_hex> <record|msg|bundle> <id> <removed_at> <reason>
   bcanon-verifier object <record|msg|bundle> <file>        (prints the id of a valid object)
   bcanon-verifier pin-record <record> <bundle> <bkey.json>   (test fixtures: signs the record again with bundle_file_blake3)
+  bcanon-verifier unpin-record <record> <bkey.json>          (test fixtures: signs it again without)
   bcanon-verifier preimage --pubkey-hex <hex> --seq <n> --timestamp <n> --total <n> --chunk-index <n> [--chunk-sha <hex>] [--prev-sha <hex>]
   bcanon-verifier vectors                                  (golden head and takedown vectors)";
 
@@ -62,7 +63,11 @@ fn run(args: &[String]) -> Res<String> {
         }
         ["pin-record", files @ ..] if files.len() == 3 => {
             let read = |f: &str| std::fs::read(f).map_err(|e| format!("{f}: {e}"));
-            objects::pin_record(&read(files[0])?, &read(files[1])?, &read(files[2])?)
+            objects::pin_record(&read(files[0])?, Some(&read(files[1])?), &read(files[2])?)
+        }
+        ["unpin-record", record, key] => {
+            let read = |f: &str| std::fs::read(f).map_err(|e| format!("{f}: {e}"));
+            objects::pin_record(&read(record)?, None, &read(key)?)
         }
         ["preimage", rest @ ..] => preimage(rest),
         ["vectors"] => Ok(vectors()),

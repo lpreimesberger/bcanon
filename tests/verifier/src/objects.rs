@@ -187,11 +187,17 @@ fn record_id(raw: &[u8]) -> Res<String> {
     Ok(hex(&digest))
 }
 
-/// Signs a record again with the hash of its bundle's file in it, as the CLI does from v0.33 on.
-pub fn pin_record(record: &[u8], bundle: &[u8], key: &[u8]) -> Res<String> {
+/// Signs a record again with the hash of the given bundle file in it, or with none, as the CLI did before v0.33.
+pub fn pin_record(record: &[u8], bundle: Option<&[u8]>, key: &[u8]) -> Res<String> {
     let json = |raw| serde_json::from_slice::<serde_json::Value>(raw).map_err(|e| e.to_string());
     let (mut r, key) = (json(record)?, json(key)?);
-    r["bundle_file_blake3"] = blake3::hash(bundle).to_hex().as_str().into();
+    match bundle {
+        Some(b) => r["bundle_file_blake3"] = blake3::hash(b).to_hex().as_str().into(),
+        None => {
+            let fields = r.as_object_mut().ok_or("the record is no object")?;
+            fields.remove("bundle_file_blake3");
+        }
+    }
     let (parsed, _, digest) = record_digest(r.to_string().as_bytes())?;
     let secret = unhex(key["seckey_hex"].as_str().ok_or("no seckey_hex")?)?;
     let sig = if parsed.author.alg_id == 2 {
