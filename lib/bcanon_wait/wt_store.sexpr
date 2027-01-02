@@ -1,0 +1,32 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Puts a checked item into the room, under the lock: (fs, status). 201 it waits now, 200 it is in the log, 410 it was taken
+; down here, otherwise as @wt_look. All that was looked at before the lock is looked at again.
+(program [fs] ((%fs (cap fs_root)) (%now i64) (%kind bytes) (%src bytes) (%id bytes) (%data bytes)) -> ((cap fs_root) i64)
+  (%hex (call @tp_hex %id))
+  (%size (prim bytes_len %data))
+  ((%fs1 %lk) (call @bi_lock %fs))
+  ((%fs9 %st9)
+    (match %lk
+      (arm 0 (%lf)
+        ((%lf1 %f0) (seq %lf %fs1))
+        ((%f1 %mk) (call @wt_mkdirs %f0))
+        (%f2 (call @wt_sweep_all %f1 %now))
+        ((%f3 %down) (call @ad_exists %f2 (call @ad_gone_path %kind %id)))
+        ((%f4 %has) (call @ad_exists %f3 (call @ad_obj_path %kind %id)))
+        ((%f5 %logged) (if %has (then ((%a %b) (call @wt_logged %f4 %kind %id)) (results %a %b)) (else (results %f4 false))))
+        ((%f6 %s) (call @wt_look %f5 %now %kind %src %hex %size))
+        (%st (select (prim not %mk) 500 (select %down 410 (select %logged 200 %s))))
+        ((%f7 %st2)
+          (if (prim eq %st 0)
+            (then
+              (%dir (call @wt_dir %kind))
+              (%name (call @wt_name %now %size %src %hex))
+              ((%a %e) (call @bi_put %f6 %dir (prim bytes_concat %dir #x"2f" %name) %data))
+              (results %a (select (prim eq %e 0) 201 500)))
+            (else (results %f6 %st))))
+        ((%f8 %lf2) (seq %f7 %lf1))
+        ((%ck %ce) (bedrock fs_close/2 %lf2))
+        (results %f8 %st2))
+      (arm 1 (%m) (results %fs1 500))))
+  (results %fs9 %st9))

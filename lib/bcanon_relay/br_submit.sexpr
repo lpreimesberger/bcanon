@@ -2,7 +2,7 @@
 ; SPDX-License-Identifier: MIT
 ; Answers a request under /v1/submit/ with head %h, of which %rest came after the head already:
 ; (fs, conn, the four channel ends, status).
-(program [fs net sched crypto] ((%fs (cap fs_root)) (%c (cap conn)) (%tt (cap tx)) (%tr (cap rx)) (%jt (cap tx)) (%rr (cap rx)) (%h bytes) (%rest bytes) (%ip bytes) (%apath bytes) (%maxb i64) (%ed bool) (%legacy bool))
+(program [fs net sched crypto] ((%fs (cap fs_root)) (%c (cap conn)) (%tt (cap tx)) (%tr (cap rx)) (%jt (cap tx)) (%rr (cap rx)) (%h bytes) (%rest bytes) (%ip bytes) (%apath bytes) (%maxb i64) (%ed bool) (%legacy bool) (%room bool))
     -> ((cap fs_root) (cap conn) (cap tx) (cap rx) (cap tx) (cap rx) i64)
   ((%st0 %kind %n) (call @br_precheck %h %maxb))
   ((%tt1 %tr1 %jt1 %rr1 %st1 %wait)
@@ -26,7 +26,7 @@
       (else (results %c %st1 #x""))))
   ((%fs2 %tt2 %tr2 %jt2 %rr2 %st %out)
     (if (prim eq %st2 0)
-      (then ((%a %b %cc %d %e %s %o) (call @br_accept %fs %tt1 %tr1 %jt1 %rr1 %apath %kind %body %ed %legacy)) (results %a %b %cc %d %e %s %o))
+      (then (%src (call @wt_source (call @br_client %h %ip))) ((%a %b %cc %d %e %s %o) (call @br_accept %fs %tt1 %tr1 %jt1 %rr1 %apath %kind %body %ed %legacy %room %src)) (results %a %b %cc %d %e %s %o))
       (else
         (%m (select (prim eq %st2 405) "only POST is allowed here" (select (prim eq %st2 404) "no such kind of submission" (select (prim eq %st2 411) "Content-Length is required"
           (select (prim eq %st2 413) "body is too large" (select (prim eq %st2 429) "too many submissions from this address" (select (prim eq %st2 500) "internal error"

@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; A number of seconds for people.
+(program [] ((%s i64)) -> (str)
+  ((%k0 %m) (prim div_s %s 60)) ((%k1 %h) (prim div_s %s 3600)) ((%k2 %d) (prim div_s %s 86400))
+  (results (select (prim lt %s 60) "just now" (select (prim lt %s 3600) (prim str_concat (prim i64_to_str %m) " min ago")
+    (select (prim lt %s 172800) (prim str_concat (prim i64_to_str %h) " h ago") (prim str_concat (prim i64_to_str %d) " days ago"))))))

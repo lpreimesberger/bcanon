@@ -1,0 +1,9 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; A name made and read again.
+(program [] ((%now i64) (%size i64) (%src str)) -> (str)
+  (%id (prim str_as_bytes "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"))
+  (%n (call @wt_name %now %size (prim str_as_bytes %src) %id))
+  ((%ok %t %s %from %i) (call @wt_parse %n))
+  ((%k %text) (prim str_from_bytes %from))
+  (results (select (prim and %ok (prim bytes_eq %i %id)) (prim str_concat (prim i64_to_str %t) " " (prim i64_to_str %s) " " %text) "no")))

@@ -1,0 +1,12 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Whether a listing of drops, <unix time>-<id>, has this id.
+(program [] ((%l bytes) (%now i64) (%hex bytes)) -> (bool)
+  ((%at9 %hit9)
+    (theta ((%at i64 0) (%hit bool false))
+      ((%k %name %at2) (call @wt_next %l %at))
+      ((%ks %id) (prim bytes_slice %name 11 (prim sub (prim bytes_len %name) 11)))
+      (%t (call @wt_num %name 0 10))
+      (%h (prim and (prim and %k %ks) (prim and (prim bytes_eq %id %hex) (prim and (prim lt -1 %t) (call @wt_live %t %now)))))
+      (results (prim and %k (prim not %h)) %at2 %h)))
+  (results %hit9))

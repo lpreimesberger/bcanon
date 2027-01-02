@@ -1,0 +1,20 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; A Q or W job of @br_gate: (fs, clock, answer, line for the log or empty).
+(program [fs clock] ((%fs (cap fs_root)) (%clk (cap clock)) (%store bool) (%arg bytes)) -> ((cap fs_root) (cap clock) bytes bytes)
+  ((%clk1 %now) (call @wt_now %clk))
+  ((%k0 %kb) (prim bytes_at %arg 0)) ((%k1 %n) (prim bytes_at %arg 1))
+  ((%k2 %src) (prim bytes_slice %arg 2 %n))
+  (%at (prim add 2 %n))
+  ((%k3 %id) (prim bytes_slice %arg %at 32))
+  (%from (prim add %at 32))
+  ((%k4 %size) (prim bytes_u64_le %arg %from))
+  ((%k5 %data) (prim bytes_slice %arg %from (prim sub (prim bytes_len %arg) %from)))
+  (%kind (select (prim eq %kb 1) (prim str_as_bytes "record") (prim str_as_bytes "msg")))
+  (%hex (call @tp_hex %id))
+  ((%fs1 %st)
+    (if %store
+      (then ((%a %s) (call @wt_store %fs %now %kind %src %id %data)) (results %a %s))
+      (else ((%a %s) (call @wt_look %fs %now %kind %src %hex %size)) (results %a %s))))
+  (%line (prim bytes_concat (prim str_as_bytes " waiting ") %kind #x"20" %hex #x"0a"))
+  (results %fs1 %clk1 (prim bytes_of_u64_le %st) (select (prim eq %st 201) %line #x"")))

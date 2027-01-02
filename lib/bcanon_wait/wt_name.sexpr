@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The name of a waiting item: <unix time>-<size>-<source>-<id>.json. It holds all that the limits need.
+(program [] ((%now i64) (%size i64) (%src bytes) (%hex bytes)) -> (bytes)
+  (%t (call @wt_digits %now 10)) (%s (call @wt_digits %size 6))
+  (results (prim bytes_concat %t #x"2d" %s #x"2d" %src #x"2d" %hex (prim str_as_bytes ".json"))))

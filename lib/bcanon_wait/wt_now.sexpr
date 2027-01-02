@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The time in seconds.
+(program [clock] ((%clk (cap clock))) -> ((cap clock) i64)
+  ((%c %ms) (bedrock clock_now_ms %clk))
+  ((%k %s) (prim div_s %ms 1000))
+  (results %c %s))

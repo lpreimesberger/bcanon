@@ -2,7 +2,7 @@
 ; SPDX-License-Identifier: MIT
 ; Hands a new connection to its own @br_worker: (sched, fs, the five channel ends, 1 if it runs or 0). A connection that
 ; cannot get a task is closed.
-(program [fs net sched crypto] ((%s (cap sched)) (%f (cap fs_root)) (%tt (cap tx)) (%tr (cap rx)) (%jt (cap tx)) (%rr (cap rx)) (%dt (cap tx)) (%c0 (cap conn)) (%apath bytes) (%maxb i64) (%ed bool) (%legacy bool))
+(program [fs net sched crypto] ((%s (cap sched)) (%f (cap fs_root)) (%tt (cap tx)) (%tr (cap rx)) (%jt (cap tx)) (%rr (cap rx)) (%dt (cap tx)) (%c0 (cap conn)) (%apath bytes) (%maxb i64) (%ed bool) (%legacy bool) (%room bool))
     -> ((cap sched) (cap fs_root) (cap tx) (cap rx) (cap tx) (cap rx) (cap tx) i64)
   ((%c %pok %ip %port %pe) (bedrock conn_peer_addr %c0))
   (%peer (call @bs_peer %pok %ip %port))
@@ -14,11 +14,11 @@
         ((%s1 %n1)
           (match %ds
             (arm 0 (%a %b %d %e %g)
-              ((%s2 %sp) (spawn @br_worker %s %c %r %a %b %d %e %g %peer %ip %apath %maxb %ed %legacy))
+              ((%s2 %sp) (spawn @br_worker %s %c %r %a %b %d %e %g %peer %ip %apath %maxb %ed %legacy %room))
               (%z
                 (match %sp
                   (arm 0 () (results 1))
-                  (arm 1 (%rc %rr2 %ra %rb %rd %re %rg %rp %ri %rx %rm %ro %rl %er)
+                  (arm 1 (%rc %rr2 %ra %rb %rd %re %rg %rp %ri %rx %rm %ro %rl %rw %er)
                     ((%x0 %y0) (bedrock conn_close/2 %rc))
                     ((%x1 %y1) (bedrock fs_root_close/2 %rr2))
                     ((%x2 %y2) (bedrock tx_close/2 %ra))

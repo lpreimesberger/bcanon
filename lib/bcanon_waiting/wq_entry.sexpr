@@ -1,0 +1,19 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The lines of @wq_list for one item: (whether it is about security, lines).
+(program [] ((%kind bytes) (%j bytes) (%hex bytes) (%src bytes) (%age i64)) -> (bool bytes)
+  (%record (prim bytes_eq %kind (prim str_as_bytes "record")))
+  ((%pk %ek) (call @tp_js_find %j 1 (prim str_as_bytes "kind")))
+  (%adv (call @js_is %j %pk "advisory")) (%run (call @js_is %j %pk "runtime_advisory")) (%resp (call @js_is %j %pk "advisory_response"))
+  ((%pp %ep) (call @tp_js_find %j 1 (prim str_as_bytes "payload_hex")))
+  ((%kh %pay) (if %record (then (results true %j)) (else ((%a %b) (call @js_hex %j %pp)) (results %a %b))))
+  ((%pa %ea) (call @tp_js_find %j 1 (prim str_as_bytes "author")))
+  (%signer (if %record (then (%x (call @wq_value %j (prim add %pa 1) "pubkey_sha256")) (results %x)) (else (%x (call @wq_value %j 1 "signer_fingerprint_sha256")) (results %x))))
+  (%what (if %record (then (results (prim str_as_bytes "package"))) (else (%x (call @wq_value %j 1 "kind")) (results %x))))
+  (%sev (call @wq_value %pay 1 (select %record "seq" (select %resp "status" "severity"))))
+  (%about (call @wq_value %pay 1 (select %record "name" (select %run "component" (select %resp "advisory_hash" "target_hash")))))
+  (%text (call @wq_value %pay 1 (select %record "summary" (select (prim or %adv %run) "title" (select %resp "rationale" "reason")))))
+  (%sec (prim and (prim not %record) (prim or (prim bytes_eq %sev (prim str_as_bytes "security")) (prim bytes_eq %sev (prim str_as_bytes "critical")))))
+  (results %sec (prim bytes_concat %what (prim str_as_bytes (select %record " seq " " ")) %sev
+    (prim str_as_bytes (prim str_concat ", " (call @wq_age %age) ", from " (call @wt_from %src) "\n  id      ")) %hex
+    (prim str_as_bytes "\n  signer  ") %signer (prim str_as_bytes "\n  about   ") %about (prim str_as_bytes "\n  says    ") %text (prim str_as_bytes "\n\n"))))

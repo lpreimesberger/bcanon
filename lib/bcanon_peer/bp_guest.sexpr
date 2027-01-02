@@ -1,0 +1,24 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; A message that a peer has admitted and whose signer is not known here: into the waiting room, if it may:
+; (fs, clock, 0 done with | 1 soft error, words for the log or ""). A full room is no error, and the message is not tried
+; again: a list of such messages could grow until it stops the sync.
+(program [fs clock crypto] ((%fs (cap fs_root)) (%clk (cap clock)) (%peer bytes) (%body bytes) (%ed bool)) -> ((cap fs_root) (cap clock) i64 str)
+  (%kind (prim str_as_bytes "msg"))
+  ((%clk1 %now) (call @wt_now %clk))
+  (%fpp (bedrock sha256 %peer))
+  (%src (call @tp_hex %fpp))
+  ((%st0 %err %id %fp %bid %alg %pk %msg %sig %out) (call @ad_parse %kind %body %ed))
+  (%hex (call @tp_hex %id))
+  ((%fs1 %st1) (call @wt_look %fs %now %kind %src %hex (prim bytes_len %out)))
+  ((%fs2 %st)
+    (if (prim eq %st1 0)
+      (then
+        (%good (call @ad_sig_ok %kind %alg %pk %msg %sig))
+        ((%a %s) (if %good (then ((%x %y) (call @wt_store %fs1 %now %kind %src %id %out)) (results %x %y)) (else (results %fs1 400))))
+        (results %a %s))
+      (else (results %fs1 %st1))))
+  (results %fs2 %clk1 (select (prim eq %st 500) 1 0)
+    (select (prim eq %st 201) "waits for the operator: signer is not on the allowlist" (select (prim eq %st 400) "refused: signature is not valid"
+    (select (prim eq %st 413) "refused: larger than 256 KiB, the limit for a signer not on the allowlist" (select (prim eq %st 429) "skipped: too many messages from this peer are waiting"
+    (select (prim eq %st 503) "skipped: the waiting room has no space for messages from peers" (select (prim eq %st 500) "not stored in the waiting room" ""))))))))

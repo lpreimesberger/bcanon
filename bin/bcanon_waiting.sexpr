@@ -1,0 +1,41 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; What to do with the messages and packages of unknown signers that wait, see WAITING_ROOM.md. The data directory is the
+; file system root. Only admit needs the relay key, in keystore slot "relay"; for
+; the others --allow-keystore will do.
+; Exit status 0 on success, 1 on any error, 2 for bad arguments. An empty room prints nothing, so a cron job stays quiet.
+(program [fs clock crypto io] ((%fs (cap fs_root)) (%clk (cap clock)) (%ks (cap keystore)) (%args (cap args)) (%out (cap stdout)) (%serr (cap stderr)) (%exit (cap exit)))
+    -> ((cap fs_root) (cap clock) (cap keystore) (cap args) (cap stdout) (cap stderr) (cap exit))
+  ((%args1 %op %hex %allow) (call @wq_args %args))
+  ((%clk1 %now) (call @wt_now %clk))
+  ((%fs9 %clk9 %ks9 %err9 %say9)
+    (cond
+      ((prim eq %op 1) ((%f %e %t) (call @wq_list %fs %now)) (results %f %clk1 %ks %e %t))
+      ((prim eq %op 2)
+        ((%f %kind %path) (call @wq_find %fs %hex))
+        ((%f2 %e %d) (if (prim eq (prim bytes_len %kind) 0) (then (results %f 2 #x"")) (else ((%a %b %c) (call @bi_read %f %path 262144)) (results %a %b %c))))
+        (results %f2 %clk1 %ks (select (prim eq %e 0) "" (select (prim eq %e 2) "nothing with this id is waiting" (prim str_concat "it cannot be read: errno " (prim i64_to_str %e)))) %d))
+      ((prim eq %op 3)
+        ((%ks1 %opened) (bedrock key_open_ml_dsa_87 %ks "relay"))
+        ((%f8 %c8 %e8 %s8)
+          (match %opened
+            (arm 0 (%key %pk)
+              ((%a %b %c %d %e) (call @wq_admit %fs %clk1 %key %pk %hex %allow))
+              ((%rk %re) (bedrock key_release_ml_dsa_87/2 %c))
+              (results %a %b %d %e))
+            (arm 1 (%ke) (results %fs %clk1 (prim str_concat "cannot open key slot relay: errno " (prim i64_to_str %ke)) ""))))
+        (results %f8 %c8 %ks1 %e8 (prim str_as_bytes %s8)))
+      ((prim eq %op 4)
+        ((%f %e) (call @wq_drop %fs %now %hex))
+        (results %f %clk1 %ks %e (select (prim str_eq %e "") (prim bytes_concat (prim str_as_bytes "dropped ") %hex #x"0a") #x"")))
+      (else (results %fs %clk1 %ks "usage: bcanon_waiting --fs-root <data_dir> (--key-slot relay=<uri> | --allow-keystore) --binaric-end (list | show <id> | admit <id> [--allow <allowlist in data_dir>] | drop <id>)" #x""))))
+  ((%out9 %k0 %e0) (if (prim lt 0 (prim bytes_len %say9)) (then ((%a %b %c) (bedrock stream_write %out %say9)) (results %a %b %c)) (else (results %out true 0))))
+  (%err (select (prim and %k0 (prim str_eq %err9 "")) "" (select %k0 %err9 "cannot write the output")))
+  ((%serr9 %exit9)
+    (if (prim str_eq %err "")
+      (then (results %serr %exit))
+      (else
+        ((%s %k %e) (bedrock stderr_write %serr (prim str_as_bytes (prim str_concat "bcanon_waiting: " %err "\n"))))
+        ((%x %xk %xe) (bedrock exit_set %exit (select (prim eq %op 0) 2 1)))
+        (results %s %x))))
+  (results %fs9 %clk9 %ks9 %args1 %out9 %serr9 %exit9))

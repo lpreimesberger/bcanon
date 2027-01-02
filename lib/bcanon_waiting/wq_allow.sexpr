@@ -1,0 +1,24 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Adds a signer to the allowlist file, under the lock: (fs, error or "", whether it was new). The file must be there and valid.
+(program [fs] ((%fs (cap fs_root)) (%path bytes) (%fp bytes)) -> ((cap fs_root) str bool)
+  ((%f1 %lk) (call @bi_lock %fs))
+  ((%p9) (theta ((%p i64 0)) ((%k %c) (prim bytes_find %path %p #x"2f")) (results %k (select %k (prim add %c 1) %p))))
+  ((%kd %dir) (prim bytes_slice %path 0 (select (prim lt 0 %p9) (prim sub %p9 1) 0)))
+  ((%f9 %e9 %n9)
+    (match %lk
+      (arm 0 (%lf)
+        ((%lf1 %f1a) (seq %lf %f1))
+        ((%f2 %ok %t) (call @ad_allow_load %f1a %path))
+        (%has (call @ad_allow_has %t %fp))
+        (%doc (call @wq_allow_json (prim bytes_concat %t %fp)))
+        (%bad (select (prim not %ok) "the allowlist cannot be read or is not valid" (select (prim and (prim not %has) (prim lt 1048576 (prim bytes_len %doc))) "the allowlist would be larger than 1 MiB" "")))
+        ((%f3 %e)
+          (if (prim and (prim str_eq %bad "") (prim not %has))
+            (then ((%a %x) (call @bi_put %f2 %dir %path %doc)) (results %a (select (prim eq %x 0) "" (prim str_concat "cannot write the allowlist: errno " (prim i64_to_str %x)))))
+            (else (results %f2 %bad))))
+        ((%f4 %lf2) (seq %f3 %lf1))
+        ((%ck %ce) (bedrock fs_close/2 %lf2))
+        (results %f4 %e (prim not %has)))
+      (arm 1 (%m) (results %f1 %m false))))
+  (results %f9 %e9 %n9))

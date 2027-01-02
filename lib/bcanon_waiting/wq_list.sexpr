@@ -1,0 +1,23 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Removes what has expired and lists what waits, security first, then other messages, then packages: (fs, error or "", text).
+(program [fs] ((%fs (cap fs_root)) (%now i64)) -> ((cap fs_root) str bytes)
+  ((%f0 %any) (call @ad_exists %fs (prim str_as_bytes "waiting")))
+  ((%f9 %e9 %t9)
+    (if %any
+      (then
+        ((%f1 %lk) (call @bi_lock %f0))
+        ((%f2 %e)
+          (match %lk
+            (arm 0 (%lf)
+              ((%lf1 %f1a) (seq %lf %f1))
+              (%x (call @wt_sweep_all %f1a %now))
+              ((%x1 %lf2) (seq %x %lf1))
+              ((%ck %ce) (bedrock fs_close/2 %lf2))
+              (results %x1 ""))
+            (arm 1 (%m) (results %f1 %m))))
+        ((%f3 %s1 %o1) (call @wq_scan %f2 %now (prim str_as_bytes "msg")))
+        ((%f4 %s2 %o2) (call @wq_scan %f3 %now (prim str_as_bytes "record")))
+        (results %f4 %e (prim bytes_concat %s1 %o1 %o2)))
+      (else (results %f0 "" #x""))))
+  (results %f9 %e9 %t9))

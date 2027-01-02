@@ -1,0 +1,9 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Whether one more item of %size bytes fits, given the numbers of @wt_tally: 0 yes, 429 too many from its source, 503 full.
+; Peers together get half of the space for messages. Records have their own.
+(program [] ((%record bool) (%peer bool) (%size i64) (%n i64) (%b i64) (%m i64) (%pn i64) (%pb i64)) -> (i64)
+  (%mine (prim lt %m (select %peer 64 (select %record 2 5))))
+  (%all (prim and (prim lt %n (select %record 64 256)) (prim not (prim lt (select %record 8388608 33554432) (prim add %b %size)))))
+  (%half (prim or (prim not %peer) (prim and (prim lt %pn 128) (prim not (prim lt 16777216 (prim add %pb %size))))))
+  (results (select (prim not %mine) 429 (select (prim and %all %half) 0 503))))

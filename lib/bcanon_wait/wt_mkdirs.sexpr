@@ -1,0 +1,21 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Makes the directories of the room where missing, and syncs them: (fs, ok).
+(program [fs] ((%fs (cap fs_root))) -> ((cap fs_root) bool)
+  (%list (prim str_as_bytes "waiting waiting/msg waiting/record waiting/dropped "))
+  ((%f9 %at9 %ok9 %new9)
+    (theta ((%f (cap fs_root) %fs) (%at i64 0) (%ok bool true) (%new bool false))
+      ((%k %e) (prim bytes_find %list %at #x"20"))
+      ((%ks %dir) (prim bytes_slice %list %at (prim sub %e %at)))
+      ((%f1 %mk %me) (bedrock fs_mkdir %f %dir))
+      (%g (prim and %ok (prim or %mk (prim eq %me 17))))
+      (%at2 (prim add %e 1))
+      (results (prim and %g (prim lt %at2 (prim bytes_len %list))) %f1 %at2 %g (prim or %new %mk))))
+  ((%fa %ok8)
+    (if %new9
+      (then
+        ((%a %k0 %e0) (bedrock fs_sync_dir %f9 (prim str_as_bytes "waiting")))
+        ((%b %k1 %e1) (bedrock fs_sync_dir %a #x""))
+        (results %b (prim and %k0 %k1)))
+      (else (results %f9 true))))
+  (results %fa (prim and %ok9 %ok8)))

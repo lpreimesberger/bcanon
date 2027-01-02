@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The entry at %at of a directory listing: (ok, name, where the next one starts).
+(program [] ((%l bytes) (%at i64)) -> (bool bytes i64)
+  ((%k %n) (prim bytes_u32_le %l %at))
+  ((%ks %name) (prim bytes_slice %l (prim add %at 4) %n))
+  (results (prim and %k %ks) %name (prim add (prim add %at 4) %n)))

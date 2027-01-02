@@ -1,0 +1,13 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Whether a JSON document has none of the characters that drive a terminal or change the direction of text: DEL, C1
+; controls and the bidi controls. The JSON itself keeps out the others. Messages are checked by their forms, records here.
+(program [] ((%j bytes)) -> (bool)
+  ((%i9 %bad9)
+    (theta ((%i i64 0) (%bad bool false))
+      ((%k %a) (prim bytes_at %j %i)) ((%k1 %b) (prim bytes_at %j (prim add %i 1))) ((%k2 %c) (prim bytes_at %j (prim add %i 2)))
+      (%c1 (prim and (prim eq %a 194) (prim lt %b 160)))
+      (%dir (prim and (prim eq %a 226) (prim or (prim and (prim eq %b 128) (prim and (prim lt 169 %c) (prim lt %c 175))) (prim and (prim eq %b 129) (prim and (prim lt 165 %c) (prim lt %c 170))))))
+      (%x (prim and %k (prim or (prim eq %a 127) (prim or %c1 %dir))))
+      (results (prim and %k (prim not %x)) (prim add %i 1) %x)))
+  (results (prim not %bad9)))

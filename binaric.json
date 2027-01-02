@@ -14,6 +14,7 @@
   "bcanon_peer": "bcanon_peer",
   "bcanon_relay": "bcanon_relay",
   "bcanon_serve": "bcanon_serve",
+  "bcanon_waiting": "bcanon_waiting",
   "bi_chunk_path": "bi_chunk_path",
   "bi_effect_bit": "bi_effect_bit",
   "bi_name_ok": "bi_name_ok",
@@ -64,10 +65,19 @@
   "t_takedown_bytes": "t_takedown_bytes",
   "t_takedown_json": "t_takedown_json",
   "t_uint": "t_uint",
+  "t_wait_dropped": "t_wait_dropped",
+  "t_wait_name": "t_wait_name",
+  "t_wait_parse": "t_wait_parse",
+  "t_wait_source": "t_wait_source",
+  "t_wait_tally": "t_wait_tally",
+  "t_wait_value": "t_wait_value",
   "takedown_parse": "takedown_parse",
   "takedown_sign": "takedown_sign",
   "takedown_to_json": "takedown_to_json",
-  "takedown_verify": "takedown_verify"
+  "takedown_verify": "takedown_verify",
+  "wq_age": "wq_age",
+  "wt_clean": "wt_clean",
+  "wt_judge": "wt_judge"
  },
  "targets": {
   "bcanon": {
@@ -76,7 +86,8 @@
     "bcanon_ingest",
     "bcanon_peer",
     "bcanon_relay",
-    "bcanon_serve"
+    "bcanon_serve",
+    "bcanon_waiting"
    ],
    "out": "dist/bcanon.bnr"
   }
@@ -8620,6 +8631,943 @@
     false
    ],
    "expect_i64": 2
+  },
+  {
+   "name": "waiting: network of 192.0.2.1",
+   "root": "t_wait_source",
+   "args": [
+    "192.0.2.1"
+   ],
+   "expect_str": "c0000201 192.0.2.1"
+  },
+  {
+   "name": "waiting: network of 0.0.0.0",
+   "root": "t_wait_source",
+   "args": [
+    "0.0.0.0"
+   ],
+   "expect_str": "00000000 0.0.0.0"
+  },
+  {
+   "name": "waiting: network of 255.255.255.255",
+   "root": "t_wait_source",
+   "args": [
+    "255.255.255.255"
+   ],
+   "expect_str": "ffffffff 255.255.255.255"
+  },
+  {
+   "name": "waiting: network of 2001:db8:0:1::5",
+   "root": "t_wait_source",
+   "args": [
+    "2001:db8:0:1::5"
+   ],
+   "expect_str": "20010db800000001 2001:0db8:0000:0001::/64"
+  },
+  {
+   "name": "waiting: network of 2001:db8:0:1:ffff:eeee:dddd:cccc",
+   "root": "t_wait_source",
+   "args": [
+    "2001:db8:0:1:ffff:eeee:dddd:cccc"
+   ],
+   "expect_str": "20010db800000001 2001:0db8:0000:0001::/64"
+  },
+  {
+   "name": "waiting: network of 2001:DB8:0:1::",
+   "root": "t_wait_source",
+   "args": [
+    "2001:DB8:0:1::"
+   ],
+   "expect_str": "20010db800000001 2001:0db8:0000:0001::/64"
+  },
+  {
+   "name": "waiting: network of 2001:db8:0:2::5",
+   "root": "t_wait_source",
+   "args": [
+    "2001:db8:0:2::5"
+   ],
+   "expect_str": "20010db800000002 2001:0db8:0000:0002::/64"
+  },
+  {
+   "name": "waiting: network of ::1",
+   "root": "t_wait_source",
+   "args": [
+    "::1"
+   ],
+   "expect_str": "0000000000000000 0000:0000:0000:0000::/64"
+  },
+  {
+   "name": "waiting: network of ::",
+   "root": "t_wait_source",
+   "args": [
+    "::"
+   ],
+   "expect_str": "0000000000000000 0000:0000:0000:0000::/64"
+  },
+  {
+   "name": "waiting: network of 1::2:3:4:5:6:7",
+   "root": "t_wait_source",
+   "args": [
+    "1::2:3:4:5:6:7"
+   ],
+   "expect_str": "0001000000020003 0001:0000:0002:0003::/64"
+  },
+  {
+   "name": "waiting: network of 1:2:3:4:5:6:7::",
+   "root": "t_wait_source",
+   "args": [
+    "1:2:3:4:5:6:7::"
+   ],
+   "expect_str": "0001000200030004 0001:0002:0003:0004::/64"
+  },
+  {
+   "name": "waiting: network of ::ffff:192.0.2.1",
+   "root": "t_wait_source",
+   "args": [
+    "::ffff:192.0.2.1"
+   ],
+   "expect_str": "c0000201 192.0.2.1"
+  },
+  {
+   "name": "waiting: network of ::ffff:c000:201",
+   "root": "t_wait_source",
+   "args": [
+    "::ffff:c000:201"
+   ],
+   "expect_str": "c0000201 192.0.2.1"
+  },
+  {
+   "name": "waiting: network of 64:ff9b::192.0.2.1",
+   "root": "t_wait_source",
+   "args": [
+    "64:ff9b::192.0.2.1"
+   ],
+   "expect_str": "0064ff9b00000000 0064:ff9b:0000:0000::/64"
+  },
+  {
+   "name": "waiting: no network in ''",
+   "root": "t_wait_source",
+   "args": [
+    ""
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in '-'",
+   "root": "t_wait_source",
+   "args": [
+    "-"
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in '1.2.3'",
+   "root": "t_wait_source",
+   "args": [
+    "1.2.3"
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in '1.2.3.4.5'",
+   "root": "t_wait_source",
+   "args": [
+    "1.2.3.4.5"
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in '1.2.3.256'",
+   "root": "t_wait_source",
+   "args": [
+    "1.2.3.256"
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in '1.2.3.'",
+   "root": "t_wait_source",
+   "args": [
+    "1.2.3."
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in '1..2.3'",
+   "root": "t_wait_source",
+   "args": [
+    "1..2.3"
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in '1.2.3.4:80'",
+   "root": "t_wait_source",
+   "args": [
+    "1.2.3.4:80"
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in '1.2.3.0004'",
+   "root": "t_wait_source",
+   "args": [
+    "1.2.3.0004"
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in 'unix:'",
+   "root": "t_wait_source",
+   "args": [
+    "unix:"
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in '1:2:3:4:5:6:7'",
+   "root": "t_wait_source",
+   "args": [
+    "1:2:3:4:5:6:7"
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in '1:2:3:4:5:6:7:8:9'",
+   "root": "t_wait_source",
+   "args": [
+    "1:2:3:4:5:6:7:8:9"
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in '1::2::3'",
+   "root": "t_wait_source",
+   "args": [
+    "1::2::3"
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in ':1:2:3:4:5:6:7'",
+   "root": "t_wait_source",
+   "args": [
+    ":1:2:3:4:5:6:7"
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in '1:2:3:4:5:6:7:'",
+   "root": "t_wait_source",
+   "args": [
+    "1:2:3:4:5:6:7:"
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in '12345::'",
+   "root": "t_wait_source",
+   "args": [
+    "12345::"
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in '1:::2'",
+   "root": "t_wait_source",
+   "args": [
+    "1:::2"
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in ':'",
+   "root": "t_wait_source",
+   "args": [
+    ":"
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in '[::1]'",
+   "root": "t_wait_source",
+   "args": [
+    "[::1]"
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in 'fe80::1%eth0'",
+   "root": "t_wait_source",
+   "args": [
+    "fe80::1%eth0"
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in '::1.2.3'",
+   "root": "t_wait_source",
+   "args": [
+    "::1.2.3"
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in '1:2:3:4:5:6:7:8::'",
+   "root": "t_wait_source",
+   "args": [
+    "1:2:3:4:5:6:7:8::"
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in 'g::1'",
+   "root": "t_wait_source",
+   "args": [
+    "g::1"
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: no network in '../../x'",
+   "root": "t_wait_source",
+   "args": [
+    "../../x"
+   ],
+   "expect_str": "unknown an unknown address"
+  },
+  {
+   "name": "waiting: name for IPv4",
+   "root": "t_wait_name",
+   "args": [
+    1800000000,
+    262144,
+    "c0000201"
+   ],
+   "expect_str": "1800000000 262144 c0000201"
+  },
+  {
+   "name": "waiting: name for a peer",
+   "root": "t_wait_name",
+   "args": [
+    5,
+    1,
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   ],
+   "expect_str": "5 1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "name": "waiting: name for an unknown address",
+   "root": "t_wait_name",
+   "args": [
+    5,
+    1,
+    "unknown"
+   ],
+   "expect_str": "5 1 unknown"
+  },
+  {
+   "name": "waiting: file name 1800000000-000010-c0000201-000000000 (96)",
+   "root": "t_wait_parse",
+   "args": [
+    "1800000000-000010-c0000201-0000000000000000000000000000000000000000000000000000000000000000.json"
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "waiting: file name 1800000000-000010-c0000201-000000000 (100)",
+   "root": "t_wait_parse",
+   "args": [
+    "1800000000-000010-c0000201-0000000000000000000000000000000000000000000000000000000000000000.json.tmp"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "waiting: file name 180000000x-000010-c0000201-000000000 (96)",
+   "root": "t_wait_parse",
+   "args": [
+    "180000000x-000010-c0000201-0000000000000000000000000000000000000000000000000000000000000000.json"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "waiting: file name 1800000000-000010-c000020-0000000000 (95)",
+   "root": "t_wait_parse",
+   "args": [
+    "1800000000-000010-c000020-000000000000000000000000000000000000000000000000000000000000000g.json"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "waiting: file name 1800000000-000010-c00002011-00000000 (97)",
+   "root": "t_wait_parse",
+   "args": [
+    "1800000000-000010-c00002011-0000000000000000000000000000000000000000000000000000000000000000.json"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "waiting: file name 1800000000-0000000000000000000000000 (75)",
+   "root": "t_wait_parse",
+   "args": [
+    "1800000000-0000000000000000000000000000000000000000000000000000000000000000"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "waiting: file name  (0)",
+   "root": "t_wait_parse",
+   "args": [
+    ""
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "waiting: file name README (6)",
+   "root": "t_wait_parse",
+   "args": [
+    "README"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "waiting: count at 4000",
+   "root": "t_wait_tally",
+   "args": [
+    4000
+   ],
+   "expect_str": "4 150 2 1 40 found"
+  },
+  {
+   "name": "waiting: count at 0",
+   "root": "t_wait_tally",
+   "args": [
+    0
+   ],
+   "expect_str": "4 150 2 1 40 found"
+  },
+  {
+   "name": "waiting: count at 3888999",
+   "root": "t_wait_tally",
+   "args": [
+    3888999
+   ],
+   "expect_str": "4 150 2 1 40 found"
+  },
+  {
+   "name": "waiting: count at 3889000",
+   "root": "t_wait_tally",
+   "args": [
+    3889000
+   ],
+   "expect_str": "3 140 1 1 40"
+  },
+  {
+   "name": "waiting: count at 3890000",
+   "root": "t_wait_tally",
+   "args": [
+    3890000
+   ],
+   "expect_str": "2 120 0 1 40"
+  },
+  {
+   "name": "waiting: count at 3891000",
+   "root": "t_wait_tally",
+   "args": [
+    3891000
+   ],
+   "expect_str": "1 80 0 0 0"
+  },
+  {
+   "name": "waiting: count at 3892000",
+   "root": "t_wait_tally",
+   "args": [
+    3892000
+   ],
+   "expect_str": "0 0 0 0 0"
+  },
+  {
+   "name": "waiting: a drop at 1000",
+   "root": "t_wait_dropped",
+   "args": [
+    1000
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "waiting: a drop at 3888999",
+   "root": "t_wait_dropped",
+   "args": [
+    3888999
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "waiting: a drop at 3889000",
+   "root": "t_wait_dropped",
+   "args": [
+    3889000
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "waiting: message into an empty room",
+   "root": "wt_judge",
+   "args": [
+    false,
+    false,
+    10,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "expect_i64": 0
+  },
+  {
+   "name": "waiting: fifth of a network",
+   "root": "wt_judge",
+   "args": [
+    false,
+    false,
+    10,
+    4,
+    0,
+    4,
+    0,
+    0
+   ],
+   "expect_i64": 0
+  },
+  {
+   "name": "waiting: sixth of a network",
+   "root": "wt_judge",
+   "args": [
+    false,
+    false,
+    10,
+    5,
+    0,
+    5,
+    0,
+    0
+   ],
+   "expect_i64": 429
+  },
+  {
+   "name": "waiting: message 256",
+   "root": "wt_judge",
+   "args": [
+    false,
+    false,
+    10,
+    255,
+    0,
+    0,
+    128,
+    0
+   ],
+   "expect_i64": 0
+  },
+  {
+   "name": "waiting: message 257",
+   "root": "wt_judge",
+   "args": [
+    false,
+    false,
+    10,
+    256,
+    0,
+    0,
+    128,
+    0
+   ],
+   "expect_i64": 503
+  },
+  {
+   "name": "waiting: 32 MiB exactly",
+   "root": "wt_judge",
+   "args": [
+    false,
+    false,
+    10,
+    9,
+    33554422,
+    0,
+    0,
+    0
+   ],
+   "expect_i64": 0
+  },
+  {
+   "name": "waiting: over 32 MiB",
+   "root": "wt_judge",
+   "args": [
+    false,
+    false,
+    11,
+    9,
+    33554422,
+    0,
+    0,
+    0
+   ],
+   "expect_i64": 503
+  },
+  {
+   "name": "waiting: record 2 of a network",
+   "root": "wt_judge",
+   "args": [
+    true,
+    false,
+    10,
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "expect_i64": 0
+  },
+  {
+   "name": "waiting: record 3 of a network",
+   "root": "wt_judge",
+   "args": [
+    true,
+    false,
+    10,
+    2,
+    0,
+    2,
+    0,
+    0
+   ],
+   "expect_i64": 429
+  },
+  {
+   "name": "waiting: record 64",
+   "root": "wt_judge",
+   "args": [
+    true,
+    false,
+    10,
+    63,
+    0,
+    0,
+    0,
+    0
+   ],
+   "expect_i64": 0
+  },
+  {
+   "name": "waiting: record 65",
+   "root": "wt_judge",
+   "args": [
+    true,
+    false,
+    10,
+    64,
+    0,
+    0,
+    0,
+    0
+   ],
+   "expect_i64": 503
+  },
+  {
+   "name": "waiting: 8 MiB of records exactly",
+   "root": "wt_judge",
+   "args": [
+    true,
+    false,
+    10,
+    9,
+    8388598,
+    0,
+    0,
+    0
+   ],
+   "expect_i64": 0
+  },
+  {
+   "name": "waiting: over 8 MiB of records",
+   "root": "wt_judge",
+   "args": [
+    true,
+    false,
+    11,
+    9,
+    8388598,
+    0,
+    0,
+    0
+   ],
+   "expect_i64": 503
+  },
+  {
+   "name": "waiting: message 64 of a peer",
+   "root": "wt_judge",
+   "args": [
+    false,
+    true,
+    10,
+    63,
+    0,
+    63,
+    63,
+    0
+   ],
+   "expect_i64": 0
+  },
+  {
+   "name": "waiting: message 65 of a peer",
+   "root": "wt_judge",
+   "args": [
+    false,
+    true,
+    10,
+    64,
+    0,
+    64,
+    64,
+    0
+   ],
+   "expect_i64": 429
+  },
+  {
+   "name": "waiting: message 128 of all peers",
+   "root": "wt_judge",
+   "args": [
+    false,
+    true,
+    10,
+    127,
+    0,
+    0,
+    127,
+    0
+   ],
+   "expect_i64": 0
+  },
+  {
+   "name": "waiting: message 129 of all peers",
+   "root": "wt_judge",
+   "args": [
+    false,
+    true,
+    10,
+    128,
+    0,
+    0,
+    128,
+    0
+   ],
+   "expect_i64": 503
+  },
+  {
+   "name": "waiting: 16 MiB of peers exactly",
+   "root": "wt_judge",
+   "args": [
+    false,
+    true,
+    10,
+    9,
+    16777206,
+    0,
+    9,
+    16777206
+   ],
+   "expect_i64": 0
+  },
+  {
+   "name": "waiting: over 16 MiB of peers",
+   "root": "wt_judge",
+   "args": [
+    false,
+    true,
+    11,
+    9,
+    16777206,
+    0,
+    9,
+    16777206
+   ],
+   "expect_i64": 503
+  },
+  {
+   "name": "waiting: text with plain",
+   "root": "wt_clean",
+   "args": [
+    "0x7b2261223a22c3a920e2809320e697a5e69cac20f09f9880227d"
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "waiting: text with DEL",
+   "root": "wt_clean",
+   "args": [
+    "0x617f"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "waiting: text with C1",
+   "root": "wt_clean",
+   "args": [
+    "0x61c29b62"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "waiting: text with no-break space",
+   "root": "wt_clean",
+   "args": [
+    "0x61c2a0"
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "waiting: text with right-to-left override",
+   "root": "wt_clean",
+   "args": [
+    "0x61e280ae62"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "waiting: text with isolate",
+   "root": "wt_clean",
+   "args": [
+    "0xe281a6"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "waiting: text with end of isolate",
+   "root": "wt_clean",
+   "args": [
+    "0xe281a9"
+   ],
+   "expect_bool": false
+  },
+  {
+   "name": "waiting: text with narrow space",
+   "root": "wt_clean",
+   "args": [
+    "0xe280af"
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "waiting: text with line separator",
+   "root": "wt_clean",
+   "args": [
+    "0xe280a8"
+   ],
+   "expect_bool": true
+  },
+  {
+   "name": "waiting list: a text",
+   "root": "t_wait_value",
+   "args": [
+    "{\"a\":\"x\\\"y\",\"b\":7}",
+    "a"
+   ],
+   "expect_str": "x\\\"y"
+  },
+  {
+   "name": "waiting list: a number",
+   "root": "t_wait_value",
+   "args": [
+    "{\"a\":\"x\",\"b\":7}",
+    "b"
+   ],
+   "expect_str": "7"
+  },
+  {
+   "name": "waiting list: nothing",
+   "root": "t_wait_value",
+   "args": [
+    "{\"a\":\"x\"}",
+    "c"
+   ],
+   "expect_str": ""
+  },
+  {
+   "name": "waiting list: 160 bytes",
+   "root": "t_wait_value",
+   "args": [
+    "{\"a\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+    "a"
+   ],
+   "expect_str": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "name": "waiting list: cut",
+   "root": "t_wait_value",
+   "args": [
+    "{\"a\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+    "a"
+   ],
+   "expect_str": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx..."
+  },
+  {
+   "name": "waiting list: cut before a character",
+   "root": "t_wait_value",
+   "args": [
+    "{\"a\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx日本\"}",
+    "a"
+   ],
+   "expect_str": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx..."
+  },
+  {
+   "name": "waiting list: age 5",
+   "root": "wq_age",
+   "args": [
+    5
+   ],
+   "expect_str": "just now"
+  },
+  {
+   "name": "waiting list: age 60",
+   "root": "wq_age",
+   "args": [
+    60
+   ],
+   "expect_str": "1 min ago"
+  },
+  {
+   "name": "waiting list: age 3599",
+   "root": "wq_age",
+   "args": [
+    3599
+   ],
+   "expect_str": "59 min ago"
+  },
+  {
+   "name": "waiting list: age 7200",
+   "root": "wq_age",
+   "args": [
+    7200
+   ],
+   "expect_str": "2 h ago"
+  },
+  {
+   "name": "waiting list: age 172799",
+   "root": "wq_age",
+   "args": [
+    172799
+   ],
+   "expect_str": "47 h ago"
+  },
+  {
+   "name": "waiting list: age 3887999",
+   "root": "wq_age",
+   "args": [
+    3887999
+   ],
+   "expect_str": "44 days ago"
   }
  ]
 }

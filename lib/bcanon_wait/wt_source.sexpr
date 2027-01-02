@@ -1,0 +1,13 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The network an address belongs to, as it stands in names of the waiting room: 8 hex digits for one IPv4 address, 16 for
+; the first 64 bits of an IPv6 address. Whatever cannot be read counts as one network, "unknown".
+(program [] ((%ip bytes)) -> (bytes)
+  ((%k4 %a) (call @wt_ip4 %ip))
+  ((%k6 %b) (call @wt_ip6 %ip))
+  ((%s0 %pre) (prim bytes_slice %b 0 12))
+  ((%s1 %low) (prim bytes_slice %b 12 4))
+  ((%s2 %net) (prim bytes_slice %b 0 8))
+  (%mapped (prim bytes_eq %pre #x"00000000000000000000ffff"))
+  (%x (call @tp_hex (select %k4 %a (select %mapped %low %net))))
+  (results (select (prim or %k4 %k6) %x (prim str_as_bytes "unknown"))))

@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The network of an address as it stands in names, and as it is shown.
+(program [] ((%ip str)) -> (str)
+  (%s (call @wt_source (prim str_as_bytes %ip)))
+  ((%k %t) (prim str_from_bytes %s))
+  (results (prim str_concat %t " " (call @wt_from %s))))

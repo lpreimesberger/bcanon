@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; A member of a JSON object as the list shows it.
+(program [] ((%j str) (%name str)) -> (str)
+  ((%k %s) (prim str_from_bytes (call @wq_value (prim str_as_bytes %j) 1 %name)))
+  (results (select %k %s "not UTF-8")))

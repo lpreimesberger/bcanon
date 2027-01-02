@@ -1,0 +1,5 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; The directory where waiting items of a kind are.
+(program [] ((%kind bytes)) -> (bytes)
+  (results (prim bytes_concat (prim str_as_bytes "waiting/") %kind)))

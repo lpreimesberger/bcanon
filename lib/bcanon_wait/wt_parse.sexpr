@@ -1,0 +1,16 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Reads a name that @wt_name made: (ok, time, size, source, id in hex).
+(program [] ((%b bytes)) -> (bool i64 i64 bytes bytes)
+  (%n (prim bytes_len %b))
+  (%t (call @wt_num %b 0 10)) (%s (call @wt_num %b 11 6))
+  ((%k0 %d0) (prim bytes_at %b 10)) ((%k1 %d1) (prim bytes_at %b 17)) ((%k2 %d2) (prim bytes_at %b (prim sub %n 70)))
+  ((%k3 %src) (prim bytes_slice %b 18 (prim sub %n 88)))
+  ((%k4 %id) (prim bytes_slice %b (prim sub %n 69) 64))
+  ((%k5 %ext) (prim bytes_slice %b (prim sub %n 5) 5))
+  (%hex (call @bs_hex64 %id 0))
+  (%l (prim bytes_len %src))
+  (%len (prim or (prim or (prim eq %l 7) (prim eq %l 8)) (prim or (prim eq %l 16) (prim eq %l 64))))
+  (%ok (prim and (prim and (prim and (prim lt -1 %t) (prim lt -1 %s)) (prim and %k3 %len))
+    (prim and (prim and (prim eq %d0 45) (prim and (prim eq %d1 45) (prim eq %d2 45))) (prim and %hex (prim bytes_eq %ext (prim str_as_bytes ".json"))))))
+  (results %ok %t %s %src %id))

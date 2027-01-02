@@ -1,0 +1,17 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; A waiting item, read and checked again as if it came in now: (fs, error or "", kind, path, id, signer, a record's marker, stored form).
+; Ed25519 counts here, as only a relay that allows it lets such an item wait.
+(program [fs crypto] ((%fs (cap fs_root)) (%hex bytes)) -> ((cap fs_root) str bytes bytes bytes bytes bytes bytes)
+  ((%f1 %kind %path) (call @wq_find %fs %hex))
+  (%none (prim eq (prim bytes_len %kind) 0))
+  ((%f2 %e %raw) (if %none (then (results %f1 2 #x"")) (else ((%a %b %c) (call @bi_read %f1 %path 262144)) (results %a %b %c))))
+  ((%err %id %fp %bid %out)
+    (if (prim eq %e 0)
+      (then
+        ((%s %x %id1 %fp1 %bid1 %alg %pk %msg %sig %o) (call @ad_parse %kind %raw true))
+        (%good (if (prim eq %s 0) (then (%g (call @ad_sig_ok %kind %alg %pk %msg %sig)) (results %g)) (else (results false))))
+        (%h (call @tp_hex %id1))
+        (results (select (prim not (prim eq %s 0)) %x (select (prim and %good (prim bytes_eq %h %hex)) "" "its file is damaged")) %id1 %fp1 %bid1 %o))
+      (else (results (select %none "nothing with this id is waiting" (prim str_concat "it cannot be read: errno " (prim i64_to_str %e))) #x"" #x"" #x"" #x""))))
+  (results %f2 %err %kind %path %id %fp (select (prim bytes_eq %kind (prim str_as_bytes "record")) (prim bytes_concat %fp %bid) #x"") %out))

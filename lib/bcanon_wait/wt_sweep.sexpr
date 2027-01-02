@@ -1,0 +1,21 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Removes from a directory of the room what has expired, what a crash left half written, and the oldest files beyond
+; %keep. Names of any other shape are left alone. Needs the lock.
+(program [fs] ((%fs (cap fs_root)) (%now i64) (%dir bytes) (%keep i64)) -> ((cap fs_root))
+  ((%f0 %kl %l) (call @wt_list %fs %dir))
+  ((%at8 %n8) (theta ((%at i64 0) (%n i64 0)) ((%k %name %at2) (call @wt_next %l %at)) (results %k %at2 (prim add %n (select %k 1 0)))))
+  ((%f9 %at9 %i9)
+    (theta ((%f (cap fs_root) %f0) (%at i64 0) (%i i64 0))
+      ((%k %name %at2) (call @wt_next %l %at))
+      (%t (call @wt_num %name 0 10))
+      ((%kd %d) (prim bytes_at %name 10))
+      ((%kx %ext) (prim bytes_slice %name (prim sub (prim bytes_len %name) 4) 4))
+      (%ours (prim and (prim and %k (prim lt -1 %t)) (prim eq %d 45)))
+      (%old (prim or (prim not (call @wt_live %t %now)) (prim lt %i (prim sub %n8 %keep))))
+      (%f1
+        (if (prim and %ours (prim or %old (prim bytes_eq %ext (prim str_as_bytes ".tmp"))))
+          (then ((%a %rk %re) (bedrock fs_remove %f (prim bytes_concat %dir #x"2f" %name))) (results %a))
+          (else (results %f))))
+      (results %k %f1 %at2 (prim add %i 1))))
+  (results %f9))

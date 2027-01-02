@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
 ; SPDX-License-Identifier: MIT
 ; One sync with one peer, unless it is in cooldown: (net, fs, clock, key, log, good).
-(program [net fs clock crypto io] ((%net (cap net)) (%fs (cap fs_root)) (%clk (cap clock)) (%key (cap key:ml_dsa_87)) (%out (cap stdout)) (%pk bytes) (%url bytes) (%peer bytes) (%table bytes) (%ed bool) (%legacy bool) (%maxb i64) (%lim i64))
+(program [net fs clock crypto io] ((%net (cap net)) (%fs (cap fs_root)) (%clk (cap clock)) (%key (cap key:ml_dsa_87)) (%out (cap stdout)) (%pk bytes) (%url bytes) (%peer bytes) (%table bytes) (%ed bool) (%legacy bool) (%room bool) (%maxb i64) (%lim i64))
     -> ((cap net) (cap fs_root) (cap clock) (cap key:ml_dsa_87) (cap stdout) bool)
   (%fp (bedrock sha256 %peer))
   (%fpx (call @tp_hex %fp))
@@ -22,11 +22,11 @@
         ((%n1 %r1 %w1 %seq %sha %ts %total %keep %from) (call @bp_look %net %tls %host %port %auth %base %peer %lseq %lsha %fidx %fsha %lim))
         ((%n2 %f2 %c2 %k2 %o2 %r2 %u2)
           (if (prim eq %r1 0)
-            (then ((%a %b %c %d %e %f %g) (call @bp_retry %n1 %f0 %c0 %key %out %pk %url %tls %host %port %auth %base %peer %table %ed %legacy %maxb %uns)) (results %a %b %c %d %e %f %g))
+            (then ((%a %b %c %d %e %f %g) (call @bp_retry %n1 %f0 %c0 %key %out %pk %url %tls %host %port %auth %base %peer %table %ed %legacy %room %maxb %uns)) (results %a %b %c %d %e %f %g))
             (else (results %n1 %f0 %c0 %key %out 0 %uns))))
         ((%n3 %f3 %c3 %k3 %o3 %r3 %i3 %s3 %u3 %d3)
           (if (prim and (prim and (prim eq %r1 0) (prim eq %r2 0)) (prim lt 0 (prim bytes_len %keep)))
-            (then ((%a %b %c %d %e %f %g %h %i %j) (call @bp_process %n2 %f2 %c2 %k2 %o2 %pk %url %tls %host %port %auth %base %peer %table %ed %legacy %maxb %keep %from %fidx %lim %fsha %u2)) (results %a %b %c %d %e %f %g %h %i %j))
+            (then ((%a %b %c %d %e %f %g %h %i %j) (call @bp_process %n2 %f2 %c2 %k2 %o2 %pk %url %tls %host %port %auth %base %peer %table %ed %legacy %room %maxb %keep %from %fidx %lim %fsha %u2)) (results %a %b %c %d %e %f %g %h %i %j))
             (else (results %n2 %f2 %c2 %k2 %o2 0 %fidx %fsha %u2 0))))
         (%forged (prim or (prim eq %r2 2) (prim eq %r3 2)))
         (%hard (prim or (prim eq %r1 2) %forged))

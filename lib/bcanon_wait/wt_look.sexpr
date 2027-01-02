@@ -1,0 +1,12 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; What the room has to say to an item, changing nothing: (fs, status). 0 it may come in, 202 it waits already, 403 the
+; operator dropped it, 413 too large for a stranger, 429 too many from its source, 503 full, 500 the room cannot be read.
+(program [fs] ((%fs (cap fs_root)) (%now i64) (%kind bytes) (%src bytes) (%hex bytes) (%size i64)) -> ((cap fs_root) i64)
+  ((%f1 %k1 %gone) (call @wt_list %fs (prim str_as_bytes "waiting/dropped")))
+  (%dir (call @wt_dir %kind))
+  ((%f2 %k2 %l) (call @wt_list %f1 %dir))
+  (%drop (call @wt_dropped %gone %now %hex))
+  ((%n %b %m %pn %pb %hit) (call @wt_tally %l %now %src %hex))
+  (%fit (call @wt_judge (prim bytes_eq %kind (prim str_as_bytes "record")) (prim eq (prim bytes_len %src) 64) %size %n %b %m %pn %pb))
+  (results %f2 (select (prim not (prim and %k1 %k2)) 500 (select %drop 403 (select (prim lt 0 (prim bytes_len %hit)) 202 (select (prim lt 262144 %size) 413 %fit))))))

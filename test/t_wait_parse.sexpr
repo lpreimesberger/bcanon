@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Whether a file name is one of a waiting item.
+(program [] ((%n str)) -> (bool)
+  ((%ok %t %s %from %i) (call @wt_parse (prim str_as_bytes %n)))
+  (results %ok))

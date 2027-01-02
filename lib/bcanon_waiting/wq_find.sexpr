@@ -1,0 +1,11 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Where the item with this id waits: (fs, kind or empty, path).
+(program [fs] ((%fs (cap fs_root)) (%hex bytes)) -> ((cap fs_root) bytes bytes)
+  (%m (prim str_as_bytes "msg")) (%r (prim str_as_bytes "record"))
+  (%dm (call @wt_dir %m)) (%dr (call @wt_dir %r))
+  ((%f1 %k1 %l1) (call @wt_list %fs %dm)) ((%f2 %k2 %l2) (call @wt_list %f1 %dr))
+  ; At time 0 nothing has expired.
+  ((%a1 %a2 %a3 %a4 %a5 %hm) (call @wt_tally %l1 0 #x"" %hex)) ((%b1 %b2 %b3 %b4 %b5 %hr) (call @wt_tally %l2 0 #x"" %hex))
+  (%im (prim lt 0 (prim bytes_len %hm))) (%ir (prim lt 0 (prim bytes_len %hr)))
+  (results %f2 (select %im %m (select %ir %r #x"")) (select %im (prim bytes_concat %dm #x"2f" %hm) (select %ir (prim bytes_concat %dr #x"2f" %hr) #x""))))

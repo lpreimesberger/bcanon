@@ -10,27 +10,20 @@ How we get from the relay we have to the one in the [manifesto](MANIFESTO.md). S
 - The whole security story in one log: advisory, owner's response and retraction.
 - Peering between relays with pinned keys, which cuts off a peer caught rewriting history.
 - Takedowns that leave a signed receipt.
+- A [waiting room](WAITING_ROOM.md) where messages and packages of unknown signers wait for the operator.
 - In the `binaric` CLI: a relay client, witness replay, and a read-only MCP server for agents.
 
 ## Next
 
-### 1. Open the front door
-- Put well-formed messages from unknown signers in a waiting room, outside the public log.
-- Let the operator admit or drop each one, and allowlist its signer.
-- Limit strangers by network address, cap the room's size, and let entries expire.
-- Reserve space for advisories.
-- Treat unknown signers the same way when pulling from peers, which skips them today.
-
-**Done when** a stranger's advisory can be admitted on one relay and then reach another relay's waiting room.
-
-### 2. Prove it with two relays
+### 1. Prove it with two relays
 - First settle [Binaric #87](https://github.com/lpreimesberger/Binaric/issues/87), which may change a bundle URL, and correct the spec error in [#86](https://github.com/lpreimesberger/Binaric/issues/86).
 - Run two relays with different operators.
 - Publish to them and read from both with the stock CLI.
+- Teach `canon submit` in Binaric that `202` means waiting, not failed.
 
 **Done when** one relay hides a report and the client still finds it through the other.
 
-### 3. Show agents the whole picture
+### 2. Show agents the whole picture
 This is mostly work in Binaric, in `binaric mcp`.
 
 - Show the advisory, whether it reproduced locally, and the owner's response together.

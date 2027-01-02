@@ -4,7 +4,7 @@
 ; (net, fs, clock, key, log, 0 | 1 soft error | 2 forged takedown | 4 too many items not served, frontier chunk, its hash, unserved list, entries done).
 ; The frontier only passes entries that are done with.
 (program [net fs clock crypto io] ((%net (cap net)) (%fs (cap fs_root)) (%clk (cap clock)) (%key (cap key:ml_dsa_87)) (%out (cap stdout)) (%pk bytes) (%url bytes) (%tls bool) (%host bytes) (%port i64) (%auth bytes) (%base bytes)
-      (%peer bytes) (%table bytes) (%ed bool) (%legacy bool) (%maxb i64) (%keep bytes) (%from i64) (%idx i64) (%lim i64) (%fsha bytes) (%uns bytes))
+      (%peer bytes) (%table bytes) (%ed bool) (%legacy bool) (%room bool) (%maxb i64) (%keep bytes) (%from i64) (%idx i64) (%lim i64) (%fsha bytes) (%uns bytes))
     -> ((cap net) (cap fs_root) (cap clock) (cap key:ml_dsa_87) (cap stdout) i64 i64 bytes bytes i64)
   ((%n9 %f9 %c9 %k9 %o9 %at9 %start9 %ci9 %done9 %r9 %l9 %fs9 %fe9 %fi9)
     (theta ((%n (cap net) %net) (%f (cap fs_root) %fs) (%c (cap clock) %clk) (%k (cap key:ml_dsa_87) %key) (%o (cap stdout) %out)
@@ -17,7 +17,7 @@
       ((%n1 %f1 %c1 %k1 %o1 %r1 %l1)
         (if %item
           (then
-            ((%a1 %a2 %a3 %a4 %a5 %a6 %a7) (call @bp_item %n %f %c %k %o %pk %url %tls %host %port %auth %base %peer %table %ed %legacy %maxb %kb %id))
+            ((%a1 %a2 %a3 %a4 %a5 %a6 %a7) (call @bp_item %n %f %c %k %o %pk %url %tls %host %port %auth %base %peer %table %ed %legacy %room %maxb %kb %id))
             ((%fit %l2) (call @bp_add_row %l %a7))
             (results %a1 %a2 %a3 %a4 %a5 (select (prim and (prim eq %a6 0) (prim not %fit)) 4 %a6) %l2))
           (else (results %n %f %c %k %o 0 %l))))

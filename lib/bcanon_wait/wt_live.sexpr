@@ -1,0 +1,5 @@
+; SPDX-FileCopyrightText: 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Whether something from %time still counts: entries and drops are kept for 45 days.
+(program [] ((%time i64) (%now i64)) -> (bool)
+  (results (prim lt (prim sub %now %time) 3888000)))
