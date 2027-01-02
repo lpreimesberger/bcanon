@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 //! Command line of the independent `binaric-canon-relay/1` verifier.
 
+mod forms;
 mod objects;
 mod relay;
 mod source;
@@ -18,6 +19,9 @@ const USAGE: &str = "usage:
   bcanon-verifier takedown <receipt.json> --trust <relay.bpub.json> <record|msg|bundle> <id>   (prints receipt_sha256)
   bcanon-verifier takedown-preimage <pubkey_hex> <record|msg|bundle> <id> <removed_at> <reason>
   bcanon-verifier object <record|msg|bundle> <file>        (prints the id of a valid object)
+  bcanon-verifier submission <file>                        (the same for a message, by the rules for new ones)
+  bcanon-verifier form <kind> <payload-file> <seq>         (prints ok if the payload has the form of its kind)
+  bcanon-verifier form-vectors <file>                      (JSON lines of kind, seq, payload_hex: ok or bad for each)
   bcanon-verifier pin-record <record> <bundle> <bkey.json>   (test fixtures: signs the record again with bundle_file_blake3)
   bcanon-verifier unpin-record <record> <bkey.json>          (test fixtures: signs it again without)
   bcanon-verifier preimage --pubkey-hex <hex> --seq <n> --timestamp <n> --total <n> --chunk-index <n> [--chunk-sha <hex>] [--prev-sha <hex>]
@@ -61,6 +65,19 @@ fn run(args: &[String]) -> Res<String> {
             let raw = std::fs::read(file).map_err(|e| format!("{file}: {e}"))?;
             objects::object_id(kind, &raw)
         }
+        ["submission", file] => {
+            let raw = std::fs::read(file).map_err(|e| format!("{file}: {e}"))?;
+            objects::submission_id(&raw)
+        }
+        ["form", kind, file, seq] => {
+            let raw = std::fs::read(file).map_err(|e| format!("{file}: {e}"))?;
+            let seq = seq.parse().map_err(|e| format!("seq: {e}"))?;
+            forms::check(kind, &raw, seq).map(|()| "ok".into())
+        }
+        ["form-vectors", file] => {
+            let text = std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
+            form_vectors(&text)
+        }
         ["pin-record", files @ ..] if files.len() == 3 => {
             let read = |f: &str| std::fs::read(f).map_err(|e| format!("{f}: {e}"));
             objects::pin_record(&read(files[0])?, Some(&read(files[1])?), &read(files[2])?)
@@ -73,6 +90,28 @@ fn run(args: &[String]) -> Res<String> {
         ["vectors"] => Ok(vectors()),
         _ => Err(USAGE.to_string()),
     }
+}
+
+#[derive(serde::Deserialize)]
+struct FormVector {
+    kind: String,
+    seq: u64,
+    payload_hex: String,
+}
+
+/// One line of output for each line of input. A line that is no vector stops it, so that the two stay in step.
+fn form_vectors(text: &str) -> Res<String> {
+    let line = |(i, line): (usize, &str)| {
+        let at = |e: String| format!("line {}: {e}", i + 1);
+        let v: FormVector = serde_json::from_str(line).map_err(|e| at(e.to_string()))?;
+        let payload = relay::unhex(&v.payload_hex).map_err(at)?;
+        Ok(match forms::check(&v.kind, &payload, v.seq) {
+            Ok(()) => "ok".to_string(),
+            Err(e) => format!("bad: {e}"),
+        })
+    };
+    let out: Res<Vec<String>> = text.lines().enumerate().map(line).collect();
+    Ok(out?.join("\n"))
 }
 
 fn read_trust(file: &str) -> Res<Vec<u8>> {
