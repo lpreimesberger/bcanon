@@ -25,8 +25,34 @@ tests need the CLI of v0.33 (`0.1+59`) or later.
 another ML-DSA implementation (`ml-dsa`; the compiler uses `fips204`).
 
 GitHub Actions (`.github/workflows/build.yml`) does the same on x86_64 and aarch64 for each pull request. A push to
-`main` also publishes a release `0.1+N`: the tested binaries, and the bundle signed with the secret `AUT_KEY`, whose
-public half is `keys/author.bpub.json`. The compiler version is pinned in `.github/actions/setup/action.yml`.
+`main` also publishes a release `0.1+N`: the tested binaries, and the bundle and its package record (`.pkg.json`, with
+`seq` N), both signed with the secret `AUT_KEY`, whose public half is `keys/author.bpub.json`. The compiler version is pinned in `.github/actions/setup/action.yml`.
+
+## Use relay 0x000
+
+The first public relay is `https://r000.binariccanon.com`. Its key is [keys/r000.bpub.json](keys/r000.bpub.json), with the
+fingerprint `88dd3271a704e7110c396bcad653982c43a977a179ab243546a3ce6c2cdd3207`. From a checkout of this repository:
+
+```sh
+binaric canon sync --relay https://r000.binariccanon.com --trust keys/r000.bpub.json
+binaric canon search bcanon
+```
+
+To send it a package, made with `binaric pkg record`:
+
+```sh
+binaric canon submit --relay https://r000.binariccanon.com --trust keys/r000.bpub.json --record foo.pkg.json --bundle foo.bnr
+```
+
+If the relay does not know your key yet, the record waits for its operator, and the command ends with `HTTP status 202`.
+Send both again once it is admitted. What is in the log stays there.
+
+Releases of bcanon are not sent by the workflow, as log entries are permanent. Download `bcanon-0.1+N.bnr` and
+`bcanon-0.1+N.pkg.json` from the release and submit them like this.
+
+**Do not submit a release whose programs did not change.** Its `bundle_id` is then the one already in the log, but each
+signing makes another file. The relay logs the new record and keeps the old file, which never has the hash in that
+record. Compare the `bundle_id` in both `.pkg.json` files first.
 
 ## Run a relay
 
