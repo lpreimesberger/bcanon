@@ -1,6 +1,6 @@
 # The waiting room
 
-**Status: design, not built.** Step 1 of the [roadmap](ROADMAP.md).
+**Status: agreed, being built.** Step 1 of the [roadmap](ROADMAP.md).
 
 A stranger should be able to report a bad package without knowing the operator, and without being able to flood the
 relay. So a well-formed, validly signed message from an unknown signer waits in a private room until the operator admits
@@ -54,7 +54,7 @@ should learn `202` later.
 | Waiting in total | 256, 32 MiB | 64, 8 MiB |
 | From one network | 5 | 2 |
 | From one peer | 64 | none |
-| Kept for | 30 days | 30 days |
+| Kept for | 45 days | 45 days |
 
 - The two columns are separate, so packages cannot crowd out security reports. Items from all peers together may take at
   most half of the messages column, so peers cannot crowd out people.
@@ -83,7 +83,7 @@ bcanon_waiting list                    what waits, security first, oldest first;
 bcanon_waiting show <id>               the stored message or record, as it came
 bcanon_waiting admit <id>              into the log, this one only
 bcanon_waiting admit <id> --allow      the same, and its signer onto the allowlist
-bcanon_waiting drop <id>               delete it, and refuse it for 30 days
+bcanon_waiting drop <id>               delete it, and refuse it for 45 days
 ```
 
 - **Being told:** `list` prints nothing when the room is empty, so a cron job that runs it sends mail only when something
