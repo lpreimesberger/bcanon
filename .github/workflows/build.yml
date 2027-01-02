@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 #
 # Builds the five programs on x86_64 and aarch64 and runs every test suite on those binaries. A push to main (or a
-# manual run of it) then signs the bundle and publishes the tested binaries as release 0.1+N.
+# manual run of it) then signs the bundle and its package record and publishes them with the tested binaries as release 0.1+N.
 # Secrets: AUT_KEY is the author key of keys/author.bpub.json. Only the release job sees it, and that runs no tests.
 name: build
 
@@ -103,29 +103,44 @@ jobs:
           for a in x86_64 aarch64; do mkdir "$RUNNER_TEMP/$a"; tar xzf "$RUNNER_TEMP/in/dist-$a/dist.tgz" -C "$RUNNER_TEMP/$a"; done
           cmp "$RUNNER_TEMP/x86_64/dist/bcanon.bnr" "$RUNNER_TEMP/aarch64/dist/bcanon.bnr"
           mkdir release
-      - name: Sign the bundle
-        env:
-          AUT_KEY: ${{ secrets.AUT_KEY }}
-        run: |
-          set -euo pipefail
-          [ -n "$AUT_KEY" ] || { echo "::error::the secret AUT_KEY is not set"; exit 1; }
-          binaric bundle sign "$RUNNER_TEMP/x86_64/dist/bcanon.bnr" --key env:AUT_KEY -o release/bcanon.bnr
-      - name: Check the signature against keys/author.bpub.json
-        run: binaric bundle verify release/bcanon.bnr --trust keys/author.bpub.json --require-signed
-      - name: Publish
+      - name: Choose the version
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           last=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name' |
             sed -n 's/^0\.1+\([0-9][0-9]*\)$/\1/p' | sort -n | tail -n 1)
-          version="0.1+$((${last:-0} + 1))"
+          n=$((${last:-0} + 1))
+          { echo "SEQ=$n"; echo "VERSION=0.1+$n"; } >> "$GITHUB_ENV"
+      # The record is what a relay logs. Its seq is the N of the version, so it grows with each release.
+      - name: Sign the bundle and its record
+        env:
+          AUT_KEY: ${{ secrets.AUT_KEY }}
+        run: |
+          set -euo pipefail
+          [ -n "$AUT_KEY" ] || { echo "::error::the secret AUT_KEY is not set"; exit 1; }
+          bundle="release/bcanon-$VERSION.bnr"
+          binaric bundle sign "$RUNNER_TEMP/x86_64/dist/bcanon.bnr" --key env:AUT_KEY -o "$bundle"
+          binaric pkg record "$bundle" --key env:AUT_KEY --name bcanon --seq "$SEQ" --manifest binaric.json \
+            --summary "Federated Binaric Canon relay (release $VERSION)" \
+            --mirror "https://github.com/$GITHUB_REPOSITORY/releases/download/${VERSION/+/%2B}/bcanon-${VERSION/+/%2B}.bnr" \
+            -o "release/bcanon-$VERSION.pkg.json"
+      - name: Check both signatures against keys/author.bpub.json
+        run: |
+          set -euo pipefail
+          binaric bundle verify "release/bcanon-$VERSION.bnr" --trust keys/author.bpub.json --require-signed
+          binaric pkg import-local --bundle "release/bcanon-$VERSION.bnr" --record "release/bcanon-$VERSION.pkg.json" \
+            --trust keys/author.bpub.json --store "$RUNNER_TEMP/import"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
           cd release
-          mv bcanon.bnr "bcanon-$version.bnr"
-          cp "$RUNNER_TEMP/x86_64/dist/bcanon.cdx.json" "bcanon-$version.cdx.json"
+          cp "$RUNNER_TEMP/x86_64/dist/bcanon.cdx.json" "bcanon-$VERSION.cdx.json"
           for a in x86_64 aarch64; do
-            for b in serve ingest relay peer waiting; do cp "$RUNNER_TEMP/$a/dist/bcanon_$b" "bcanon_$b-$version-$a-linux"; done
+            for b in serve ingest relay peer waiting; do cp "$RUNNER_TEMP/$a/dist/bcanon_$b" "bcanon_$b-$VERSION-$a-linux"; done
           done
           sha256sum -- * > SHA256SUMS
-          gh release create "$version" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "bcanon $version" \
-            --notes "Built and tested from $GITHUB_SHA by run $GITHUB_RUN_ID. The bundle is signed by the key in keys/author.bpub.json. The binaries are not signed; SHA256SUMS has their hashes." -- *
+          gh release create "$VERSION" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "bcanon $VERSION" \
+            --notes "Built and tested from $GITHUB_SHA by run $GITHUB_RUN_ID. The bundle and its package record are signed by the key in keys/author.bpub.json. The binaries are not signed; SHA256SUMS has their hashes." -- *
