@@ -15,9 +15,9 @@ How we get from the relay we have to the one in the [manifesto](MANIFESTO.md). S
 ### 1. Lint what we already accept
 The relay checks a message's signature, size and kind, but never reads its payload.
 
-- Define a strict form for each kind: exact fields, short plain text, and the package, cell or advisory it is about.
+- Define a strict form for each kind: exact fields, short plain text, and the package, cell or advisory it is about. The forms are in [MESSAGE_FORMS.md](MESSAGE_FORMS.md).
 - Refuse anything else, and say which rule failed.
-- Stop accepting `note` and `review`.
+- Stop accepting `note` and `review`, and `vouch` and `mute_list` until they have a form.
 
 **Done when** a picture, or 200,000 letter "a"s, is refused as an advisory.
 
